@@ -13,7 +13,7 @@ static HAL_StatusTypeDef i2c_to_hal(I2CStatus_t status) {
 /* Read 16 bits big-endian */
 static HAL_StatusTypeDef MAX17048_Read16(MAX17048_Handle_t *dev, uint8_t reg, uint16_t *value) {
     uint8_t buf[2] = {0};
-    HAL_StatusTypeDef status = i2c_to_hal(I2CBus_MemRead(dev->bus, dev->address, reg I2C_MEMADD_SIZE_8BIT, buf, 2, MAX17048_I2C_TIMEOUT_MS));
+    HAL_StatusTypeDef status = i2c_to_hal(I2CBus_MemRead(dev->bus, dev->address, reg, I2C_MEMADD_SIZE_8BIT, buf, 2, MAX17048_I2C_TIMEOUT_MS));
     if(status != HAL_OK) return status;
 
     *value = (uint16_t)(((uint16_t)buf[0] << 8) | buf[1]);
