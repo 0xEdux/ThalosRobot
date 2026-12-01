@@ -27,6 +27,8 @@
 #include "encoder.h"
 #include "motor.h"
 #include "main.h"
+#include "VL6180X.h"
+#include "AMG88X.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -108,7 +110,18 @@ extern UART_HandleTypeDef hlpuart1;
 extern UART_HandleTypeDef huart1;
 extern UART_HandleTypeDef huart2;
 
+extern VL6180X_Handle_t sensor_distance1;
+extern VL6180X_Handle_t sensor_distance2;
+extern VL6180X_Handle_t sensor_distance3;
+
+extern AMG88XX_Handle_t sensor_matrix;
+int32_t amg_frame[AMG88XX_PIXEL_COUNT];
+
+
+extern I2CBus_t i2bus;
+
 Fused_Target_t targets[MAX_FUSED];
+
 
 /* USER CODE END Variables */
 /* Definitions for defaultTask */
@@ -167,6 +180,34 @@ const osThreadAttr_t motorTask_attributes = {
   .priority = (osPriority_t) osPriorityNormal2,
   .stack_size = 256 * 4
 };
+/* Definitions for vl1Task */
+osThreadId_t vl1TaskHandle;
+const osThreadAttr_t vl1Task_attributes = {
+  .name = "vl1Task",
+  .priority = (osPriority_t) osPriorityNormal,
+  .stack_size = 128 * 4
+};
+/* Definitions for vl2Task */
+osThreadId_t vl2TaskHandle;
+const osThreadAttr_t vl2Task_attributes = {
+  .name = "vl2Task",
+  .priority = (osPriority_t) osPriorityNormal,
+  .stack_size = 128 * 4
+};
+/* Definitions for vl3Task */
+osThreadId_t vl3TaskHandle;
+const osThreadAttr_t vl3Task_attributes = {
+  .name = "vl3Task",
+  .priority = (osPriority_t) osPriorityLow,
+  .stack_size = 128 * 4
+};
+/* Definitions for amgTask */
+osThreadId_t amgTaskHandle;
+const osThreadAttr_t amgTask_attributes = {
+  .name = "amgTask",
+  .priority = (osPriority_t) osPriorityNormal1,
+  .stack_size = 256 * 4
+};
 /* Definitions for telemetryMutex */
 osMutexId_t telemetryMutexHandle;
 const osMutexAttr_t telemetryMutex_attributes = {
@@ -176,6 +217,11 @@ const osMutexAttr_t telemetryMutex_attributes = {
 osMutexId_t globalRobotStateMutexHandle;
 const osMutexAttr_t globalRobotStateMutex_attributes = {
   .name = "globalRobotStateMutex"
+};
+/* Definitions for i2cBusMutex */
+osMutexId_t i2cBusMutexHandle;
+const osMutexAttr_t i2cBusMutex_attributes = {
+  .name = "i2cBusMutex"
 };
 /* Definitions for trackingQueue */
 osMessageQueueId_t trackingQueueHandle;
@@ -201,6 +247,31 @@ const osSemaphoreAttr_t ldRxSem2_attributes = {
 osSemaphoreId_t humanSemHandle;
 const osSemaphoreAttr_t humanSem_attributes = {
   .name = "humanSem"
+};
+/* Definitions for i2cBusSem */
+osSemaphoreId_t i2cBusSemHandle;
+const osSemaphoreAttr_t i2cBusSem_attributes = {
+  .name = "i2cBusSem"
+};
+/* Definitions for vlSem1 */
+osSemaphoreId_t vlSem1Handle;
+const osSemaphoreAttr_t vlSem1_attributes = {
+  .name = "vlSem1"
+};
+/* Definitions for vlSem2 */
+osSemaphoreId_t vlSem2Handle;
+const osSemaphoreAttr_t vlSem2_attributes = {
+  .name = "vlSem2"
+};
+/* Definitions for vlSem3 */
+osSemaphoreId_t vlSem3Handle;
+const osSemaphoreAttr_t vlSem3_attributes = {
+  .name = "vlSem3"
+};
+/* Definitions for amgIntSem */
+osSemaphoreId_t amgIntSemHandle;
+const osSemaphoreAttr_t amgIntSem_attributes = {
+  .name = "amgIntSem"
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -254,7 +325,7 @@ void RadarTask_Run(RadarTaskCfg_t *config) {
 
 void UART_Print(const char *msg){
 	osMutexAcquire(telemetryMutexHandle, osWaitForever);
-	HAL_UART_Transmit(&hlpuart1, (const uint8_t *)msg, (uint16_t)strlen(msg), 100);
+	HAL_UART_Transmit(&huart1, (const uint8_t *)msg, (uint16_t)strlen(msg), 100);
 	osMutexRelease(telemetryMutexHandle);
 }
 
@@ -275,6 +346,9 @@ void MX_FREERTOS_Init(void) {
   /* creation of globalRobotStateMutex */
   globalRobotStateMutexHandle = osMutexNew(&globalRobotStateMutex_attributes);
 
+  /* creation of i2cBusMutex */
+  i2cBusMutexHandle = osMutexNew(&i2cBusMutex_attributes);
+
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
   /* USER CODE END RTOS_MUTEX */
@@ -286,6 +360,21 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of humanSem */
   humanSemHandle = osSemaphoreNew(1, 0, &humanSem_attributes);
+
+  /* creation of i2cBusSem */
+  i2cBusSemHandle = osSemaphoreNew(1, 0, &i2cBusSem_attributes);
+
+  /* creation of vlSem1 */
+  vlSem1Handle = osSemaphoreNew(1, 1, &vlSem1_attributes);
+
+  /* creation of vlSem2 */
+  vlSem2Handle = osSemaphoreNew(1, 1, &vlSem2_attributes);
+
+  /* creation of vlSem3 */
+  vlSem3Handle = osSemaphoreNew(1, 1, &vlSem3_attributes);
+
+  /* creation of amgIntSem */
+  amgIntSemHandle = osSemaphoreNew(1, 0, &amgIntSem_attributes);
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */
@@ -302,7 +391,7 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
 
-  cfg1 = (RadarTaskCfg_t){ &radar1, 1, &huart1, trackingQueueHandle, ldRxSem1Handle };
+  cfg1 = (RadarTaskCfg_t){ &radar1, 1, &hlpuart1, trackingQueueHandle, ldRxSem1Handle };
   cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart2, trackingQueueHandle, ldRxSem2Handle };
   /* USER CODE END RTOS_QUEUES */
   /* creation of defaultTask */
@@ -329,7 +418,22 @@ void MX_FREERTOS_Init(void) {
   /* creation of motorTask */
   motorTaskHandle = osThreadNew(StartMotorTask, NULL, &motorTask_attributes);
 
+  /* creation of vl1Task */
+  vl1TaskHandle = osThreadNew(vl1StartTask, NULL, &vl1Task_attributes);
+
+  /* creation of vl2Task */
+  vl2TaskHandle = osThreadNew(vl2StartTask, NULL, &vl2Task_attributes);
+
+  /* creation of vl3Task */
+  vl3TaskHandle = osThreadNew(vl3StartTask, NULL, &vl3Task_attributes);
+
+  /* creation of amgTask */
+  amgTaskHandle = osThreadNew(StartAmgTask, NULL, &amgTask_attributes);
+
   /* USER CODE BEGIN RTOS_THREADS */
+  if (AMG88XX_Init(&sensor_matrix, &i2bus, AMG88XX_ADDR_LOW, 0, 0) != HAL_OK) {
+    Error_Handler();
+  }
   /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
 
@@ -449,6 +553,7 @@ void StartTelemetryTask(void *argument)
   char line[160];
   for(;;)
   {
+    // print LD2450
     osStatus_t status = osMessageQueueGet(fusedQueueHandle, &m, NULL, 200);
     if (status == osOK) {
       size_t n = 0;
@@ -474,7 +579,6 @@ void StartTelemetryTask(void *argument)
     }
 
     char line2[160];
-
     snprintf(line2, sizeof(line2),
              "A: rpm=%.1f u=%.0f I=%.1f | B: rpm=%.1f u=%.0f I=%.1f\r\n",
              motorA.rpm, motorA.u, motorA.integral,
@@ -616,6 +720,97 @@ void StartMotorTask(void *argument)
     Motor_Step(&motorB, TS_MS / 1000.0f, now);
   }
   /* USER CODE END motorTask */
+}
+
+/* USER CODE BEGIN Header_vl1StartTask */
+/**
+* @brief Function implementing the vl1Task thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vl1StartTask */
+void vl1StartTask(void *argument)
+{
+  /* USER CODE BEGIN vl1Task */
+  VL6180X_Start(&sensor_distance1, 0x29, 50);
+  VL6180X_Range_t r;
+  /* Infinite loop */
+  for(;;)
+  {
+    if(VL6180X_ReadDistance(&sensor_distance1, &r) == HAL_OK &&
+      r.range_status == VL6180X_DATA_OK) {
+      // use r.distance_mm
+    }
+  }
+  /* USER CODE END vl1Task */
+}
+
+/* USER CODE BEGIN Header_vl2StartTask */
+/**
+* @brief Function implementing the vl2Task thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vl2StartTask */
+void vl2StartTask(void *argument)
+{
+  /* USER CODE BEGIN vl2Task */
+  VL6180X_Start(&sensor_distance2, 0x30, 50);
+  VL6180X_Range_t r;
+  /* Infinite loop */
+  for(;;)
+  {
+    if(VL6180X_ReadDistance(&sensor_distance2, &r) == HAL_OK &&
+      r.range_status == VL6180X_DATA_OK) {
+      // use r.distance_mm
+    }
+  }
+  /* USER CODE END vl2Task */
+}
+
+/* USER CODE BEGIN Header_vl3StartTask */
+/**
+* @brief Function implementing the vl3Task thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vl3StartTask */
+void vl3StartTask(void *argument)
+{
+  /* USER CODE BEGIN vl3Task */
+  VL6180X_Start(&sensor_distance3, 0x31, 50);
+  VL6180X_Range_t r;
+  /* Infinite loop */
+  for(;;)
+  {
+    if(VL6180X_ReadDistance(&sensor_distance3, &r) == HAL_OK &&
+      r.range_status == VL6180X_DATA_OK) {
+      // use r.distance_mm
+    }
+  }
+  /* USER CODE END vl3Task */
+}
+
+/* USER CODE BEGIN Header_StartAmgTask */
+/**
+* @brief Function implementing the amgTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartAmgTask */
+void StartAmgTask(void *argument)
+{
+  /* USER CODE BEGIN amgTask */
+  /* Infinite loop */
+
+  if (AMG88XX_Start(&sensor_matrix, AMG88XX_FPSC_10FPS) != HAL_OK) {
+        Error_Handler();
+    }
+  for(;;)
+  {
+    AMG88XX_ReadPixels(&sensor_matrix, amg_frame);
+  }
+  /* USER CODE END amgTask */
 }
 
 /* Private application code --------------------------------------------------*/

@@ -62,13 +62,23 @@ extern osThreadId_t process1TrackingHandle;
 extern osThreadId_t process2TrackingHandle;
 extern osThreadId_t fusionLDHandle;
 extern osThreadId_t motorTaskHandle;
+extern osThreadId_t vl1TaskHandle;
+extern osThreadId_t vl2TaskHandle;
+extern osThreadId_t vl3TaskHandle;
+extern osThreadId_t amgTaskHandle;
 extern osMutexId_t telemetryMutexHandle;
 extern osMutexId_t globalRobotStateMutexHandle;
+extern osMutexId_t i2cBusMutexHandle;
 extern osMessageQueueId_t trackingQueueHandle;
 extern osMessageQueueId_t fusedQueueHandle;
 extern osSemaphoreId_t ldRxSem1Handle;
 extern osSemaphoreId_t ldRxSem2Handle;
 extern osSemaphoreId_t humanSemHandle;
+extern osSemaphoreId_t i2cBusSemHandle;
+extern osSemaphoreId_t vlSem1Handle;
+extern osSemaphoreId_t vlSem2Handle;
+extern osSemaphoreId_t vlSem3Handle;
+extern osSemaphoreId_t amgIntSemHandle;
 
 /* Exported function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -83,6 +93,10 @@ void StartProcessTracking1(void *argument);
 void StartProcessTracking2(void *argument);
 void StartFusionLD(void *argument);
 void StartMotorTask(void *argument);
+void vl1StartTask(void *argument);
+void vl2StartTask(void *argument);
+void vl3StartTask(void *argument);
+void StartAmgTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
