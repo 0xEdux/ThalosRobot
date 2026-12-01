@@ -59,8 +59,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define LD1_Pin GPIO_PIN_7
-#define LD1_GPIO_Port GPIOA
+#define VL_FRONT_CE_Pin GPIO_PIN_7
+#define VL_FRONT_CE_GPIO_Port GPIOA
 #define MOTORA_IN2_Pin GPIO_PIN_6
 #define MOTORA_IN2_GPIO_Port GPIOA
 #define MOTORA_IN1_Pin GPIO_PIN_5
@@ -83,17 +83,17 @@ void Error_Handler(void);
 #define VL_LEFT_Pin GPIO_PIN_1
 #define VL_LEFT_GPIO_Port GPIOB
 #define VL_LEFT_EXTI_IRQn EXTI1_IRQn
-#define VL_FRONT_Pin GPIO_PIN_0
-#define VL_FRONT_GPIO_Port GPIOB
-#define VL_FRONT_EXTI_IRQn EXTI0_IRQn
+#define VL_CENTER_Pin GPIO_PIN_0
+#define VL_CENTER_GPIO_Port GPIOB
+#define VL_CENTER_EXTI_IRQn EXTI0_IRQn
 #define TCRT_CH2_Pin GPIO_PIN_15
 #define TCRT_CH2_GPIO_Port GPIOB
 #define TCRT_CH3_Pin GPIO_PIN_3
 #define TCRT_CH3_GPIO_Port GPIOH
-#define TCRT_CH4_Pin GPIO_PIN_9
-#define TCRT_CH4_GPIO_Port GPIOA
-#define TCRT_CH5_Pin GPIO_PIN_14
-#define TCRT_CH5_GPIO_Port GPIOB
+#define VL_CENTER_CE_Pin GPIO_PIN_9
+#define VL_CENTER_CE_GPIO_Port GPIOA
+#define VL_LEFT_CE_Pin GPIO_PIN_14
+#define VL_LEFT_CE_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 

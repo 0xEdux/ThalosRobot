@@ -31,6 +31,8 @@
 #include "LD2450.h"
 #include "encoder.h"
 #include "motor.h"
+#include "VL6180X.h"
+#include "AMG88X.h"
 
 /* USER CODE END Includes */
 
@@ -70,6 +72,14 @@ Motor_Handler_t motorB;
 
 Encoder_Handler_t encoderA;
 Encoder_Handler_t encoderB;
+
+I2CBus_t i2bus;
+
+VL6180X_Handle_t sensor_distance1;
+VL6180X_Handle_t sensor_distance2;
+VL6180X_Handle_t sensor_distance3;
+
+AMG88XX_Handle_t sensor_matrix;
 
 /* USER CODE END PV */
 
@@ -162,6 +172,14 @@ int main(void)
 
   Motor_Init(&motorA, &motorA_conf);
   Motor_Init(&motorB, &motorB_conf);
+
+  I2CBus_Init(&i2bus, &hi2c1, i2cBusMutexHandle, i2cBusSemHandle);
+
+  VL6180X_Init(&sensor_distance1, &i2bus, vlSem1Handle, VL_CENTER_Pin, VL_CENTER_CE_Pin, VL_CENTER_CE_Port);
+
+  VL6180X_Init(&sensor_distance2, &i2bus, vlSem2Handle, VL_LEFT_Pin, VL_LEFT_CE_Pin, VL_LEFT_CE_Port);
+
+  VL6180X_Init(&sensor_distance3, &i2bus, vlSem3Handle, VL_RIGHT_Pin, VL_RIGHT_CE_Pin, VL_RIGHT_CE_Port);
 
   /* USER CODE END 2 */
 
@@ -523,7 +541,7 @@ static void MX_TIM3_Init(void)
   }
   sConfigOC.OCMode = TIM_OCMODE_PWM1;
   sConfigOC.Pulse = 0;
-  sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
+  sConfigOC.OCPolarity = TIM_OCPOLARITY_LOW;
   sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
   if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_3) != HAL_OK)
   {
@@ -559,16 +577,16 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOH_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, LD1_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, VL_FRONT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin|VL_CENTER_CE_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(MOTORB_IN2_GPIO_Port, MOTORB_IN2_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(MOTORB_IN1_GPIO_Port, MOTORB_IN1_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, MOTORB_IN1_Pin|VL_LEFT_CE_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : LD1_Pin MOTORA_IN2_Pin MOTORA_IN1_Pin */
-  GPIO_InitStruct.Pin = LD1_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin;
+  /*Configure GPIO pins : VL_FRONT_CE_Pin MOTORA_IN2_Pin MOTORA_IN1_Pin VL_CENTER_CE_Pin */
+  GPIO_InitStruct.Pin = VL_FRONT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin|VL_CENTER_CE_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -581,32 +599,32 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(MOTORB_IN2_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : MOTORB_IN1_Pin */
-  GPIO_InitStruct.Pin = MOTORB_IN1_Pin;
+  /*Configure GPIO pins : MOTORB_IN1_Pin VL_LEFT_CE_Pin */
+  GPIO_InitStruct.Pin = MOTORB_IN1_Pin|VL_LEFT_CE_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(MOTORB_IN1_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pins : ENCOB_Pin ENCOA_Pin VL_RIGHT_Pin VL_LEFT_Pin
-                           VL_FRONT_Pin */
+                           VL_CENTER_Pin */
   GPIO_InitStruct.Pin = ENCOB_Pin|ENCOA_Pin|VL_RIGHT_Pin|VL_LEFT_Pin
-                          |VL_FRONT_Pin;
+                          |VL_CENTER_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : TCRT_CH1_Pin TCRT_CH4_Pin */
-  GPIO_InitStruct.Pin = TCRT_CH1_Pin|TCRT_CH4_Pin;
+  /*Configure GPIO pin : TCRT_CH1_Pin */
+  GPIO_InitStruct.Pin = TCRT_CH1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+  HAL_GPIO_Init(TCRT_CH1_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : TCRT_CH2_Pin TCRT_CH5_Pin */
-  GPIO_InitStruct.Pin = TCRT_CH2_Pin|TCRT_CH5_Pin;
+  /*Configure GPIO pin : TCRT_CH2_Pin */
+  GPIO_InitStruct.Pin = TCRT_CH2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+  HAL_GPIO_Init(TCRT_CH2_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : TCRT_CH3_Pin */
   GPIO_InitStruct.Pin = TCRT_CH3_Pin;
@@ -640,6 +658,9 @@ static void MX_GPIO_Init(void)
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
   Encoder_OnExti(&encoderA, GPIO_Pin);
   Encoder_OnExti(&encoderB, GPIO_Pin);
+  VL6180X_OnExtiCb(&sensor_distance1, GPIO_Pin);
+  VL6180X_OnExtiCb(&sensor_distance2, GPIO_Pin);
+  VL6180X_OnExtiCb(&sensor_distance3, GPIO_Pin);
 }
 
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
