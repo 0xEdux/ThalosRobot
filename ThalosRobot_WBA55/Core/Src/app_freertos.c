@@ -29,6 +29,7 @@
 #include "main.h"
 #include "VL6180X.h"
 #include "AMG88X.h"
+#include "MAX17048.h" 
 
 #include <stdint.h>
 #include <stdio.h>
@@ -93,6 +94,8 @@ typedef struct {
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
 
+extern I2C_HandleTypeDef hi2c1;
+
 RadarTaskCfg_t cfg1, cfg2;
 
 RobotState_t robot_state;
@@ -116,6 +119,8 @@ extern VL6180X_Handle_t sensor_distance3;
 
 extern AMG88XX_Handle_t sensor_matrix;
 int32_t amg_frame[AMG88XX_PIXEL_COUNT];
+
+extern MAX17048_Handle_t sensor_battery;
 
 
 extern I2CBus_t i2bus;
@@ -207,6 +212,13 @@ const osThreadAttr_t amgTask_attributes = {
   .name = "amgTask",
   .priority = (osPriority_t) osPriorityNormal1,
   .stack_size = 256 * 4
+};
+/* Definitions for batteryTask */
+osThreadId_t batteryTaskHandle;
+const osThreadAttr_t batteryTask_attributes = {
+  .name = "batteryTask",
+  .priority = (osPriority_t) osPriorityBelowNormal,
+  .stack_size = 128 * 4
 };
 /* Definitions for telemetryMutex */
 osMutexId_t telemetryMutexHandle;
@@ -430,14 +442,22 @@ void MX_FREERTOS_Init(void) {
   /* creation of amgTask */
   amgTaskHandle = osThreadNew(StartAmgTask, NULL, &amgTask_attributes);
 
+  /* creation of batteryTask */
+  batteryTaskHandle = osThreadNew(StartBatteryTask, NULL, &batteryTask_attributes);
+
   /* USER CODE BEGIN RTOS_THREADS */
-  if (AMG88XX_Init(&sensor_matrix, &i2bus, AMG88XX_ADDR_LOW, 0, 0) != HAL_OK) {
-    Error_Handler();
-  }
   /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
+  I2CBus_Init(&i2bus, &hi2c1, i2cBusMutexHandle, i2cBusSemHandle);
+
+  VL6180X_Init(&sensor_distance1, &i2bus, vlSem1Handle, VL_CENTER_Pin, VL_CENTER_CE_Pin, VL_CENTER_CE_Port);
+  VL6180X_Init(&sensor_distance2, &i2bus, vlSem2Handle, VL_LEFT_Pin,   VL_LEFT_CE_Pin,   VL_LEFT_CE_Port);
+  VL6180X_Init(&sensor_distance3, &i2bus, vlSem3Handle, VL_RIGHT_Pin,  VL_RIGHT_CE_Pin,  VL_RIGHT_CE_Port);
+
+  AMG88XX_Init(&sensor_matrix, &i2bus, AMG88XX_ADDR_LOW, 0, 0);
+  MAX17048_Init(&sensor_battery, &i2bus);
   /* add events, ... */
   /* USER CODE END RTOS_EVENTS */
 
@@ -531,9 +551,9 @@ void StartHeatbeatTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    HAL_GPIO_TogglePin(LD1_GPIO_Port, LD1_Pin);
-	  osDelay(T_HEARTBEAT_MS);
+    HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
     UART_Print("Heartbeat!!\r\n");
+	  osDelay(T_HEARTBEAT_MS);
   }
   /* USER CODE END heartbeatTask */
 }
@@ -809,8 +829,31 @@ void StartAmgTask(void *argument)
   for(;;)
   {
     AMG88XX_ReadPixels(&sensor_matrix, amg_frame);
+    osDelay(100);
   }
   /* USER CODE END amgTask */
+}
+
+/* USER CODE BEGIN Header_StartBatteryTask */
+/**
+* @brief Function implementing the batteryTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartBatteryTask */
+void StartBatteryTask(void *argument)
+{
+  /* USER CODE BEGIN batteryTask */
+  MAX17048_Start(&sensor_battery);
+  
+  /* Infinite loop */
+  for(;;)
+  {
+    float battery = 0;
+    MAX17048_ReadPercent(&sensor_battery, &battery);
+    osDelay(300);
+  }
+  /* USER CODE END batteryTask */
 }
 
 /* Private application code --------------------------------------------------*/

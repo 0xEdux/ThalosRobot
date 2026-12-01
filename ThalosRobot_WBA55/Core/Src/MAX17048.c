@@ -1,7 +1,6 @@
 #include "MAX17048.h"
 
-/* Helpers */
-
+// Helpers
 static HAL_StatusTypeDef i2c_to_hal(I2CStatus_t status) {
     switch(status) {
         case I2C_OK:          return HAL_OK;
@@ -11,20 +10,17 @@ static HAL_StatusTypeDef i2c_to_hal(I2CStatus_t status) {
     }
 }
 
-/* Lectura de 16 bits big-endian en una sola transaccion */
+/* Read 16 bits big-endian */
 static HAL_StatusTypeDef MAX17048_Read16(MAX17048_Handle_t *dev, uint8_t reg, uint16_t *value) {
     uint8_t buf[2] = {0};
-    HAL_StatusTypeDef status = i2c_to_hal(I2CBus_MemRead(dev->bus, dev->address, reg,
-                                                         I2C_MEMADD_SIZE_8BIT, buf, 2,
-                                                         MAX17048_I2C_TIMEOUT_MS));
+    HAL_StatusTypeDef status = i2c_to_hal(I2CBus_MemRead(dev->bus, dev->address, reg I2C_MEMADD_SIZE_8BIT, buf, 2, MAX17048_I2C_TIMEOUT_MS));
     if(status != HAL_OK) return status;
 
     *value = (uint16_t)(((uint16_t)buf[0] << 8) | buf[1]);
     return HAL_OK;
 }
 
-/* API */
-
+// API
 HAL_StatusTypeDef MAX17048_Init(MAX17048_Handle_t *dev, I2CBus_t *bus) {
     if(dev == NULL || bus == NULL) return HAL_ERROR;
 

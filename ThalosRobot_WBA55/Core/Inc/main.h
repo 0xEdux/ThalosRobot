@@ -59,12 +59,14 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define VL_FRONT_CE_Pin GPIO_PIN_7
-#define VL_FRONT_CE_GPIO_Port GPIOA
+#define VL_RIGHT_CE_Pin GPIO_PIN_7
+#define VL_RIGHT_CE_GPIO_Port GPIOA
 #define MOTORA_IN2_Pin GPIO_PIN_6
 #define MOTORA_IN2_GPIO_Port GPIOA
 #define MOTORA_IN1_Pin GPIO_PIN_5
 #define MOTORA_IN1_GPIO_Port GPIOA
+#define LED_Pin GPIO_PIN_1
+#define LED_GPIO_Port GPIOA
 #define MOTORB_IN2_Pin GPIO_PIN_13
 #define MOTORB_IN2_GPIO_Port GPIOC
 #define MOTORB_IN1_Pin GPIO_PIN_7

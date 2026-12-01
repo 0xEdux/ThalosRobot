@@ -33,6 +33,7 @@
 #include "motor.h"
 #include "VL6180X.h"
 #include "AMG88X.h"
+#include "MAX17048.h"
 
 /* USER CODE END Includes */
 
@@ -52,7 +53,6 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-ADC_HandleTypeDef hadc4;
 
 I2C_HandleTypeDef hi2c1;
 
@@ -81,12 +81,13 @@ VL6180X_Handle_t sensor_distance3;
 
 AMG88XX_Handle_t sensor_matrix;
 
+MAX17048_Handle_t sensor_battery;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
-static void MX_ADC4_Init(void);
 static void MX_I2C1_Init(void);
 static void MX_LPUART1_UART_Init(void);
 static void MX_USART1_UART_Init(void);
@@ -131,7 +132,6 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_ADC4_Init();
   MX_I2C1_Init();
   MX_LPUART1_UART_Init();
   MX_USART1_UART_Init();
@@ -172,14 +172,6 @@ int main(void)
 
   Motor_Init(&motorA, &motorA_conf);
   Motor_Init(&motorB, &motorB_conf);
-
-  I2CBus_Init(&i2bus, &hi2c1, i2cBusMutexHandle, i2cBusSemHandle);
-
-  VL6180X_Init(&sensor_distance1, &i2bus, vlSem1Handle, VL_CENTER_Pin, VL_CENTER_CE_Pin, VL_CENTER_CE_Port);
-
-  VL6180X_Init(&sensor_distance2, &i2bus, vlSem2Handle, VL_LEFT_Pin, VL_LEFT_CE_Pin, VL_LEFT_CE_Port);
-
-  VL6180X_Init(&sensor_distance3, &i2bus, vlSem3Handle, VL_RIGHT_Pin, VL_RIGHT_CE_Pin, VL_RIGHT_CE_Port);
 
   /* USER CODE END 2 */
 
@@ -255,65 +247,6 @@ void SystemClock_Config(void)
 }
 
 /**
-  * @brief ADC4 Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_ADC4_Init(void)
-{
-
-  /* USER CODE BEGIN ADC4_Init 0 */
-
-  /* USER CODE END ADC4_Init 0 */
-
-  ADC_ChannelConfTypeDef sConfig = {0};
-
-  /* USER CODE BEGIN ADC4_Init 1 */
-
-  /* USER CODE END ADC4_Init 1 */
-
-  /** Common config
-  */
-  hadc4.Instance = ADC4;
-  hadc4.Init.ClockPrescaler = ADC_CLOCK_ASYNC_DIV1;
-  hadc4.Init.Resolution = ADC_RESOLUTION_12B;
-  hadc4.Init.DataAlign = ADC_DATAALIGN_RIGHT;
-  hadc4.Init.ScanConvMode = ADC_SCAN_DISABLE;
-  hadc4.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
-  hadc4.Init.LowPowerAutoPowerOff = DISABLE;
-  hadc4.Init.LowPowerAutonomousDPD = ADC_LP_AUTONOMOUS_DPD_DISABLE;
-  hadc4.Init.LowPowerAutoWait = DISABLE;
-  hadc4.Init.ContinuousConvMode = DISABLE;
-  hadc4.Init.NbrOfConversion = 1;
-  hadc4.Init.ExternalTrigConv = ADC_SOFTWARE_START;
-  hadc4.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;
-  hadc4.Init.DMAContinuousRequests = DISABLE;
-  hadc4.Init.TriggerFrequencyMode = ADC_TRIGGER_FREQ_LOW;
-  hadc4.Init.Overrun = ADC_OVR_DATA_PRESERVED;
-  hadc4.Init.SamplingTimeCommon1 = ADC_SAMPLETIME_1CYCLE_5;
-  hadc4.Init.SamplingTimeCommon2 = ADC_SAMPLETIME_1CYCLE_5;
-  hadc4.Init.OversamplingMode = DISABLE;
-  if (HAL_ADC_Init(&hadc4) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  /** Configure Regular Channel
-  */
-  sConfig.Channel = ADC_CHANNEL_8;
-  sConfig.Rank = ADC_REGULAR_RANK_1;
-  sConfig.SamplingTime = ADC_SAMPLINGTIME_COMMON_1;
-  if (HAL_ADC_ConfigChannel(&hadc4, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN ADC4_Init 2 */
-
-  /* USER CODE END ADC4_Init 2 */
-
-}
-
-/**
   * @brief I2C1 Initialization Function
   * @param None
   * @retval None
@@ -377,7 +310,7 @@ static void MX_LPUART1_UART_Init(void)
 
   /* USER CODE END LPUART1_Init 1 */
   hlpuart1.Instance = LPUART1;
-  hlpuart1.Init.BaudRate = 115200;
+  hlpuart1.Init.BaudRate = 256000;
   hlpuart1.Init.WordLength = UART_WORDLENGTH_8B;
   hlpuart1.Init.StopBits = UART_STOPBITS_1;
   hlpuart1.Init.Parity = UART_PARITY_NONE;
@@ -473,7 +406,7 @@ static void MX_USART2_UART_Init(void)
 
   /* USER CODE END USART2_Init 1 */
   huart2.Instance = USART2;
-  huart2.Init.BaudRate = 230400;
+  huart2.Init.BaudRate = 256000;
   huart2.Init.WordLength = UART_WORDLENGTH_8B;
   huart2.Init.StopBits = UART_STOPBITS_1;
   huart2.Init.Parity = UART_PARITY_NONE;
@@ -577,7 +510,8 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOH_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, VL_FRONT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin|VL_CENTER_CE_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, VL_RIGHT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin|LED_Pin
+                          |VL_CENTER_CE_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(MOTORB_IN2_GPIO_Port, MOTORB_IN2_Pin, GPIO_PIN_RESET);
@@ -585,8 +519,10 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, MOTORB_IN1_Pin|VL_LEFT_CE_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : VL_FRONT_CE_Pin MOTORA_IN2_Pin MOTORA_IN1_Pin VL_CENTER_CE_Pin */
-  GPIO_InitStruct.Pin = VL_FRONT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin|VL_CENTER_CE_Pin;
+  /*Configure GPIO pins : VL_RIGHT_CE_Pin MOTORA_IN2_Pin MOTORA_IN1_Pin LED_Pin
+                           VL_CENTER_CE_Pin */
+  GPIO_InitStruct.Pin = VL_RIGHT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin|LED_Pin
+                          |VL_CENTER_CE_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -654,18 +590,12 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
   Encoder_OnExti(&encoderA, GPIO_Pin);
   Encoder_OnExti(&encoderB, GPIO_Pin);
   VL6180X_OnExtiCb(&sensor_distance1, GPIO_Pin);
   VL6180X_OnExtiCb(&sensor_distance2, GPIO_Pin);
   VL6180X_OnExtiCb(&sensor_distance3, GPIO_Pin);
-}
-
-void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
-  Encoder_OnExti(&encoderA, GPIO_Pin);
-  Encoder_OnExti(&encoderB, GPIO_Pin);
 }
 
 

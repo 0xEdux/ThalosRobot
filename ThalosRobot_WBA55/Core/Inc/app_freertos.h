@@ -66,6 +66,7 @@ extern osThreadId_t vl1TaskHandle;
 extern osThreadId_t vl2TaskHandle;
 extern osThreadId_t vl3TaskHandle;
 extern osThreadId_t amgTaskHandle;
+extern osThreadId_t batteryTaskHandle;
 extern osMutexId_t telemetryMutexHandle;
 extern osMutexId_t globalRobotStateMutexHandle;
 extern osMutexId_t i2cBusMutexHandle;
@@ -97,6 +98,7 @@ void vl1StartTask(void *argument);
 void vl2StartTask(void *argument);
 void vl3StartTask(void *argument);
 void StartAmgTask(void *argument);
+void StartBatteryTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
