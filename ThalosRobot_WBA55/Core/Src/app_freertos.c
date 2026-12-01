@@ -70,7 +70,7 @@ typedef struct {
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-#define T_HEARTBEAT_MS      250U      // Cambio de estado del LED verde (Task Heartbeat)
+#define T_HEARTBEAT_MS      250U      // Periodo del mensaje de heartbeat por USART1
 
 #define DISTANCE_T   45   // mm entre radares
 #define MAX_AGE_MS   150   // un frame más viejo se descarta
@@ -476,6 +476,7 @@ void StartMotionTask(void *argument)
 
   for(;;)
   {
+    /*
     RobotState_t snap;
     osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
     snap = robot_state;
@@ -506,13 +507,15 @@ void StartMotionTask(void *argument)
         Motor_SetDirection(&motorA, MOTOR_BRAKE);
         Motor_SetDirection(&motorB, MOTOR_BRAKE);
       } else {
-        Motor_SetDirection(&motorA, MOTOR_FORWARD);
-        Motor_SetDirection(&motorB, MOTOR_FORWARD);
-        Motor_SetRef(&motorA, 100.0f);
-        Motor_SetRef(&motorB, 100.0f);
-      }
-    }
-
+        }
+        }
+        */
+        
+    Motor_SetDirection(&motorA, MOTOR_FORWARD);
+    Motor_SetDirection(&motorB, MOTOR_FORWARD);
+    Motor_SetRef(&motorA, 100.0f);
+    Motor_SetRef(&motorB, 100.0f);
+    
     osDelay(10);
   }
   /* USER CODE END motionTask */
@@ -531,7 +534,6 @@ void StartHeatbeatTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    HAL_GPIO_TogglePin(LD1_GPIO_Port, LD1_Pin);
 	  osDelay(T_HEARTBEAT_MS);
     UART_Print("Heartbeat!!\r\n");
   }
