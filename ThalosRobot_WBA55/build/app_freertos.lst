@@ -1,0 +1,3455 @@
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 1
+
+
+   1              		.cpu cortex-m33
+   2              		.arch armv8-m.main
+   3              		.fpu fpv5-sp-d16
+   4              		.arch_extension dsp
+   5              		.eabi_attribute 27, 1
+   6              		.eabi_attribute 28, 1
+   7              		.eabi_attribute 20, 1
+   8              		.eabi_attribute 21, 1
+   9              		.eabi_attribute 23, 3
+  10              		.eabi_attribute 24, 1
+  11              		.eabi_attribute 25, 1
+  12              		.eabi_attribute 26, 1
+  13              		.eabi_attribute 30, 1
+  14              		.eabi_attribute 34, 1
+  15              		.eabi_attribute 18, 4
+  16              		.file	"app_freertos.c"
+  17              		.text
+  18              	.Ltext0:
+  19              		.cfi_sections	.debug_frame
+  20              		.file 1 "Core/Src/app_freertos.c"
+  21              		.section	.text.StartDefaultTask,"ax",%progbits
+  22              		.align	1
+  23              		.global	StartDefaultTask
+  24              		.syntax unified
+  25              		.thumb
+  26              		.thumb_func
+  28              	StartDefaultTask:
+  29              	.LFB475:
+   1:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header */
+   2:Core/Src/app_freertos.c **** /**
+   3:Core/Src/app_freertos.c ****   ******************************************************************************
+   4:Core/Src/app_freertos.c ****   * File Name          : app_freertos.c
+   5:Core/Src/app_freertos.c ****   * Description        : FreeRTOS applicative file
+   6:Core/Src/app_freertos.c ****   ******************************************************************************
+   7:Core/Src/app_freertos.c ****   * @attention
+   8:Core/Src/app_freertos.c ****   *
+   9:Core/Src/app_freertos.c ****   * Copyright (c) 2026 STMicroelectronics.
+  10:Core/Src/app_freertos.c ****   * All rights reserved.
+  11:Core/Src/app_freertos.c ****   *
+  12:Core/Src/app_freertos.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  13:Core/Src/app_freertos.c ****   * in the root directory of this software component.
+  14:Core/Src/app_freertos.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  15:Core/Src/app_freertos.c ****   *
+  16:Core/Src/app_freertos.c ****   ******************************************************************************
+  17:Core/Src/app_freertos.c ****   */
+  18:Core/Src/app_freertos.c **** /* USER CODE END Header */
+  19:Core/Src/app_freertos.c **** 
+  20:Core/Src/app_freertos.c **** /* Includes ------------------------------------------------------------------*/
+  21:Core/Src/app_freertos.c **** #include "app_freertos.h"
+  22:Core/Src/app_freertos.c **** 
+  23:Core/Src/app_freertos.c **** /* Private includes ----------------------------------------------------------*/
+  24:Core/Src/app_freertos.c **** /* USER CODE BEGIN Includes */
+  25:Core/Src/app_freertos.c **** 
+  26:Core/Src/app_freertos.c **** #include "LD2450.h"
+  27:Core/Src/app_freertos.c **** #include "encoder.h"
+  28:Core/Src/app_freertos.c **** #include "motor.h"
+  29:Core/Src/app_freertos.c **** #include "main.h"
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 2
+
+
+  30:Core/Src/app_freertos.c **** 
+  31:Core/Src/app_freertos.c **** #include <stdint.h>
+  32:Core/Src/app_freertos.c **** #include <stdio.h>
+  33:Core/Src/app_freertos.c **** #include <string.h>
+  34:Core/Src/app_freertos.c **** #include <stdlib.h>
+  35:Core/Src/app_freertos.c **** 
+  36:Core/Src/app_freertos.c **** /* USER CODE END Includes */
+  37:Core/Src/app_freertos.c **** 
+  38:Core/Src/app_freertos.c **** /* Private typedef -----------------------------------------------------------*/
+  39:Core/Src/app_freertos.c **** /* USER CODE BEGIN PTD */
+  40:Core/Src/app_freertos.c **** 
+  41:Core/Src/app_freertos.c **** typedef struct {
+  42:Core/Src/app_freertos.c ****   LD2450_Handle_t       *radar;
+  43:Core/Src/app_freertos.c ****   uint8_t                id;
+  44:Core/Src/app_freertos.c ****   UART_HandleTypeDef    *huart;
+  45:Core/Src/app_freertos.c ****   osMessageQueueId_t     queue;
+  46:Core/Src/app_freertos.c ****   osSemaphoreId_t        sem;
+  47:Core/Src/app_freertos.c **** } RadarTaskCfg_t;
+  48:Core/Src/app_freertos.c **** 
+  49:Core/Src/app_freertos.c **** typedef struct {
+  50:Core/Src/app_freertos.c ****   int16_t x, y, speed;
+  51:Core/Src/app_freertos.c ****   uint8_t src;             // bit0 = visto por R1, bit1 = visto por R2
+  52:Core/Src/app_freertos.c **** } Fused_Target_t;
+  53:Core/Src/app_freertos.c **** 
+  54:Core/Src/app_freertos.c **** #define MAX_FUSED    6
+  55:Core/Src/app_freertos.c **** 
+  56:Core/Src/app_freertos.c **** typedef struct {
+  57:Core/Src/app_freertos.c ****   uint32_t timestamp;
+  58:Core/Src/app_freertos.c ****   uint8_t  count;
+  59:Core/Src/app_freertos.c ****   Fused_Target_t t[MAX_FUSED];
+  60:Core/Src/app_freertos.c **** } Fused_Msg_t;
+  61:Core/Src/app_freertos.c **** 
+  62:Core/Src/app_freertos.c **** typedef struct {
+  63:Core/Src/app_freertos.c ****   Fused_Msg_t fused;
+  64:Core/Src/app_freertos.c **** } RobotState_t;
+  65:Core/Src/app_freertos.c **** 
+  66:Core/Src/app_freertos.c **** /* USER CODE END PTD */
+  67:Core/Src/app_freertos.c **** 
+  68:Core/Src/app_freertos.c **** /* Private define ------------------------------------------------------------*/
+  69:Core/Src/app_freertos.c **** /* USER CODE BEGIN PD */
+  70:Core/Src/app_freertos.c **** 
+  71:Core/Src/app_freertos.c **** #define T_HEARTBEAT_MS      250U      // Cambio de estado del LED verde (Task Heartbeat)
+  72:Core/Src/app_freertos.c **** 
+  73:Core/Src/app_freertos.c **** #define DISTANCE_T   45   // mm entre radares
+  74:Core/Src/app_freertos.c **** #define MAX_AGE_MS   150   // un frame más viejo se descarta
+  75:Core/Src/app_freertos.c **** #define GATE_MM      300   // distancia máxima para considerar el mismo blanco
+  76:Core/Src/app_freertos.c **** #define TS_MS         40
+  77:Core/Src/app_freertos.c **** 
+  78:Core/Src/app_freertos.c **** #define STOP_X_MM         100   // banda lateral (±) para frenar
+  79:Core/Src/app_freertos.c **** #define STOP_Y_MM         60   // distancia de frenado
+  80:Core/Src/app_freertos.c **** #define HYST_X_MM          30   // margen extra para reanudar (lateral)
+  81:Core/Src/app_freertos.c **** #define HYST_Y_MM         10   // margen extra para reanudar (distancia)
+  82:Core/Src/app_freertos.c **** #define STATE_MAX_AGE_MS  300
+  83:Core/Src/app_freertos.c **** 
+  84:Core/Src/app_freertos.c **** /* USER CODE END PD */
+  85:Core/Src/app_freertos.c **** 
+  86:Core/Src/app_freertos.c **** /* Private macro -------------------------------------------------------------*/
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 3
+
+
+  87:Core/Src/app_freertos.c **** /* USER CODE BEGIN PM */
+  88:Core/Src/app_freertos.c **** 
+  89:Core/Src/app_freertos.c **** /* USER CODE END PM */
+  90:Core/Src/app_freertos.c **** 
+  91:Core/Src/app_freertos.c **** /* Private variables ---------------------------------------------------------*/
+  92:Core/Src/app_freertos.c **** /* USER CODE BEGIN Variables */
+  93:Core/Src/app_freertos.c **** 
+  94:Core/Src/app_freertos.c **** RadarTaskCfg_t cfg1, cfg2;
+  95:Core/Src/app_freertos.c **** 
+  96:Core/Src/app_freertos.c **** RobotState_t robot_state;
+  97:Core/Src/app_freertos.c **** 
+  98:Core/Src/app_freertos.c **** extern LD2450_Handle_t radar1;
+  99:Core/Src/app_freertos.c **** extern LD2450_Handle_t radar2;
+ 100:Core/Src/app_freertos.c **** 
+ 101:Core/Src/app_freertos.c **** extern Motor_Handler_t motorA;
+ 102:Core/Src/app_freertos.c **** extern Motor_Handler_t motorB;
+ 103:Core/Src/app_freertos.c **** 
+ 104:Core/Src/app_freertos.c **** extern Encoder_Handler_t encoderA;
+ 105:Core/Src/app_freertos.c **** extern Encoder_Handler_t encoderB;
+ 106:Core/Src/app_freertos.c **** 
+ 107:Core/Src/app_freertos.c **** extern UART_HandleTypeDef hlpuart1;
+ 108:Core/Src/app_freertos.c **** extern UART_HandleTypeDef huart1;
+ 109:Core/Src/app_freertos.c **** extern UART_HandleTypeDef huart2;
+ 110:Core/Src/app_freertos.c **** 
+ 111:Core/Src/app_freertos.c **** Fused_Target_t targets[MAX_FUSED];
+ 112:Core/Src/app_freertos.c **** 
+ 113:Core/Src/app_freertos.c **** /* USER CODE END Variables */
+ 114:Core/Src/app_freertos.c **** /* Definitions for defaultTask */
+ 115:Core/Src/app_freertos.c **** osThreadId_t defaultTaskHandle;
+ 116:Core/Src/app_freertos.c **** const osThreadAttr_t defaultTask_attributes = {
+ 117:Core/Src/app_freertos.c ****   .name = "defaultTask",
+ 118:Core/Src/app_freertos.c ****   .priority = (osPriority_t) osPriorityNormal,
+ 119:Core/Src/app_freertos.c ****   .stack_size = 128 * 4
+ 120:Core/Src/app_freertos.c **** };
+ 121:Core/Src/app_freertos.c **** /* Definitions for motionTask */
+ 122:Core/Src/app_freertos.c **** osThreadId_t motionTaskHandle;
+ 123:Core/Src/app_freertos.c **** const osThreadAttr_t motionTask_attributes = {
+ 124:Core/Src/app_freertos.c ****   .name = "motionTask",
+ 125:Core/Src/app_freertos.c ****   .priority = (osPriority_t) osPriorityNormal,
+ 126:Core/Src/app_freertos.c ****   .stack_size = 128 * 4
+ 127:Core/Src/app_freertos.c **** };
+ 128:Core/Src/app_freertos.c **** /* Definitions for heartbeatTask */
+ 129:Core/Src/app_freertos.c **** osThreadId_t heartbeatTaskHandle;
+ 130:Core/Src/app_freertos.c **** const osThreadAttr_t heartbeatTask_attributes = {
+ 131:Core/Src/app_freertos.c ****   .name = "heartbeatTask",
+ 132:Core/Src/app_freertos.c ****   .priority = (osPriority_t) osPriorityLow,
+ 133:Core/Src/app_freertos.c ****   .stack_size = 64 * 4
+ 134:Core/Src/app_freertos.c **** };
+ 135:Core/Src/app_freertos.c **** /* Definitions for telemetryTask */
+ 136:Core/Src/app_freertos.c **** osThreadId_t telemetryTaskHandle;
+ 137:Core/Src/app_freertos.c **** const osThreadAttr_t telemetryTask_attributes = {
+ 138:Core/Src/app_freertos.c ****   .name = "telemetryTask",
+ 139:Core/Src/app_freertos.c ****   .priority = (osPriority_t) osPriorityLow,
+ 140:Core/Src/app_freertos.c ****   .stack_size = 512 * 4
+ 141:Core/Src/app_freertos.c **** };
+ 142:Core/Src/app_freertos.c **** /* Definitions for process1Tracking */
+ 143:Core/Src/app_freertos.c **** osThreadId_t process1TrackingHandle;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 4
+
+
+ 144:Core/Src/app_freertos.c **** const osThreadAttr_t process1Tracking_attributes = {
+ 145:Core/Src/app_freertos.c ****   .name = "process1Tracking",
+ 146:Core/Src/app_freertos.c ****   .priority = (osPriority_t) osPriorityBelowNormal1,
+ 147:Core/Src/app_freertos.c ****   .stack_size = 256 * 4
+ 148:Core/Src/app_freertos.c **** };
+ 149:Core/Src/app_freertos.c **** /* Definitions for process2Tracking */
+ 150:Core/Src/app_freertos.c **** osThreadId_t process2TrackingHandle;
+ 151:Core/Src/app_freertos.c **** const osThreadAttr_t process2Tracking_attributes = {
+ 152:Core/Src/app_freertos.c ****   .name = "process2Tracking",
+ 153:Core/Src/app_freertos.c ****   .priority = (osPriority_t) osPriorityNormal1,
+ 154:Core/Src/app_freertos.c ****   .stack_size = 256 * 4
+ 155:Core/Src/app_freertos.c **** };
+ 156:Core/Src/app_freertos.c **** /* Definitions for fusionLD */
+ 157:Core/Src/app_freertos.c **** osThreadId_t fusionLDHandle;
+ 158:Core/Src/app_freertos.c **** const osThreadAttr_t fusionLD_attributes = {
+ 159:Core/Src/app_freertos.c ****   .name = "fusionLD",
+ 160:Core/Src/app_freertos.c ****   .priority = (osPriority_t) osPriorityNormal,
+ 161:Core/Src/app_freertos.c ****   .stack_size = 256 * 4
+ 162:Core/Src/app_freertos.c **** };
+ 163:Core/Src/app_freertos.c **** /* Definitions for motorTask */
+ 164:Core/Src/app_freertos.c **** osThreadId_t motorTaskHandle;
+ 165:Core/Src/app_freertos.c **** const osThreadAttr_t motorTask_attributes = {
+ 166:Core/Src/app_freertos.c ****   .name = "motorTask",
+ 167:Core/Src/app_freertos.c ****   .priority = (osPriority_t) osPriorityNormal2,
+ 168:Core/Src/app_freertos.c ****   .stack_size = 256 * 4
+ 169:Core/Src/app_freertos.c **** };
+ 170:Core/Src/app_freertos.c **** /* Definitions for telemetryMutex */
+ 171:Core/Src/app_freertos.c **** osMutexId_t telemetryMutexHandle;
+ 172:Core/Src/app_freertos.c **** const osMutexAttr_t telemetryMutex_attributes = {
+ 173:Core/Src/app_freertos.c ****   .name = "telemetryMutex"
+ 174:Core/Src/app_freertos.c **** };
+ 175:Core/Src/app_freertos.c **** /* Definitions for globalRobotStateMutex */
+ 176:Core/Src/app_freertos.c **** osMutexId_t globalRobotStateMutexHandle;
+ 177:Core/Src/app_freertos.c **** const osMutexAttr_t globalRobotStateMutex_attributes = {
+ 178:Core/Src/app_freertos.c ****   .name = "globalRobotStateMutex"
+ 179:Core/Src/app_freertos.c **** };
+ 180:Core/Src/app_freertos.c **** /* Definitions for trackingQueue */
+ 181:Core/Src/app_freertos.c **** osMessageQueueId_t trackingQueueHandle;
+ 182:Core/Src/app_freertos.c **** const osMessageQueueAttr_t trackingQueue_attributes = {
+ 183:Core/Src/app_freertos.c ****   .name = "trackingQueue"
+ 184:Core/Src/app_freertos.c **** };
+ 185:Core/Src/app_freertos.c **** /* Definitions for fusedQueue */
+ 186:Core/Src/app_freertos.c **** osMessageQueueId_t fusedQueueHandle;
+ 187:Core/Src/app_freertos.c **** const osMessageQueueAttr_t fusedQueue_attributes = {
+ 188:Core/Src/app_freertos.c ****   .name = "fusedQueue"
+ 189:Core/Src/app_freertos.c **** };
+ 190:Core/Src/app_freertos.c **** /* Definitions for ldRxSem1 */
+ 191:Core/Src/app_freertos.c **** osSemaphoreId_t ldRxSem1Handle;
+ 192:Core/Src/app_freertos.c **** const osSemaphoreAttr_t ldRxSem1_attributes = {
+ 193:Core/Src/app_freertos.c ****   .name = "ldRxSem1"
+ 194:Core/Src/app_freertos.c **** };
+ 195:Core/Src/app_freertos.c **** /* Definitions for ldRxSem2 */
+ 196:Core/Src/app_freertos.c **** osSemaphoreId_t ldRxSem2Handle;
+ 197:Core/Src/app_freertos.c **** const osSemaphoreAttr_t ldRxSem2_attributes = {
+ 198:Core/Src/app_freertos.c ****   .name = "ldRxSem2"
+ 199:Core/Src/app_freertos.c **** };
+ 200:Core/Src/app_freertos.c **** /* Definitions for humanSem */
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 5
+
+
+ 201:Core/Src/app_freertos.c **** osSemaphoreId_t humanSemHandle;
+ 202:Core/Src/app_freertos.c **** const osSemaphoreAttr_t humanSem_attributes = {
+ 203:Core/Src/app_freertos.c ****   .name = "humanSem"
+ 204:Core/Src/app_freertos.c **** };
+ 205:Core/Src/app_freertos.c **** 
+ 206:Core/Src/app_freertos.c **** /* Private function prototypes -----------------------------------------------*/
+ 207:Core/Src/app_freertos.c **** /* USER CODE BEGIN FunctionPrototypes */
+ 208:Core/Src/app_freertos.c **** 
+ 209:Core/Src/app_freertos.c **** uint8_t normalize(const LD2450_Msg_t *m, int16_t x_offset, uint8_t src, Fused_Target_t *out) {
+ 210:Core/Src/app_freertos.c ****     uint8_t n = 0;
+ 211:Core/Src/app_freertos.c **** 
+ 212:Core/Src/app_freertos.c ****     for(int i = 0; i < 3; i++) {
+ 213:Core/Src/app_freertos.c ****       const LD2450_Target_t *t = &m->frame.t[i];
+ 214:Core/Src/app_freertos.c ****       if(!target_valid(t)) continue;
+ 215:Core/Src/app_freertos.c **** 
+ 216:Core/Src/app_freertos.c ****       out[n].x = t->x + x_offset;
+ 217:Core/Src/app_freertos.c ****       out[n].y = t->y;
+ 218:Core/Src/app_freertos.c ****       out[n].speed = t->speed;
+ 219:Core/Src/app_freertos.c ****       out[n].src = src;
+ 220:Core/Src/app_freertos.c **** 
+ 221:Core/Src/app_freertos.c ****       n++;
+ 222:Core/Src/app_freertos.c ****     }
+ 223:Core/Src/app_freertos.c **** 
+ 224:Core/Src/app_freertos.c ****     return n;
+ 225:Core/Src/app_freertos.c **** }
+ 226:Core/Src/app_freertos.c **** 
+ 227:Core/Src/app_freertos.c **** void push(LD2450_Msg_t *out, uint8_t *count, const LD2450_Target_t *t) {
+ 228:Core/Src/app_freertos.c ****   if(*count >= 3) return;
+ 229:Core/Src/app_freertos.c ****   out->frame.t[*count] = *t;
+ 230:Core/Src/app_freertos.c **** 
+ 231:Core/Src/app_freertos.c ****   (*count)++;
+ 232:Core/Src/app_freertos.c **** }
+ 233:Core/Src/app_freertos.c **** 
+ 234:Core/Src/app_freertos.c **** void RadarTask_Run(RadarTaskCfg_t *config) {
+ 235:Core/Src/app_freertos.c ****   // Cast the argument to the radar task configuration structure
+ 236:Core/Src/app_freertos.c ****   RadarTaskCfg_t *c = (RadarTaskCfg_t *)config;
+ 237:Core/Src/app_freertos.c **** 
+ 238:Core/Src/app_freertos.c ****   // Initialize the radar peripheral; enter error handler if initialization fails
+ 239:Core/Src/app_freertos.c ****   if (LD2450_Init(c->radar, c->id, c->huart, c->queue, c->sem) != HAL_OK)
+ 240:Core/Src/app_freertos.c ****   {
+ 241:Core/Src/app_freertos.c ****       Error_Handler();
+ 242:Core/Src/app_freertos.c ****   }
+ 243:Core/Src/app_freertos.c **** 
+ 244:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 245:Core/Src/app_freertos.c ****   for (;;)
+ 246:Core/Src/app_freertos.c ****   {
+ 247:Core/Src/app_freertos.c ****       // Process radar data; if it fails, delay execution to free up CPU
+ 248:Core/Src/app_freertos.c ****       if (LD2450_Process(c->radar) != HAL_OK)
+ 249:Core/Src/app_freertos.c ****       {
+ 250:Core/Src/app_freertos.c ****           osDelay(100);
+ 251:Core/Src/app_freertos.c ****       }
+ 252:Core/Src/app_freertos.c ****   }
+ 253:Core/Src/app_freertos.c **** }
+ 254:Core/Src/app_freertos.c **** 
+ 255:Core/Src/app_freertos.c **** void UART_Print(const char *msg){
+ 256:Core/Src/app_freertos.c **** 	osMutexAcquire(telemetryMutexHandle, osWaitForever);
+ 257:Core/Src/app_freertos.c **** 	HAL_UART_Transmit(&hlpuart1, (const uint8_t *)msg, (uint16_t)strlen(msg), 100);
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 6
+
+
+ 258:Core/Src/app_freertos.c **** 	osMutexRelease(telemetryMutexHandle);
+ 259:Core/Src/app_freertos.c **** }
+ 260:Core/Src/app_freertos.c **** 
+ 261:Core/Src/app_freertos.c **** /* USER CODE END FunctionPrototypes */
+ 262:Core/Src/app_freertos.c **** 
+ 263:Core/Src/app_freertos.c **** /**
+ 264:Core/Src/app_freertos.c ****   * @brief  FreeRTOS initialization
+ 265:Core/Src/app_freertos.c ****   * @param  None
+ 266:Core/Src/app_freertos.c ****   * @retval None
+ 267:Core/Src/app_freertos.c ****   */
+ 268:Core/Src/app_freertos.c **** void MX_FREERTOS_Init(void) {
+ 269:Core/Src/app_freertos.c ****   /* USER CODE BEGIN Init */
+ 270:Core/Src/app_freertos.c **** 
+ 271:Core/Src/app_freertos.c ****   /* USER CODE END Init */
+ 272:Core/Src/app_freertos.c ****   /* creation of telemetryMutex */
+ 273:Core/Src/app_freertos.c ****   telemetryMutexHandle = osMutexNew(&telemetryMutex_attributes);
+ 274:Core/Src/app_freertos.c **** 
+ 275:Core/Src/app_freertos.c ****   /* creation of globalRobotStateMutex */
+ 276:Core/Src/app_freertos.c ****   globalRobotStateMutexHandle = osMutexNew(&globalRobotStateMutex_attributes);
+ 277:Core/Src/app_freertos.c **** 
+ 278:Core/Src/app_freertos.c ****   /* USER CODE BEGIN RTOS_MUTEX */
+ 279:Core/Src/app_freertos.c ****   /* add mutexes, ... */
+ 280:Core/Src/app_freertos.c ****   /* USER CODE END RTOS_MUTEX */
+ 281:Core/Src/app_freertos.c ****   /* creation of ldRxSem1 */
+ 282:Core/Src/app_freertos.c ****   ldRxSem1Handle = osSemaphoreNew(1, 0, &ldRxSem1_attributes);
+ 283:Core/Src/app_freertos.c **** 
+ 284:Core/Src/app_freertos.c ****   /* creation of ldRxSem2 */
+ 285:Core/Src/app_freertos.c ****   ldRxSem2Handle = osSemaphoreNew(1, 0, &ldRxSem2_attributes);
+ 286:Core/Src/app_freertos.c **** 
+ 287:Core/Src/app_freertos.c ****   /* creation of humanSem */
+ 288:Core/Src/app_freertos.c ****   humanSemHandle = osSemaphoreNew(1, 0, &humanSem_attributes);
+ 289:Core/Src/app_freertos.c **** 
+ 290:Core/Src/app_freertos.c ****   /* USER CODE BEGIN RTOS_SEMAPHORES */
+ 291:Core/Src/app_freertos.c ****   /* add semaphores, ... */
+ 292:Core/Src/app_freertos.c ****   /* USER CODE END RTOS_SEMAPHORES */
+ 293:Core/Src/app_freertos.c **** 
+ 294:Core/Src/app_freertos.c ****   /* USER CODE BEGIN RTOS_TIMERS */
+ 295:Core/Src/app_freertos.c ****   /* start timers, add new ones, ... */
+ 296:Core/Src/app_freertos.c ****   /* USER CODE END RTOS_TIMERS */
+ 297:Core/Src/app_freertos.c ****   /* creation of trackingQueue */
+ 298:Core/Src/app_freertos.c ****   trackingQueueHandle = osMessageQueueNew (6, sizeof(LD2450_Msg_t), &trackingQueue_attributes);
+ 299:Core/Src/app_freertos.c ****   /* creation of fusedQueue */
+ 300:Core/Src/app_freertos.c ****   fusedQueueHandle = osMessageQueueNew (8, sizeof(Fused_Msg_t), &fusedQueue_attributes);
+ 301:Core/Src/app_freertos.c **** 
+ 302:Core/Src/app_freertos.c ****   /* USER CODE BEGIN RTOS_QUEUES */
+ 303:Core/Src/app_freertos.c ****   /* add queues, ... */
+ 304:Core/Src/app_freertos.c **** 
+ 305:Core/Src/app_freertos.c ****   cfg1 = (RadarTaskCfg_t){ &radar1, 1, &huart1, trackingQueueHandle, ldRxSem1Handle };
+ 306:Core/Src/app_freertos.c ****   cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart2, trackingQueueHandle, ldRxSem2Handle };
+ 307:Core/Src/app_freertos.c ****   /* USER CODE END RTOS_QUEUES */
+ 308:Core/Src/app_freertos.c ****   /* creation of defaultTask */
+ 309:Core/Src/app_freertos.c ****   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+ 310:Core/Src/app_freertos.c **** 
+ 311:Core/Src/app_freertos.c ****   /* creation of motionTask */
+ 312:Core/Src/app_freertos.c ****   motionTaskHandle = osThreadNew(StartMotionTask, NULL, &motionTask_attributes);
+ 313:Core/Src/app_freertos.c **** 
+ 314:Core/Src/app_freertos.c ****   /* creation of heartbeatTask */
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 7
+
+
+ 315:Core/Src/app_freertos.c ****   heartbeatTaskHandle = osThreadNew(StartHeatbeatTask, NULL, &heartbeatTask_attributes);
+ 316:Core/Src/app_freertos.c **** 
+ 317:Core/Src/app_freertos.c ****   /* creation of telemetryTask */
+ 318:Core/Src/app_freertos.c ****   telemetryTaskHandle = osThreadNew(StartTelemetryTask, NULL, &telemetryTask_attributes);
+ 319:Core/Src/app_freertos.c **** 
+ 320:Core/Src/app_freertos.c ****   /* creation of process1Tracking */
+ 321:Core/Src/app_freertos.c ****   process1TrackingHandle = osThreadNew(StartProcessTracking1, NULL, &process1Tracking_attributes);
+ 322:Core/Src/app_freertos.c **** 
+ 323:Core/Src/app_freertos.c ****   /* creation of process2Tracking */
+ 324:Core/Src/app_freertos.c ****   process2TrackingHandle = osThreadNew(StartProcessTracking2, NULL, &process2Tracking_attributes);
+ 325:Core/Src/app_freertos.c **** 
+ 326:Core/Src/app_freertos.c ****   /* creation of fusionLD */
+ 327:Core/Src/app_freertos.c ****   fusionLDHandle = osThreadNew(StartFusionLD, NULL, &fusionLD_attributes);
+ 328:Core/Src/app_freertos.c **** 
+ 329:Core/Src/app_freertos.c ****   /* creation of motorTask */
+ 330:Core/Src/app_freertos.c ****   motorTaskHandle = osThreadNew(StartMotorTask, NULL, &motorTask_attributes);
+ 331:Core/Src/app_freertos.c **** 
+ 332:Core/Src/app_freertos.c ****   /* USER CODE BEGIN RTOS_THREADS */
+ 333:Core/Src/app_freertos.c ****   /* add threads, ... */
+ 334:Core/Src/app_freertos.c ****   /* USER CODE END RTOS_THREADS */
+ 335:Core/Src/app_freertos.c **** 
+ 336:Core/Src/app_freertos.c ****   /* USER CODE BEGIN RTOS_EVENTS */
+ 337:Core/Src/app_freertos.c ****   /* add events, ... */
+ 338:Core/Src/app_freertos.c ****   /* USER CODE END RTOS_EVENTS */
+ 339:Core/Src/app_freertos.c **** 
+ 340:Core/Src/app_freertos.c **** }
+ 341:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartDefaultTask */
+ 342:Core/Src/app_freertos.c **** /**
+ 343:Core/Src/app_freertos.c **** * @brief Function implementing the defaultTask thread.
+ 344:Core/Src/app_freertos.c **** * @param argument: Not used
+ 345:Core/Src/app_freertos.c **** * @retval None
+ 346:Core/Src/app_freertos.c **** */
+ 347:Core/Src/app_freertos.c **** /* USER CODE END Header_StartDefaultTask */
+ 348:Core/Src/app_freertos.c **** void StartDefaultTask(void *argument)
+ 349:Core/Src/app_freertos.c **** {
+  30              		.loc 1 349 1 view -0
+  31              		.cfi_startproc
+  32              		@ Volatile: function does not return.
+  33              		@ args = 0, pretend = 0, frame = 0
+  34              		@ frame_needed = 0, uses_anonymous_args = 0
+  35              	.LVL0:
+  36              		.loc 1 349 1 is_stmt 0 view .LVU1
+  37 0000 08B5     		push	{r3, lr}
+  38              	.LCFI0:
+  39              		.cfi_def_cfa_offset 8
+  40              		.cfi_offset 3, -8
+  41              		.cfi_offset 14, -4
+  42              	.LVL1:
+  43              	.L2:
+ 350:Core/Src/app_freertos.c ****   /* USER CODE BEGIN defaultTask */
+ 351:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 352:Core/Src/app_freertos.c ****   for(;;)
+  44              		.loc 1 352 3 is_stmt 1 view .LVU2
+ 353:Core/Src/app_freertos.c ****   {
+ 354:Core/Src/app_freertos.c ****     osDelay(1);
+  45              		.loc 1 354 5 discriminator 2 view .LVU3
+  46 0002 0120     		movs	r0, #1
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 8
+
+
+  47 0004 FFF7FEFF 		bl	osDelay
+  48              	.LVL2:
+ 352:Core/Src/app_freertos.c ****   {
+  49              		.loc 1 352 3 view .LVU4
+  50 0008 FBE7     		b	.L2
+  51              		.cfi_endproc
+  52              	.LFE475:
+  54              		.section	.text.StartMotionTask,"ax",%progbits
+  55              		.align	1
+  56              		.global	StartMotionTask
+  57              		.syntax unified
+  58              		.thumb
+  59              		.thumb_func
+  61              	StartMotionTask:
+  62              	.LVL3:
+  63              	.LFB476:
+ 355:Core/Src/app_freertos.c ****   }
+ 356:Core/Src/app_freertos.c ****   /* USER CODE END defaultTask */
+ 357:Core/Src/app_freertos.c **** }
+ 358:Core/Src/app_freertos.c **** 
+ 359:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartMotionTask */
+ 360:Core/Src/app_freertos.c **** /**
+ 361:Core/Src/app_freertos.c **** * @brief Function implementing the motionTask thread.
+ 362:Core/Src/app_freertos.c **** * @param argument: Not used
+ 363:Core/Src/app_freertos.c **** * @retval None
+ 364:Core/Src/app_freertos.c **** */
+ 365:Core/Src/app_freertos.c **** /* USER CODE END Header_StartMotionTask */
+ 366:Core/Src/app_freertos.c **** void StartMotionTask(void *argument)
+ 367:Core/Src/app_freertos.c **** {
+  64              		.loc 1 367 1 view -0
+  65              		.cfi_startproc
+  66              		@ args = 0, pretend = 0, frame = 56
+  67              		@ frame_needed = 0, uses_anonymous_args = 0
+  68              		.loc 1 367 1 is_stmt 0 view .LVU6
+  69 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+  70              	.LCFI1:
+  71              		.cfi_def_cfa_offset 20
+  72              		.cfi_offset 4, -20
+  73              		.cfi_offset 5, -16
+  74              		.cfi_offset 6, -12
+  75              		.cfi_offset 7, -8
+  76              		.cfi_offset 14, -4
+  77 0002 2DED028B 		vpush.64	{d8}
+  78              	.LCFI2:
+  79              		.cfi_def_cfa_offset 28
+  80              		.cfi_offset 80, -28
+  81              		.cfi_offset 81, -24
+  82 0006 8FB0     		sub	sp, sp, #60
+  83              	.LCFI3:
+  84              		.cfi_def_cfa_offset 88
+ 368:Core/Src/app_freertos.c ****   /* USER CODE BEGIN motionTask */
+ 369:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 370:Core/Src/app_freertos.c ****   uint8_t blocked = 1;   // start braking if no new data
+  85              		.loc 1 370 3 is_stmt 1 view .LVU7
+  86              	.LVL4:
+ 371:Core/Src/app_freertos.c ****   int8_t  sent    = -1;  // last option sent
+  87              		.loc 1 371 3 view .LVU8
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 9
+
+
+  88              		.loc 1 371 11 is_stmt 0 view .LVU9
+  89 0008 4FF0FF35 		mov	r5, #-1
+ 370:Core/Src/app_freertos.c ****   int8_t  sent    = -1;  // last option sent
+  90              		.loc 1 370 11 view .LVU10
+  91 000c 0127     		movs	r7, #1
+  92 000e 24E0     		b	.L13
+  93              	.LVL5:
+  94              	.L14:
+  95              	.LBB2:
+ 372:Core/Src/app_freertos.c **** 
+ 373:Core/Src/app_freertos.c ****   for(;;)
+ 374:Core/Src/app_freertos.c ****   {
+ 375:Core/Src/app_freertos.c ****     RobotState_t snap;
+ 376:Core/Src/app_freertos.c ****     osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
+ 377:Core/Src/app_freertos.c ****     snap = robot_state;
+ 378:Core/Src/app_freertos.c ****     osMutexRelease(globalRobotStateMutexHandle);
+ 379:Core/Src/app_freertos.c **** 
+ 380:Core/Src/app_freertos.c ****     uint8_t stale = (osKernelGetTickCount() - snap.fused.timestamp) > STATE_MAX_AGE_MS;
+ 381:Core/Src/app_freertos.c **** 
+ 382:Core/Src/app_freertos.c ****     // histeresis
+ 383:Core/Src/app_freertos.c ****     int16_t lim_x = blocked ? (STOP_X_MM + HYST_X_MM) : STOP_X_MM;
+  96              		.loc 1 383 13 discriminator 2 view .LVU11
+  97 0010 6424     		movs	r4, #100
+ 384:Core/Src/app_freertos.c ****     int16_t lim_y = blocked ? (STOP_Y_MM + HYST_Y_MM) : STOP_Y_MM;
+  98              		.loc 1 384 13 discriminator 2 view .LVU12
+  99 0012 3C26     		movs	r6, #60
+ 100              	.L5:
+ 101              	.LVL6:
+ 385:Core/Src/app_freertos.c **** 
+ 386:Core/Src/app_freertos.c ****     uint8_t in_zone = 0;
+ 102              		.loc 1 386 5 is_stmt 1 view .LVU13
+ 387:Core/Src/app_freertos.c ****     if (!stale) {
+ 103              		.loc 1 387 5 view .LVU14
+ 104              		.loc 1 387 8 is_stmt 0 view .LVU15
+ 105 0014 B0F5967F 		cmp	r0, #300
+ 106 0018 57D9     		bls	.L15
+ 388:Core/Src/app_freertos.c ****       for (uint8_t i = 0; i < snap.fused.count; i++) {
+ 389:Core/Src/app_freertos.c ****         int16_t x = snap.fused.t[i].x;
+ 390:Core/Src/app_freertos.c ****         int16_t y = snap.fused.t[i].y;
+ 391:Core/Src/app_freertos.c ****         if (abs(x) < lim_x && y < lim_y) { in_zone = 1; break; }
+ 392:Core/Src/app_freertos.c ****       }
+ 393:Core/Src/app_freertos.c ****     }
+ 394:Core/Src/app_freertos.c **** 
+ 395:Core/Src/app_freertos.c ****     blocked = stale || in_zone;
+ 107              		.loc 1 395 21 discriminator 3 view .LVU16
+ 108 001a 0123     		movs	r3, #1
+ 109              	.LVL7:
+ 110              	.L7:
+ 111              		.loc 1 395 13 discriminator 6 view .LVU17
+ 112 001c DFB2     		uxtb	r7, r3
+ 113              	.LVL8:
+ 396:Core/Src/app_freertos.c **** 
+ 397:Core/Src/app_freertos.c ****     if (blocked != sent) {
+ 114              		.loc 1 397 5 is_stmt 1 view .LVU18
+ 115              		.loc 1 397 8 is_stmt 0 view .LVU19
+ 116 001e 9D42     		cmp	r5, r3
+ 117 0020 18D0     		beq	.L11
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 10
+
+
+ 398:Core/Src/app_freertos.c ****       sent = blocked;
+ 118              		.loc 1 398 7 is_stmt 1 view .LVU20
+ 119              		.loc 1 398 12 is_stmt 0 view .LVU21
+ 120 0022 5DB2     		sxtb	r5, r3
+ 121              	.LVL9:
+ 399:Core/Src/app_freertos.c ****       if (blocked) {
+ 122              		.loc 1 399 7 is_stmt 1 view .LVU22
+ 123              		.loc 1 399 10 is_stmt 0 view .LVU23
+ 124 0024 002F     		cmp	r7, #0
+ 125 0026 57D0     		beq	.L12
+ 400:Core/Src/app_freertos.c ****         Motor_SetRef(&motorA, 0.0f);
+ 126              		.loc 1 400 9 is_stmt 1 view .LVU24
+ 127 0028 9FED378A 		vldr.32	s16, .L20
+ 128 002c 374E     		ldr	r6, .L20+4
+ 129              	.LVL10:
+ 130              		.loc 1 400 9 is_stmt 0 view .LVU25
+ 131 002e B0EE480A 		vmov.f32	s0, s16
+ 132 0032 3046     		mov	r0, r6
+ 133              	.LVL11:
+ 134              		.loc 1 400 9 view .LVU26
+ 135 0034 FFF7FEFF 		bl	Motor_SetRef
+ 136              	.LVL12:
+ 401:Core/Src/app_freertos.c ****         Motor_SetRef(&motorB, 0.0f);
+ 137              		.loc 1 401 9 is_stmt 1 view .LVU27
+ 138 0038 354C     		ldr	r4, .L20+8
+ 139 003a B0EE480A 		vmov.f32	s0, s16
+ 140 003e 2046     		mov	r0, r4
+ 141 0040 FFF7FEFF 		bl	Motor_SetRef
+ 142              	.LVL13:
+ 402:Core/Src/app_freertos.c ****         Motor_SetDirection(&motorA, MOTOR_BRAKE);
+ 143              		.loc 1 402 9 view .LVU28
+ 144 0044 0221     		movs	r1, #2
+ 145 0046 3046     		mov	r0, r6
+ 146 0048 FFF7FEFF 		bl	Motor_SetDirection
+ 147              	.LVL14:
+ 403:Core/Src/app_freertos.c ****         Motor_SetDirection(&motorB, MOTOR_BRAKE);
+ 148              		.loc 1 403 9 view .LVU29
+ 149 004c 0221     		movs	r1, #2
+ 150 004e 2046     		mov	r0, r4
+ 151 0050 FFF7FEFF 		bl	Motor_SetDirection
+ 152              	.LVL15:
+ 153              	.L11:
+ 404:Core/Src/app_freertos.c ****       } else {
+ 405:Core/Src/app_freertos.c ****         Motor_SetDirection(&motorA, MOTOR_FORWARD);
+ 406:Core/Src/app_freertos.c ****         Motor_SetDirection(&motorB, MOTOR_FORWARD);
+ 407:Core/Src/app_freertos.c ****         Motor_SetRef(&motorA, 100.0f);
+ 408:Core/Src/app_freertos.c ****         Motor_SetRef(&motorB, 100.0f);
+ 409:Core/Src/app_freertos.c ****       }
+ 410:Core/Src/app_freertos.c ****     }
+ 411:Core/Src/app_freertos.c **** 
+ 412:Core/Src/app_freertos.c ****     osDelay(10);
+ 154              		.loc 1 412 5 view .LVU30
+ 155 0054 0A20     		movs	r0, #10
+ 156 0056 FFF7FEFF 		bl	osDelay
+ 157              	.LVL16:
+ 158              	.LBE2:
+ 373:Core/Src/app_freertos.c ****   {
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 11
+
+
+ 159              		.loc 1 373 3 view .LVU31
+ 160              	.L13:
+ 373:Core/Src/app_freertos.c ****   {
+ 161              		.loc 1 373 3 view .LVU32
+ 162              	.LBB5:
+ 375:Core/Src/app_freertos.c ****     osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
+ 163              		.loc 1 375 5 view .LVU33
+ 376:Core/Src/app_freertos.c ****     snap = robot_state;
+ 164              		.loc 1 376 5 view .LVU34
+ 165 005a 2E4E     		ldr	r6, .L20+12
+ 166 005c 4FF0FF31 		mov	r1, #-1
+ 167 0060 3068     		ldr	r0, [r6]
+ 168 0062 FFF7FEFF 		bl	osMutexAcquire
+ 169              	.LVL17:
+ 377:Core/Src/app_freertos.c ****     osMutexRelease(globalRobotStateMutexHandle);
+ 170              		.loc 1 377 5 view .LVU35
+ 377:Core/Src/app_freertos.c ****     osMutexRelease(globalRobotStateMutexHandle);
+ 171              		.loc 1 377 10 is_stmt 0 view .LVU36
+ 172 0066 EC46     		mov	ip, sp
+ 173 0068 2B4C     		ldr	r4, .L20+16
+ 174 006a 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 175 006c ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 176 0070 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 177 0072 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 178 0076 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 179 0078 ACE80F00 		stmia	ip!, {r0, r1, r2, r3}
+ 180 007c 94E80300 		ldm	r4, {r0, r1}
+ 181 0080 8CE80300 		stm	ip, {r0, r1}
+ 378:Core/Src/app_freertos.c **** 
+ 182              		.loc 1 378 5 is_stmt 1 view .LVU37
+ 183 0084 3068     		ldr	r0, [r6]
+ 184 0086 FFF7FEFF 		bl	osMutexRelease
+ 185              	.LVL18:
+ 380:Core/Src/app_freertos.c **** 
+ 186              		.loc 1 380 5 view .LVU38
+ 380:Core/Src/app_freertos.c **** 
+ 187              		.loc 1 380 22 is_stmt 0 view .LVU39
+ 188 008a FFF7FEFF 		bl	osKernelGetTickCount
+ 189              	.LVL19:
+ 380:Core/Src/app_freertos.c **** 
+ 190              		.loc 1 380 57 discriminator 1 view .LVU40
+ 191 008e 009B     		ldr	r3, [sp]
+ 380:Core/Src/app_freertos.c **** 
+ 192              		.loc 1 380 45 discriminator 1 view .LVU41
+ 193 0090 C01A     		subs	r0, r0, r3
+ 194              	.LVL20:
+ 383:Core/Src/app_freertos.c ****     int16_t lim_y = blocked ? (STOP_Y_MM + HYST_Y_MM) : STOP_Y_MM;
+ 195              		.loc 1 383 5 is_stmt 1 view .LVU42
+ 383:Core/Src/app_freertos.c ****     int16_t lim_y = blocked ? (STOP_Y_MM + HYST_Y_MM) : STOP_Y_MM;
+ 196              		.loc 1 383 13 is_stmt 0 view .LVU43
+ 197 0092 002F     		cmp	r7, #0
+ 198 0094 BCD0     		beq	.L14
+ 383:Core/Src/app_freertos.c ****     int16_t lim_y = blocked ? (STOP_Y_MM + HYST_Y_MM) : STOP_Y_MM;
+ 199              		.loc 1 383 13 discriminator 1 view .LVU44
+ 200 0096 8224     		movs	r4, #130
+ 384:Core/Src/app_freertos.c **** 
+ 201              		.loc 1 384 13 discriminator 1 view .LVU45
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 12
+
+
+ 202 0098 4626     		movs	r6, #70
+ 203 009a BBE7     		b	.L5
+ 204              	.LVL21:
+ 205              	.L8:
+ 206              	.LBB3:
+ 388:Core/Src/app_freertos.c ****         int16_t x = snap.fused.t[i].x;
+ 207              		.loc 1 388 50 is_stmt 1 discriminator 2 view .LVU46
+ 208 009c 0133     		adds	r3, r3, #1
+ 209              	.LVL22:
+ 388:Core/Src/app_freertos.c ****         int16_t x = snap.fused.t[i].x;
+ 210              		.loc 1 388 50 is_stmt 0 discriminator 2 view .LVU47
+ 211 009e DBB2     		uxtb	r3, r3
+ 212              	.LVL23:
+ 213              	.L6:
+ 388:Core/Src/app_freertos.c ****         int16_t x = snap.fused.t[i].x;
+ 214              		.loc 1 388 29 is_stmt 1 discriminator 1 view .LVU48
+ 388:Core/Src/app_freertos.c ****         int16_t x = snap.fused.t[i].x;
+ 215              		.loc 1 388 41 is_stmt 0 discriminator 1 view .LVU49
+ 216 00a0 9DF80420 		ldrb	r2, [sp, #4]	@ zero_extendqisi2
+ 388:Core/Src/app_freertos.c ****         int16_t x = snap.fused.t[i].x;
+ 217              		.loc 1 388 29 discriminator 1 view .LVU50
+ 218 00a4 9A42     		cmp	r2, r3
+ 219 00a6 12D9     		bls	.L19
+ 220              	.LBB4:
+ 389:Core/Src/app_freertos.c ****         int16_t y = snap.fused.t[i].y;
+ 221              		.loc 1 389 9 is_stmt 1 view .LVU51
+ 389:Core/Src/app_freertos.c ****         int16_t y = snap.fused.t[i].y;
+ 222              		.loc 1 389 17 is_stmt 0 view .LVU52
+ 223 00a8 0EAA     		add	r2, sp, #56
+ 224 00aa 02EBC301 		add	r1, r2, r3, lsl #3
+ 225 00ae 31F9322C 		ldrsh	r2, [r1, #-50]
+ 226              	.LVL24:
+ 390:Core/Src/app_freertos.c ****         if (abs(x) < lim_x && y < lim_y) { in_zone = 1; break; }
+ 227              		.loc 1 390 9 is_stmt 1 view .LVU53
+ 390:Core/Src/app_freertos.c ****         if (abs(x) < lim_x && y < lim_y) { in_zone = 1; break; }
+ 228              		.loc 1 390 17 is_stmt 0 view .LVU54
+ 229 00b2 31F9301C 		ldrsh	r1, [r1, #-48]
+ 230              	.LVL25:
+ 391:Core/Src/app_freertos.c ****       }
+ 231              		.loc 1 391 9 is_stmt 1 view .LVU55
+ 391:Core/Src/app_freertos.c ****       }
+ 232              		.loc 1 391 13 is_stmt 0 view .LVU56
+ 233 00b6 002A     		cmp	r2, #0
+ 234 00b8 B8BF     		it	lt
+ 235 00ba 5242     		rsblt	r2, r2, #0
+ 236 00bc 92B2     		uxth	r2, r2
+ 391:Core/Src/app_freertos.c ****       }
+ 237              		.loc 1 391 12 view .LVU57
+ 238 00be A242     		cmp	r2, r4
+ 239 00c0 ECDA     		bge	.L8
+ 391:Core/Src/app_freertos.c ****       }
+ 240              		.loc 1 391 28 discriminator 1 view .LVU58
+ 241 00c2 8E42     		cmp	r6, r1
+ 242 00c4 EADD     		ble	.L8
+ 391:Core/Src/app_freertos.c ****       }
+ 243              		.loc 1 391 52 discriminator 2 view .LVU59
+ 244 00c6 0123     		movs	r3, #1
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 13
+
+
+ 245              	.LVL26:
+ 391:Core/Src/app_freertos.c ****       }
+ 246              		.loc 1 391 52 discriminator 2 view .LVU60
+ 247 00c8 02E0     		b	.L9
+ 248              	.LVL27:
+ 249              	.L15:
+ 391:Core/Src/app_freertos.c ****       }
+ 250              		.loc 1 391 52 discriminator 2 view .LVU61
+ 251              	.LBE4:
+ 388:Core/Src/app_freertos.c ****         int16_t x = snap.fused.t[i].x;
+ 252              		.loc 1 388 20 view .LVU62
+ 253 00ca 0023     		movs	r3, #0
+ 254 00cc E8E7     		b	.L6
+ 255              	.LVL28:
+ 256              	.L19:
+ 388:Core/Src/app_freertos.c ****         int16_t x = snap.fused.t[i].x;
+ 257              		.loc 1 388 20 view .LVU63
+ 258              	.LBE3:
+ 386:Core/Src/app_freertos.c ****     if (!stale) {
+ 259              		.loc 1 386 13 view .LVU64
+ 260 00ce 0023     		movs	r3, #0
+ 261              	.LVL29:
+ 262              	.L9:
+ 395:Core/Src/app_freertos.c **** 
+ 263              		.loc 1 395 5 is_stmt 1 view .LVU65
+ 395:Core/Src/app_freertos.c **** 
+ 264              		.loc 1 395 21 is_stmt 0 discriminator 2 view .LVU66
+ 265 00d0 002B     		cmp	r3, #0
+ 266 00d2 A3D0     		beq	.L7
+ 395:Core/Src/app_freertos.c **** 
+ 267              		.loc 1 395 21 discriminator 3 view .LVU67
+ 268 00d4 0123     		movs	r3, #1
+ 269              	.LVL30:
+ 395:Core/Src/app_freertos.c **** 
+ 270              		.loc 1 395 21 discriminator 3 view .LVU68
+ 271 00d6 A1E7     		b	.L7
+ 272              	.LVL31:
+ 273              	.L12:
+ 405:Core/Src/app_freertos.c ****         Motor_SetDirection(&motorB, MOTOR_FORWARD);
+ 274              		.loc 1 405 9 is_stmt 1 view .LVU69
+ 275 00d8 0C4E     		ldr	r6, .L20+4
+ 276              	.LVL32:
+ 405:Core/Src/app_freertos.c ****         Motor_SetDirection(&motorB, MOTOR_FORWARD);
+ 277              		.loc 1 405 9 is_stmt 0 view .LVU70
+ 278 00da 3946     		mov	r1, r7
+ 279 00dc 3046     		mov	r0, r6
+ 280              	.LVL33:
+ 405:Core/Src/app_freertos.c ****         Motor_SetDirection(&motorB, MOTOR_FORWARD);
+ 281              		.loc 1 405 9 view .LVU71
+ 282 00de FFF7FEFF 		bl	Motor_SetDirection
+ 283              	.LVL34:
+ 406:Core/Src/app_freertos.c ****         Motor_SetRef(&motorA, 100.0f);
+ 284              		.loc 1 406 9 is_stmt 1 view .LVU72
+ 285 00e2 0B4C     		ldr	r4, .L20+8
+ 286 00e4 3946     		mov	r1, r7
+ 287 00e6 2046     		mov	r0, r4
+ 288 00e8 FFF7FEFF 		bl	Motor_SetDirection
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 14
+
+
+ 289              	.LVL35:
+ 407:Core/Src/app_freertos.c ****         Motor_SetRef(&motorB, 100.0f);
+ 290              		.loc 1 407 9 view .LVU73
+ 291 00ec 9FED0B8A 		vldr.32	s16, .L20+20
+ 292 00f0 B0EE480A 		vmov.f32	s0, s16
+ 293 00f4 3046     		mov	r0, r6
+ 294 00f6 FFF7FEFF 		bl	Motor_SetRef
+ 295              	.LVL36:
+ 408:Core/Src/app_freertos.c ****       }
+ 296              		.loc 1 408 9 view .LVU74
+ 297 00fa B0EE480A 		vmov.f32	s0, s16
+ 298 00fe 2046     		mov	r0, r4
+ 299 0100 FFF7FEFF 		bl	Motor_SetRef
+ 300              	.LVL37:
+ 301 0104 A6E7     		b	.L11
+ 302              	.L21:
+ 303 0106 00BF     		.align	2
+ 304              	.L20:
+ 305 0108 00000000 		.word	0
+ 306 010c 00000000 		.word	motorA
+ 307 0110 00000000 		.word	motorB
+ 308 0114 00000000 		.word	globalRobotStateMutexHandle
+ 309 0118 00000000 		.word	robot_state
+ 310 011c 0000C842 		.word	1120403456
+ 311              	.LBE5:
+ 312              		.cfi_endproc
+ 313              	.LFE476:
+ 315              		.section	.text.StartMotorTask,"ax",%progbits
+ 316              		.align	1
+ 317              		.global	StartMotorTask
+ 318              		.syntax unified
+ 319              		.thumb
+ 320              		.thumb_func
+ 322              	StartMotorTask:
+ 323              	.LVL38:
+ 324              	.LFB482:
+ 413:Core/Src/app_freertos.c ****   }
+ 414:Core/Src/app_freertos.c ****   /* USER CODE END motionTask */
+ 415:Core/Src/app_freertos.c **** }
+ 416:Core/Src/app_freertos.c **** 
+ 417:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartHeatbeatTask */
+ 418:Core/Src/app_freertos.c **** /**
+ 419:Core/Src/app_freertos.c **** * @brief Function implementing the heartbeatTask thread.
+ 420:Core/Src/app_freertos.c **** * @param argument: Not used
+ 421:Core/Src/app_freertos.c **** * @retval None
+ 422:Core/Src/app_freertos.c **** */
+ 423:Core/Src/app_freertos.c **** /* USER CODE END Header_StartHeatbeatTask */
+ 424:Core/Src/app_freertos.c **** void StartHeatbeatTask(void *argument)
+ 425:Core/Src/app_freertos.c **** {
+ 426:Core/Src/app_freertos.c ****   /* USER CODE BEGIN heartbeatTask */
+ 427:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 428:Core/Src/app_freertos.c ****   for(;;)
+ 429:Core/Src/app_freertos.c ****   {
+ 430:Core/Src/app_freertos.c ****     HAL_GPIO_TogglePin(LD1_GPIO_Port, LD1_Pin);
+ 431:Core/Src/app_freertos.c **** 	  osDelay(T_HEARTBEAT_MS);
+ 432:Core/Src/app_freertos.c ****     UART_Print("Heartbeat!!\r\n");
+ 433:Core/Src/app_freertos.c ****   }
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 15
+
+
+ 434:Core/Src/app_freertos.c ****   /* USER CODE END heartbeatTask */
+ 435:Core/Src/app_freertos.c **** }
+ 436:Core/Src/app_freertos.c **** 
+ 437:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartTelemetryTask */
+ 438:Core/Src/app_freertos.c **** /**
+ 439:Core/Src/app_freertos.c **** * @brief Function implementing the telemetryTask thread.
+ 440:Core/Src/app_freertos.c **** * @param argument: Not used
+ 441:Core/Src/app_freertos.c **** * @retval None
+ 442:Core/Src/app_freertos.c **** */
+ 443:Core/Src/app_freertos.c **** /* USER CODE END Header_StartTelemetryTask */
+ 444:Core/Src/app_freertos.c **** void StartTelemetryTask(void *argument)
+ 445:Core/Src/app_freertos.c **** {
+ 446:Core/Src/app_freertos.c ****   /* USER CODE BEGIN telemetryTask */
+ 447:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 448:Core/Src/app_freertos.c ****   Fused_Msg_t m;
+ 449:Core/Src/app_freertos.c ****   char line[160];
+ 450:Core/Src/app_freertos.c ****   for(;;)
+ 451:Core/Src/app_freertos.c ****   {
+ 452:Core/Src/app_freertos.c ****     osStatus_t status = osMessageQueueGet(fusedQueueHandle, &m, NULL, 200);
+ 453:Core/Src/app_freertos.c ****     if (status == osOK) {
+ 454:Core/Src/app_freertos.c ****       size_t n = 0;
+ 455:Core/Src/app_freertos.c **** 
+ 456:Core/Src/app_freertos.c ****       for (int i = 0; i < m.count; i++) {
+ 457:Core/Src/app_freertos.c ****         const Fused_Target_t *t = &m.t[i];
+ 458:Core/Src/app_freertos.c **** 
+ 459:Core/Src/app_freertos.c ****         n += snprintf(line + n, sizeof(line) - n,
+ 460:Core/Src/app_freertos.c ****                       "T%d x=%d y=%d v=%d src=%u | ",
+ 461:Core/Src/app_freertos.c ****                       i + 1, t->x, t->y, t->speed, (unsigned)t->src);
+ 462:Core/Src/app_freertos.c ****         if (n >= sizeof(line) - 3) break;
+ 463:Core/Src/app_freertos.c ****       }
+ 464:Core/Src/app_freertos.c **** 
+ 465:Core/Src/app_freertos.c ****       if (n == 0) {
+ 466:Core/Src/app_freertos.c ****         snprintf(line, sizeof(line), "sin blancos\r\n");
+ 467:Core/Src/app_freertos.c ****       } else {
+ 468:Core/Src/app_freertos.c ****         n -= 3;
+ 469:Core/Src/app_freertos.c ****         snprintf(line + n, sizeof(line) - n, "\r\n");
+ 470:Core/Src/app_freertos.c ****       }
+ 471:Core/Src/app_freertos.c ****       UART_Print(line);
+ 472:Core/Src/app_freertos.c ****     } else if (status == osErrorTimeout) {
+ 473:Core/Src/app_freertos.c ****       UART_Print("radar sin datos\r\n");
+ 474:Core/Src/app_freertos.c ****     }
+ 475:Core/Src/app_freertos.c **** 
+ 476:Core/Src/app_freertos.c ****     char line2[160];
+ 477:Core/Src/app_freertos.c **** 
+ 478:Core/Src/app_freertos.c ****     snprintf(line2, sizeof(line2),
+ 479:Core/Src/app_freertos.c ****              "A: rpm=%.1f u=%.0f I=%.1f | B: rpm=%.1f u=%.0f I=%.1f\r\n",
+ 480:Core/Src/app_freertos.c ****              motorA.rpm, motorA.u, motorA.integral,
+ 481:Core/Src/app_freertos.c ****              motorB.rpm, motorB.u, motorB.integral);
+ 482:Core/Src/app_freertos.c **** 
+ 483:Core/Src/app_freertos.c ****     UART_Print(line2);
+ 484:Core/Src/app_freertos.c ****   }
+ 485:Core/Src/app_freertos.c ****   /* USER CODE END telemetryTask */
+ 486:Core/Src/app_freertos.c **** }
+ 487:Core/Src/app_freertos.c **** 
+ 488:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartProcessTracking1 */
+ 489:Core/Src/app_freertos.c **** /**
+ 490:Core/Src/app_freertos.c **** * @brief Function implementing the process1Tracking thread.
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 16
+
+
+ 491:Core/Src/app_freertos.c **** * @param argument: Not used
+ 492:Core/Src/app_freertos.c **** * @retval None
+ 493:Core/Src/app_freertos.c **** */
+ 494:Core/Src/app_freertos.c **** /* USER CODE END Header_StartProcessTracking1 */
+ 495:Core/Src/app_freertos.c **** void StartProcessTracking1(void *argument)
+ 496:Core/Src/app_freertos.c **** {
+ 497:Core/Src/app_freertos.c ****   /* USER CODE BEGIN process1Tracking */
+ 498:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 499:Core/Src/app_freertos.c ****   RadarTask_Run(&cfg1);
+ 500:Core/Src/app_freertos.c ****   /* USER CODE END process1Tracking */
+ 501:Core/Src/app_freertos.c **** }
+ 502:Core/Src/app_freertos.c **** 
+ 503:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartProcessTracking2 */
+ 504:Core/Src/app_freertos.c **** /**
+ 505:Core/Src/app_freertos.c **** * @brief Function implementing the process2Tracking thread.
+ 506:Core/Src/app_freertos.c **** * @param argument: Not used 
+ 507:Core/Src/app_freertos.c **** * @retval None
+ 508:Core/Src/app_freertos.c **** */
+ 509:Core/Src/app_freertos.c **** /* USER CODE END Header_StartProcessTracking2 */
+ 510:Core/Src/app_freertos.c **** void StartProcessTracking2(void *argument)
+ 511:Core/Src/app_freertos.c **** {
+ 512:Core/Src/app_freertos.c ****   /* USER CODE BEGIN process2Tracking */
+ 513:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 514:Core/Src/app_freertos.c ****   RadarTask_Run(&cfg2);
+ 515:Core/Src/app_freertos.c ****   /* USER CODE END process2Tracking */
+ 516:Core/Src/app_freertos.c **** }
+ 517:Core/Src/app_freertos.c **** 
+ 518:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartFusionLD */
+ 519:Core/Src/app_freertos.c **** /**
+ 520:Core/Src/app_freertos.c **** * @brief Function implementing the fusionLD thread.
+ 521:Core/Src/app_freertos.c **** * @param argument: Not used
+ 522:Core/Src/app_freertos.c **** * @retval None
+ 523:Core/Src/app_freertos.c **** */
+ 524:Core/Src/app_freertos.c **** /* USER CODE END Header_StartFusionLD */
+ 525:Core/Src/app_freertos.c **** void StartFusionLD(void *argument)
+ 526:Core/Src/app_freertos.c **** {
+ 527:Core/Src/app_freertos.c ****   /* USER CODE BEGIN fusionLD */
+ 528:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 529:Core/Src/app_freertos.c ****   LD2450_Msg_t m;
+ 530:Core/Src/app_freertos.c ****   LD2450_Msg_t latest[2];
+ 531:Core/Src/app_freertos.c **** 
+ 532:Core/Src/app_freertos.c ****   // Bandera para verificar data inicial
+ 533:Core/Src/app_freertos.c ****   uint8_t have[2] = {0, 0};
+ 534:Core/Src/app_freertos.c **** 
+ 535:Core/Src/app_freertos.c ****   for (;;)
+ 536:Core/Src/app_freertos.c ****   {
+ 537:Core/Src/app_freertos.c ****     osStatus_t status = osMessageQueueGet(trackingQueueHandle, &m, NULL, 200);
+ 538:Core/Src/app_freertos.c ****     if (status != osOK) continue;
+ 539:Core/Src/app_freertos.c ****     if (m.id < 1 || m.id > 2) continue;
+ 540:Core/Src/app_freertos.c **** 
+ 541:Core/Src/app_freertos.c ****     latest[m.id - 1] = m;
+ 542:Core/Src/app_freertos.c ****     have[m.id - 1] = 1;
+ 543:Core/Src/app_freertos.c **** 
+ 544:Core/Src/app_freertos.c ****     uint32_t now = osKernelGetTickCount();
+ 545:Core/Src/app_freertos.c ****     uint8_t fresh[2];
+ 546:Core/Src/app_freertos.c ****     for (int r = 0; r < 2; r++) {
+ 547:Core/Src/app_freertos.c ****       fresh[r] = have[r] && ((now - latest[r].timestamp) < MAX_AGE_MS);
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 17
+
+
+ 548:Core/Src/app_freertos.c ****     }
+ 549:Core/Src/app_freertos.c **** 
+ 550:Core/Src/app_freertos.c ****     Fused_Target_t a[3], b[3];
+ 551:Core/Src/app_freertos.c ****     uint8_t na = fresh[0] ? normalize(&latest[0], -(DISTANCE_T / 2), 0x01, a) : 0;
+ 552:Core/Src/app_freertos.c ****     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
+ 553:Core/Src/app_freertos.c ****     uint8_t used_b[3] = {0, 0, 0};
+ 554:Core/Src/app_freertos.c **** 
+ 555:Core/Src/app_freertos.c ****     Fused_Msg_t out = { .timestamp = now, .count = 0 };
+ 556:Core/Src/app_freertos.c **** 
+ 557:Core/Src/app_freertos.c ****     // Cada blanco de R1: buscar el más cercano de R2
+ 558:Core/Src/app_freertos.c ****     for (int i = 0; i < na; i++) {
+ 559:Core/Src/app_freertos.c ****       int best = -1;
+ 560:Core/Src/app_freertos.c ****       int32_t best_d2 = (int32_t)GATE_MM * GATE_MM;
+ 561:Core/Src/app_freertos.c **** 
+ 562:Core/Src/app_freertos.c ****       for (int j = 0; j < nb; j++) {
+ 563:Core/Src/app_freertos.c ****         if (used_b[j]) continue;
+ 564:Core/Src/app_freertos.c ****         int32_t dx = a[i].x - b[j].x;
+ 565:Core/Src/app_freertos.c ****         int32_t dy = a[i].y - b[j].y;
+ 566:Core/Src/app_freertos.c ****         int32_t d2 = dx * dx + dy * dy;
+ 567:Core/Src/app_freertos.c ****         if (d2 < best_d2) { best_d2 = d2; best = j; }
+ 568:Core/Src/app_freertos.c ****       }
+ 569:Core/Src/app_freertos.c **** 
+ 570:Core/Src/app_freertos.c ****       Fused_Target_t *o = &out.t[out.count++];
+ 571:Core/Src/app_freertos.c ****       if (best >= 0) {
+ 572:Core/Src/app_freertos.c ****         used_b[best] = 1;
+ 573:Core/Src/app_freertos.c ****         o->x     = (a[i].x + b[best].x) / 2;
+ 574:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 575:Core/Src/app_freertos.c ****         o->speed = (a[i].speed + b[best].speed) / 2;
+ 576:Core/Src/app_freertos.c ****         o->src   = 0x03;
+ 577:Core/Src/app_freertos.c ****       } else {
+ 578:Core/Src/app_freertos.c ****         *o = a[i];
+ 579:Core/Src/app_freertos.c ****       }
+ 580:Core/Src/app_freertos.c ****     }
+ 581:Core/Src/app_freertos.c **** 
+ 582:Core/Src/app_freertos.c ****     // Los de R2 que no se asociaron pasan solos
+ 583:Core/Src/app_freertos.c ****     for (int j = 0; j < nb; j++) {
+ 584:Core/Src/app_freertos.c ****       if (!used_b[j]) out.t[out.count++] = b[j];
+ 585:Core/Src/app_freertos.c ****     }
+ 586:Core/Src/app_freertos.c **** 
+ 587:Core/Src/app_freertos.c ****     osMessageQueuePut(fusedQueueHandle, &out, 0, 0);
+ 588:Core/Src/app_freertos.c ****     osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
+ 589:Core/Src/app_freertos.c ****     robot_state.fused = out;
+ 590:Core/Src/app_freertos.c ****     osMutexRelease(globalRobotStateMutexHandle);
+ 591:Core/Src/app_freertos.c ****   }
+ 592:Core/Src/app_freertos.c ****   /* USER CODE END fusionLD */
+ 593:Core/Src/app_freertos.c **** }
+ 594:Core/Src/app_freertos.c **** 
+ 595:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartMotorTask */
+ 596:Core/Src/app_freertos.c **** /**
+ 597:Core/Src/app_freertos.c **** * @brief Function implementing the motorTask thread.
+ 598:Core/Src/app_freertos.c **** * @param argument: Not used
+ 599:Core/Src/app_freertos.c **** * @retval None
+ 600:Core/Src/app_freertos.c **** */
+ 601:Core/Src/app_freertos.c **** /* USER CODE END Header_StartMotorTask */
+ 602:Core/Src/app_freertos.c **** void StartMotorTask(void *argument)
+ 603:Core/Src/app_freertos.c **** {
+ 325              		.loc 1 603 1 view -0
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 18
+
+
+ 326              		.cfi_startproc
+ 327              		@ args = 0, pretend = 0, frame = 0
+ 328              		@ frame_needed = 0, uses_anonymous_args = 0
+ 329              		.loc 1 603 1 is_stmt 0 view .LVU76
+ 330 0000 70B5     		push	{r4, r5, r6, lr}
+ 331              	.LCFI4:
+ 332              		.cfi_def_cfa_offset 16
+ 333              		.cfi_offset 4, -16
+ 334              		.cfi_offset 5, -12
+ 335              		.cfi_offset 6, -8
+ 336              		.cfi_offset 14, -4
+ 337 0002 2DED028B 		vpush.64	{d8}
+ 338              	.LCFI5:
+ 339              		.cfi_def_cfa_offset 24
+ 340              		.cfi_offset 80, -24
+ 341              		.cfi_offset 81, -20
+ 604:Core/Src/app_freertos.c ****   /* USER CODE BEGIN motorTask */
+ 605:Core/Src/app_freertos.c ****   /* Infinite loop */
+ 606:Core/Src/app_freertos.c ****   const uint32_t period = (TS_MS * osKernelGetTickFreq()) / 1000U;
+ 342              		.loc 1 606 3 is_stmt 1 view .LVU77
+ 343              		.loc 1 606 36 is_stmt 0 view .LVU78
+ 344 0006 FFF7FEFF 		bl	osKernelGetTickFreq
+ 345              	.LVL39:
+ 346              		.loc 1 606 34 discriminator 1 view .LVU79
+ 347 000a 00EB8000 		add	r0, r0, r0, lsl #2
+ 348 000e C600     		lsls	r6, r0, #3
+ 349              		.loc 1 606 18 discriminator 1 view .LVU80
+ 350 0010 0E4B     		ldr	r3, .L25
+ 351 0012 A3FB0636 		umull	r3, r6, r3, r6
+ 352 0016 B609     		lsrs	r6, r6, #6
+ 353              	.LVL40:
+ 607:Core/Src/app_freertos.c ****   uint32_t tick = osKernelGetTickCount();
+ 354              		.loc 1 607 3 is_stmt 1 view .LVU81
+ 355              		.loc 1 607 19 is_stmt 0 view .LVU82
+ 356 0018 FFF7FEFF 		bl	osKernelGetTickCount
+ 357              	.LVL41:
+ 358 001c 0546     		mov	r5, r0
+ 359              	.L23:
+ 360              	.LVL42:
+ 608:Core/Src/app_freertos.c **** 
+ 609:Core/Src/app_freertos.c ****   for(;;)
+ 361              		.loc 1 609 3 is_stmt 1 view .LVU83
+ 362              	.LBB6:
+ 610:Core/Src/app_freertos.c ****   {
+ 611:Core/Src/app_freertos.c ****     tick += period;
+ 363              		.loc 1 611 5 view .LVU84
+ 364              		.loc 1 611 10 is_stmt 0 view .LVU85
+ 365 001e 3544     		add	r5, r5, r6
+ 366              	.LVL43:
+ 612:Core/Src/app_freertos.c ****     osDelayUntil(tick);
+ 367              		.loc 1 612 5 is_stmt 1 view .LVU86
+ 368 0020 2846     		mov	r0, r5
+ 369 0022 FFF7FEFF 		bl	osDelayUntil
+ 370              	.LVL44:
+ 613:Core/Src/app_freertos.c **** 
+ 614:Core/Src/app_freertos.c ****     uint32_t now = HAL_GetTick();
+ 371              		.loc 1 614 5 view .LVU87
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 19
+
+
+ 372              		.loc 1 614 20 is_stmt 0 view .LVU88
+ 373 0026 FFF7FEFF 		bl	HAL_GetTick
+ 374              	.LVL45:
+ 375 002a 0446     		mov	r4, r0
+ 376              	.LVL46:
+ 615:Core/Src/app_freertos.c ****     Motor_Step(&motorA, TS_MS / 1000.0f, now);
+ 377              		.loc 1 615 5 is_stmt 1 view .LVU89
+ 378 002c 9FED088A 		vldr.32	s16, .L25+4
+ 379 0030 0146     		mov	r1, r0
+ 380 0032 B0EE480A 		vmov.f32	s0, s16
+ 381 0036 0748     		ldr	r0, .L25+8
+ 382              	.LVL47:
+ 383              		.loc 1 615 5 is_stmt 0 view .LVU90
+ 384 0038 FFF7FEFF 		bl	Motor_Step
+ 385              	.LVL48:
+ 616:Core/Src/app_freertos.c ****     Motor_Step(&motorB, TS_MS / 1000.0f, now);
+ 386              		.loc 1 616 5 is_stmt 1 discriminator 2 view .LVU91
+ 387 003c 2146     		mov	r1, r4
+ 388 003e B0EE480A 		vmov.f32	s0, s16
+ 389 0042 0548     		ldr	r0, .L25+12
+ 390 0044 FFF7FEFF 		bl	Motor_Step
+ 391              	.LVL49:
+ 392              	.LBE6:
+ 609:Core/Src/app_freertos.c ****   {
+ 393              		.loc 1 609 3 view .LVU92
+ 394 0048 E9E7     		b	.L23
+ 395              	.L26:
+ 396 004a 00BF     		.align	2
+ 397              	.L25:
+ 398 004c D34D6210 		.word	274877907
+ 399 0050 0AD7233D 		.word	1025758986
+ 400 0054 00000000 		.word	motorA
+ 401 0058 00000000 		.word	motorB
+ 402              		.cfi_endproc
+ 403              	.LFE482:
+ 405              		.section	.text.normalize,"ax",%progbits
+ 406              		.align	1
+ 407              		.global	normalize
+ 408              		.syntax unified
+ 409              		.thumb
+ 410              		.thumb_func
+ 412              	normalize:
+ 413              	.LVL50:
+ 414              	.LFB470:
+ 209:Core/Src/app_freertos.c ****     uint8_t n = 0;
+ 415              		.loc 1 209 94 view -0
+ 416              		.cfi_startproc
+ 417              		@ args = 0, pretend = 0, frame = 0
+ 418              		@ frame_needed = 0, uses_anonymous_args = 0
+ 209:Core/Src/app_freertos.c ****     uint8_t n = 0;
+ 419              		.loc 1 209 94 is_stmt 0 view .LVU94
+ 420 0000 2DE9F843 		push	{r3, r4, r5, r6, r7, r8, r9, lr}
+ 421              	.LCFI6:
+ 422              		.cfi_def_cfa_offset 32
+ 423              		.cfi_offset 3, -32
+ 424              		.cfi_offset 4, -28
+ 425              		.cfi_offset 5, -24
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 20
+
+
+ 426              		.cfi_offset 6, -20
+ 427              		.cfi_offset 7, -16
+ 428              		.cfi_offset 8, -12
+ 429              		.cfi_offset 9, -8
+ 430              		.cfi_offset 14, -4
+ 431 0004 0646     		mov	r6, r0
+ 432 0006 8946     		mov	r9, r1
+ 433 0008 9046     		mov	r8, r2
+ 434 000a 1F46     		mov	r7, r3
+ 210:Core/Src/app_freertos.c **** 
+ 435              		.loc 1 210 5 is_stmt 1 view .LVU95
+ 436              	.LVL51:
+ 212:Core/Src/app_freertos.c ****       const LD2450_Target_t *t = &m->frame.t[i];
+ 437              		.loc 1 212 5 view .LVU96
+ 438              	.LBB7:
+ 212:Core/Src/app_freertos.c ****       const LD2450_Target_t *t = &m->frame.t[i];
+ 439              		.loc 1 212 9 view .LVU97
+ 212:Core/Src/app_freertos.c ****       const LD2450_Target_t *t = &m->frame.t[i];
+ 440              		.loc 1 212 13 is_stmt 0 view .LVU98
+ 441 000c 0024     		movs	r4, #0
+ 442              	.LBE7:
+ 210:Core/Src/app_freertos.c **** 
+ 443              		.loc 1 210 13 view .LVU99
+ 444 000e 2546     		mov	r5, r4
+ 445              	.LBB9:
+ 212:Core/Src/app_freertos.c ****       const LD2450_Target_t *t = &m->frame.t[i];
+ 446              		.loc 1 212 5 view .LVU100
+ 447 0010 00E0     		b	.L28
+ 448              	.LVL52:
+ 449              	.L29:
+ 212:Core/Src/app_freertos.c ****       const LD2450_Target_t *t = &m->frame.t[i];
+ 450              		.loc 1 212 28 is_stmt 1 discriminator 2 view .LVU101
+ 451 0012 0134     		adds	r4, r4, #1
+ 452              	.LVL53:
+ 453              	.L28:
+ 212:Core/Src/app_freertos.c ****       const LD2450_Target_t *t = &m->frame.t[i];
+ 454              		.loc 1 212 22 discriminator 1 view .LVU102
+ 455 0014 022C     		cmp	r4, #2
+ 456 0016 1CDC     		bgt	.L32
+ 457              	.LBB8:
+ 213:Core/Src/app_freertos.c ****       if(!target_valid(t)) continue;
+ 458              		.loc 1 213 7 view .LVU103
+ 213:Core/Src/app_freertos.c ****       if(!target_valid(t)) continue;
+ 459              		.loc 1 213 30 is_stmt 0 view .LVU104
+ 460 0018 06EBC400 		add	r0, r6, r4, lsl #3
+ 461              	.LVL54:
+ 214:Core/Src/app_freertos.c **** 
+ 462              		.loc 1 214 7 is_stmt 1 view .LVU105
+ 214:Core/Src/app_freertos.c **** 
+ 463              		.loc 1 214 11 is_stmt 0 view .LVU106
+ 464 001c 0230     		adds	r0, r0, #2
+ 465              	.LVL55:
+ 214:Core/Src/app_freertos.c **** 
+ 466              		.loc 1 214 11 view .LVU107
+ 467 001e FFF7FEFF 		bl	target_valid
+ 468              	.LVL56:
+ 214:Core/Src/app_freertos.c **** 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 21
+
+
+ 469              		.loc 1 214 9 discriminator 1 view .LVU108
+ 470 0022 0028     		cmp	r0, #0
+ 471 0024 F5D0     		beq	.L29
+ 216:Core/Src/app_freertos.c ****       out[n].y = t->y;
+ 472              		.loc 1 216 7 is_stmt 1 view .LVU109
+ 216:Core/Src/app_freertos.c ****       out[n].y = t->y;
+ 473              		.loc 1 216 19 is_stmt 0 view .LVU110
+ 474 0026 06EBC40E 		add	lr, r6, r4, lsl #3
+ 475              	.LVL57:
+ 216:Core/Src/app_freertos.c ****       out[n].y = t->y;
+ 476              		.loc 1 216 19 view .LVU111
+ 477 002a BEF80230 		ldrh	r3, [lr, #2]
+ 216:Core/Src/app_freertos.c ****       out[n].y = t->y;
+ 478              		.loc 1 216 10 view .LVU112
+ 479 002e 07EBC50C 		add	ip, r7, r5, lsl #3
+ 216:Core/Src/app_freertos.c ****       out[n].y = t->y;
+ 480              		.loc 1 216 23 view .LVU113
+ 481 0032 4B44     		add	r3, r3, r9
+ 216:Core/Src/app_freertos.c ****       out[n].y = t->y;
+ 482              		.loc 1 216 16 view .LVU114
+ 483 0034 27F83530 		strh	r3, [r7, r5, lsl #3]	@ movhi
+ 217:Core/Src/app_freertos.c ****       out[n].speed = t->speed;
+ 484              		.loc 1 217 7 is_stmt 1 view .LVU115
+ 217:Core/Src/app_freertos.c ****       out[n].speed = t->speed;
+ 485              		.loc 1 217 19 is_stmt 0 view .LVU116
+ 486 0038 BEF90430 		ldrsh	r3, [lr, #4]
+ 217:Core/Src/app_freertos.c ****       out[n].speed = t->speed;
+ 487              		.loc 1 217 16 view .LVU117
+ 488 003c ACF80230 		strh	r3, [ip, #2]	@ movhi
+ 218:Core/Src/app_freertos.c ****       out[n].src = src;
+ 489              		.loc 1 218 7 is_stmt 1 view .LVU118
+ 218:Core/Src/app_freertos.c ****       out[n].src = src;
+ 490              		.loc 1 218 23 is_stmt 0 view .LVU119
+ 491 0040 BEF90630 		ldrsh	r3, [lr, #6]
+ 218:Core/Src/app_freertos.c ****       out[n].src = src;
+ 492              		.loc 1 218 20 view .LVU120
+ 493 0044 ACF80430 		strh	r3, [ip, #4]	@ movhi
+ 219:Core/Src/app_freertos.c **** 
+ 494              		.loc 1 219 7 is_stmt 1 view .LVU121
+ 219:Core/Src/app_freertos.c **** 
+ 495              		.loc 1 219 18 is_stmt 0 view .LVU122
+ 496 0048 8CF80680 		strb	r8, [ip, #6]
+ 221:Core/Src/app_freertos.c ****     }
+ 497              		.loc 1 221 7 is_stmt 1 view .LVU123
+ 221:Core/Src/app_freertos.c ****     }
+ 498              		.loc 1 221 8 is_stmt 0 view .LVU124
+ 499 004c 0135     		adds	r5, r5, #1
+ 500              	.LVL58:
+ 221:Core/Src/app_freertos.c ****     }
+ 501              		.loc 1 221 8 view .LVU125
+ 502 004e EDB2     		uxtb	r5, r5
+ 503              	.LVL59:
+ 221:Core/Src/app_freertos.c ****     }
+ 504              		.loc 1 221 8 view .LVU126
+ 505 0050 DFE7     		b	.L29
+ 506              	.LVL60:
+ 507              	.L32:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 22
+
+
+ 221:Core/Src/app_freertos.c ****     }
+ 508              		.loc 1 221 8 view .LVU127
+ 509              	.LBE8:
+ 510              	.LBE9:
+ 224:Core/Src/app_freertos.c **** }
+ 511              		.loc 1 224 5 is_stmt 1 view .LVU128
+ 225:Core/Src/app_freertos.c **** 
+ 512              		.loc 1 225 1 is_stmt 0 view .LVU129
+ 513 0052 2846     		mov	r0, r5
+ 514 0054 BDE8F883 		pop	{r3, r4, r5, r6, r7, r8, r9, pc}
+ 225:Core/Src/app_freertos.c **** 
+ 515              		.loc 1 225 1 view .LVU130
+ 516              		.cfi_endproc
+ 517              	.LFE470:
+ 519              		.section	.text.StartFusionLD,"ax",%progbits
+ 520              		.align	1
+ 521              		.global	StartFusionLD
+ 522              		.syntax unified
+ 523              		.thumb
+ 524              		.thumb_func
+ 526              	StartFusionLD:
+ 527              	.LVL61:
+ 528              	.LFB481:
+ 526:Core/Src/app_freertos.c ****   /* USER CODE BEGIN fusionLD */
+ 529              		.loc 1 526 1 is_stmt 1 view -0
+ 530              		.cfi_startproc
+ 531              		@ args = 0, pretend = 0, frame = 216
+ 532              		@ frame_needed = 0, uses_anonymous_args = 0
+ 526:Core/Src/app_freertos.c ****   /* USER CODE BEGIN fusionLD */
+ 533              		.loc 1 526 1 is_stmt 0 view .LVU132
+ 534 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 535              	.LCFI7:
+ 536              		.cfi_def_cfa_offset 24
+ 537              		.cfi_offset 4, -24
+ 538              		.cfi_offset 5, -20
+ 539              		.cfi_offset 6, -16
+ 540              		.cfi_offset 7, -12
+ 541              		.cfi_offset 8, -8
+ 542              		.cfi_offset 14, -4
+ 543 0004 B6B0     		sub	sp, sp, #216
+ 544              	.LCFI8:
+ 545              		.cfi_def_cfa_offset 240
+ 529:Core/Src/app_freertos.c ****   LD2450_Msg_t latest[2];
+ 546              		.loc 1 529 3 is_stmt 1 view .LVU133
+ 530:Core/Src/app_freertos.c **** 
+ 547              		.loc 1 530 3 view .LVU134
+ 533:Core/Src/app_freertos.c **** 
+ 548              		.loc 1 533 3 view .LVU135
+ 533:Core/Src/app_freertos.c **** 
+ 549              		.loc 1 533 11 is_stmt 0 view .LVU136
+ 550 0006 0023     		movs	r3, #0
+ 551 0008 ADF87430 		strh	r3, [sp, #116]	@ movhi
+ 552 000c E9E0     		b	.L34
+ 553              	.LVL62:
+ 554              	.L51:
+ 555              	.LBB10:
+ 556              	.LBB11:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 23
+
+
+ 547:Core/Src/app_freertos.c ****     }
+ 557              		.loc 1 547 26 discriminator 4 view .LVU137
+ 558 000e 2146     		mov	r1, r4
+ 559              	.L37:
+ 547:Core/Src/app_freertos.c ****     }
+ 560              		.loc 1 547 16 discriminator 6 view .LVU138
+ 561 0010 03F1D802 		add	r2, r3, #216
+ 562 0014 6A44     		add	r2, sp, r2
+ 563 0016 02F8D41C 		strb	r1, [r2, #-212]
+ 546:Core/Src/app_freertos.c ****       fresh[r] = have[r] && ((now - latest[r].timestamp) < MAX_AGE_MS);
+ 564              		.loc 1 546 29 is_stmt 1 discriminator 2 view .LVU139
+ 565 001a 0133     		adds	r3, r3, #1
+ 566              	.LVL63:
+ 567              	.L36:
+ 546:Core/Src/app_freertos.c ****       fresh[r] = have[r] && ((now - latest[r].timestamp) < MAX_AGE_MS);
+ 568              		.loc 1 546 23 discriminator 1 view .LVU140
+ 569 001c 012B     		cmp	r3, #1
+ 570 001e 12DC     		bgt	.L56
+ 547:Core/Src/app_freertos.c ****     }
+ 571              		.loc 1 547 7 view .LVU141
+ 547:Core/Src/app_freertos.c ****     }
+ 572              		.loc 1 547 22 is_stmt 0 view .LVU142
+ 573 0020 03F1D802 		add	r2, r3, #216
+ 574 0024 6A44     		add	r2, sp, r2
+ 575 0026 12F8642C 		ldrb	r2, [r2, #-100]	@ zero_extendqisi2
+ 547:Core/Src/app_freertos.c ****     }
+ 576              		.loc 1 547 26 view .LVU143
+ 577 002a 002A     		cmp	r2, #0
+ 578 002c EFD0     		beq	.L51
+ 547:Core/Src/app_freertos.c ****     }
+ 579              		.loc 1 547 46 discriminator 1 view .LVU144
+ 580 002e 36AA     		add	r2, sp, #216
+ 581 0030 02EB4312 		add	r2, r2, r3, lsl #5
+ 582 0034 52F8442C 		ldr	r2, [r2, #-68]
+ 547:Core/Src/app_freertos.c ****     }
+ 583              		.loc 1 547 35 discriminator 1 view .LVU145
+ 584 0038 BA1A     		subs	r2, r7, r2
+ 547:Core/Src/app_freertos.c ****     }
+ 585              		.loc 1 547 26 discriminator 1 view .LVU146
+ 586 003a 952A     		cmp	r2, #149
+ 587 003c 01D9     		bls	.L52
+ 547:Core/Src/app_freertos.c ****     }
+ 588              		.loc 1 547 26 discriminator 4 view .LVU147
+ 589 003e 2146     		mov	r1, r4
+ 590 0040 E6E7     		b	.L37
+ 591              	.L52:
+ 547:Core/Src/app_freertos.c ****     }
+ 592              		.loc 1 547 26 discriminator 3 view .LVU148
+ 593 0042 0121     		movs	r1, #1
+ 594 0044 E4E7     		b	.L37
+ 595              	.L56:
+ 547:Core/Src/app_freertos.c ****     }
+ 596              		.loc 1 547 26 discriminator 3 view .LVU149
+ 597              	.LBE11:
+ 550:Core/Src/app_freertos.c ****     uint8_t na = fresh[0] ? normalize(&latest[0], -(DISTANCE_T / 2), 0x01, a) : 0;
+ 598              		.loc 1 550 5 is_stmt 1 view .LVU150
+ 551:Core/Src/app_freertos.c ****     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 24
+
+
+ 599              		.loc 1 551 5 view .LVU151
+ 551:Core/Src/app_freertos.c ****     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
+ 600              		.loc 1 551 23 is_stmt 0 view .LVU152
+ 601 0046 9DF80460 		ldrb	r6, [sp, #4]	@ zero_extendqisi2
+ 551:Core/Src/app_freertos.c ****     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
+ 602              		.loc 1 551 13 view .LVU153
+ 603 004a 86B9     		cbnz	r6, .L57
+ 604              	.LVL64:
+ 605              	.L39:
+ 552:Core/Src/app_freertos.c ****     uint8_t used_b[3] = {0, 0, 0};
+ 606              		.loc 1 552 5 is_stmt 1 view .LVU154
+ 552:Core/Src/app_freertos.c ****     uint8_t used_b[3] = {0, 0, 0};
+ 607              		.loc 1 552 23 is_stmt 0 view .LVU155
+ 608 004c 9DF80550 		ldrb	r5, [sp, #5]	@ zero_extendqisi2
+ 552:Core/Src/app_freertos.c ****     uint8_t used_b[3] = {0, 0, 0};
+ 609              		.loc 1 552 13 view .LVU156
+ 610 0050 B5B9     		cbnz	r5, .L58
+ 611              	.L40:
+ 612              	.LVL65:
+ 553:Core/Src/app_freertos.c **** 
+ 613              		.loc 1 553 5 is_stmt 1 view .LVU157
+ 553:Core/Src/app_freertos.c **** 
+ 614              		.loc 1 553 13 is_stmt 0 view .LVU158
+ 615 0052 0021     		movs	r1, #0
+ 616 0054 ADF80810 		strh	r1, [sp, #8]	@ movhi
+ 617 0058 4FF00002 		mov	r2, #0	@ movhi
+ 618 005c 8DF80A20 		strb	r2, [sp, #10]
+ 555:Core/Src/app_freertos.c **** 
+ 619              		.loc 1 555 5 is_stmt 1 view .LVU159
+ 555:Core/Src/app_freertos.c **** 
+ 620              		.loc 1 555 17 is_stmt 0 view .LVU160
+ 621 0060 3822     		movs	r2, #56
+ 622 0062 0FA8     		add	r0, sp, #60
+ 623 0064 FFF7FEFF 		bl	memset
+ 624              	.LVL66:
+ 625 0068 0F97     		str	r7, [sp, #60]
+ 558:Core/Src/app_freertos.c ****       int best = -1;
+ 626              		.loc 1 558 5 is_stmt 1 view .LVU161
+ 627              	.LBB12:
+ 558:Core/Src/app_freertos.c ****       int best = -1;
+ 628              		.loc 1 558 10 view .LVU162
+ 629              	.LVL67:
+ 558:Core/Src/app_freertos.c ****       int best = -1;
+ 630              		.loc 1 558 14 is_stmt 0 view .LVU163
+ 631 006a A446     		mov	ip, r4
+ 558:Core/Src/app_freertos.c ****       int best = -1;
+ 632              		.loc 1 558 5 view .LVU164
+ 633 006c 6FE0     		b	.L41
+ 634              	.LVL68:
+ 635              	.L57:
+ 558:Core/Src/app_freertos.c ****       int best = -1;
+ 636              		.loc 1 558 5 view .LVU165
+ 637              	.LBE12:
+ 551:Core/Src/app_freertos.c ****     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
+ 638              		.loc 1 551 29 discriminator 1 view .LVU166
+ 639 006e 03AB     		add	r3, sp, #12
+ 640              	.LVL69:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 25
+
+
+ 551:Core/Src/app_freertos.c ****     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
+ 641              		.loc 1 551 29 discriminator 1 view .LVU167
+ 642 0070 0122     		movs	r2, #1
+ 643 0072 6FF01501 		mvn	r1, #21
+ 644 0076 1EA8     		add	r0, sp, #120
+ 645              	.LVL70:
+ 551:Core/Src/app_freertos.c ****     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
+ 646              		.loc 1 551 29 discriminator 1 view .LVU168
+ 647 0078 FFF7FEFF 		bl	normalize
+ 648              	.LVL71:
+ 649 007c 0646     		mov	r6, r0
+ 650 007e E5E7     		b	.L39
+ 651              	.LVL72:
+ 652              	.L58:
+ 552:Core/Src/app_freertos.c ****     uint8_t used_b[3] = {0, 0, 0};
+ 653              		.loc 1 552 29 discriminator 1 view .LVU169
+ 654 0080 09AB     		add	r3, sp, #36
+ 655 0082 0222     		movs	r2, #2
+ 656 0084 1621     		movs	r1, #22
+ 657 0086 26A8     		add	r0, sp, #152
+ 658 0088 FFF7FEFF 		bl	normalize
+ 659              	.LVL73:
+ 660 008c 0546     		mov	r5, r0
+ 661 008e E0E7     		b	.L40
+ 662              	.LVL74:
+ 663              	.L42:
+ 664              	.LBB18:
+ 665              	.LBB13:
+ 666              	.LBB14:
+ 562:Core/Src/app_freertos.c ****         if (used_b[j]) continue;
+ 667              		.loc 1 562 32 is_stmt 1 discriminator 2 view .LVU170
+ 668 0090 0133     		adds	r3, r3, #1
+ 669              	.LVL75:
+ 670              	.L46:
+ 562:Core/Src/app_freertos.c ****         if (used_b[j]) continue;
+ 671              		.loc 1 562 25 discriminator 1 view .LVU171
+ 672 0092 9D42     		cmp	r5, r3
+ 673 0094 22DD     		ble	.L59
+ 674              	.LBB15:
+ 563:Core/Src/app_freertos.c ****         int32_t dx = a[i].x - b[j].x;
+ 675              		.loc 1 563 9 view .LVU172
+ 563:Core/Src/app_freertos.c ****         int32_t dx = a[i].x - b[j].x;
+ 676              		.loc 1 563 19 is_stmt 0 view .LVU173
+ 677 0096 03F1D802 		add	r2, r3, #216
+ 678 009a 6A44     		add	r2, sp, r2
+ 679 009c 12F8D02C 		ldrb	r2, [r2, #-208]	@ zero_extendqisi2
+ 563:Core/Src/app_freertos.c ****         int32_t dx = a[i].x - b[j].x;
+ 680              		.loc 1 563 12 view .LVU174
+ 681 00a0 002A     		cmp	r2, #0
+ 682 00a2 F5D1     		bne	.L42
+ 564:Core/Src/app_freertos.c ****         int32_t dy = a[i].y - b[j].y;
+ 683              		.loc 1 564 9 is_stmt 1 view .LVU175
+ 564:Core/Src/app_freertos.c ****         int32_t dy = a[i].y - b[j].y;
+ 684              		.loc 1 564 26 is_stmt 0 view .LVU176
+ 685 00a4 36AA     		add	r2, sp, #216
+ 686 00a6 02EBCC01 		add	r1, r2, ip, lsl #3
+ 687 00aa 31F9CC2C 		ldrsh	r2, [r1, #-204]
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 26
+
+
+ 564:Core/Src/app_freertos.c ****         int32_t dy = a[i].y - b[j].y;
+ 688              		.loc 1 564 35 view .LVU177
+ 689 00ae 0DF1D80E 		add	lr, sp, #216
+ 690 00b2 0EEBC30E 		add	lr, lr, r3, lsl #3
+ 691 00b6 3EF9B48C 		ldrsh	r8, [lr, #-180]
+ 564:Core/Src/app_freertos.c ****         int32_t dy = a[i].y - b[j].y;
+ 692              		.loc 1 564 17 view .LVU178
+ 693 00ba A2EB0802 		sub	r2, r2, r8
+ 694              	.LVL76:
+ 565:Core/Src/app_freertos.c ****         int32_t d2 = dx * dx + dy * dy;
+ 695              		.loc 1 565 9 is_stmt 1 view .LVU179
+ 565:Core/Src/app_freertos.c ****         int32_t d2 = dx * dx + dy * dy;
+ 696              		.loc 1 565 26 is_stmt 0 view .LVU180
+ 697 00be 31F9CA1C 		ldrsh	r1, [r1, #-202]
+ 565:Core/Src/app_freertos.c ****         int32_t d2 = dx * dx + dy * dy;
+ 698              		.loc 1 565 35 view .LVU181
+ 699 00c2 3EF9B2EC 		ldrsh	lr, [lr, #-178]
+ 565:Core/Src/app_freertos.c ****         int32_t d2 = dx * dx + dy * dy;
+ 700              		.loc 1 565 17 view .LVU182
+ 701 00c6 A1EB0E01 		sub	r1, r1, lr
+ 702              	.LVL77:
+ 566:Core/Src/app_freertos.c ****         if (d2 < best_d2) { best_d2 = d2; best = j; }
+ 703              		.loc 1 566 9 is_stmt 1 view .LVU183
+ 566:Core/Src/app_freertos.c ****         if (d2 < best_d2) { best_d2 = d2; best = j; }
+ 704              		.loc 1 566 35 is_stmt 0 view .LVU184
+ 705 00ca 01FB01F1 		mul	r1, r1, r1
+ 706              	.LVL78:
+ 566:Core/Src/app_freertos.c ****         if (d2 < best_d2) { best_d2 = d2; best = j; }
+ 707              		.loc 1 566 17 view .LVU185
+ 708 00ce 02FB0212 		mla	r2, r2, r2, r1
+ 709              	.LVL79:
+ 567:Core/Src/app_freertos.c ****       }
+ 710              		.loc 1 567 9 is_stmt 1 view .LVU186
+ 567:Core/Src/app_freertos.c ****       }
+ 711              		.loc 1 567 12 is_stmt 0 view .LVU187
+ 712 00d2 9742     		cmp	r7, r2
+ 713 00d4 DCDD     		ble	.L42
+ 567:Core/Src/app_freertos.c ****       }
+ 714              		.loc 1 567 37 discriminator 1 view .LVU188
+ 715 00d6 1746     		mov	r7, r2
+ 716              	.LVL80:
+ 567:Core/Src/app_freertos.c ****       }
+ 717              		.loc 1 567 48 discriminator 1 view .LVU189
+ 718 00d8 1846     		mov	r0, r3
+ 719              	.LVL81:
+ 567:Core/Src/app_freertos.c ****       }
+ 720              		.loc 1 567 48 discriminator 1 view .LVU190
+ 721 00da D9E7     		b	.L42
+ 722              	.LVL82:
+ 723              	.L59:
+ 567:Core/Src/app_freertos.c ****       }
+ 724              		.loc 1 567 48 discriminator 1 view .LVU191
+ 725              	.LBE15:
+ 726              	.LBE14:
+ 570:Core/Src/app_freertos.c ****       if (best >= 0) {
+ 727              		.loc 1 570 7 is_stmt 1 view .LVU192
+ 570:Core/Src/app_freertos.c ****       if (best >= 0) {
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 27
+
+
+ 728              		.loc 1 570 37 is_stmt 0 view .LVU193
+ 729 00dc 9DF84030 		ldrb	r3, [sp, #64]	@ zero_extendqisi2
+ 730              	.LVL83:
+ 570:Core/Src/app_freertos.c ****       if (best >= 0) {
+ 731              		.loc 1 570 43 view .LVU194
+ 732 00e0 5A1C     		adds	r2, r3, #1
+ 733 00e2 8DF84020 		strb	r2, [sp, #64]
+ 734              	.LVL84:
+ 571:Core/Src/app_freertos.c ****         used_b[best] = 1;
+ 735              		.loc 1 571 7 is_stmt 1 view .LVU195
+ 571:Core/Src/app_freertos.c ****         used_b[best] = 1;
+ 736              		.loc 1 571 10 is_stmt 0 view .LVU196
+ 737 00e6 0028     		cmp	r0, #0
+ 738 00e8 38DB     		blt	.L44
+ 572:Core/Src/app_freertos.c ****         o->x     = (a[i].x + b[best].x) / 2;
+ 739              		.loc 1 572 9 is_stmt 1 view .LVU197
+ 572:Core/Src/app_freertos.c ****         o->x     = (a[i].x + b[best].x) / 2;
+ 740              		.loc 1 572 22 is_stmt 0 view .LVU198
+ 741 00ea 00F1D802 		add	r2, r0, #216
+ 742 00ee 6A44     		add	r2, sp, r2
+ 743 00f0 0121     		movs	r1, #1
+ 744 00f2 02F8D01C 		strb	r1, [r2, #-208]
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 745              		.loc 1 573 9 is_stmt 1 view .LVU199
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 746              		.loc 1 573 25 is_stmt 0 view .LVU200
+ 747 00f6 36AA     		add	r2, sp, #216
+ 748 00f8 02EBCC01 		add	r1, r2, ip, lsl #3
+ 749 00fc 31F9CC2C 		ldrsh	r2, [r1, #-204]
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 750              		.loc 1 573 37 view .LVU201
+ 751 0100 36AF     		add	r7, sp, #216
+ 752              	.LVL85:
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 753              		.loc 1 573 37 view .LVU202
+ 754 0102 07EBC000 		add	r0, r7, r0, lsl #3
+ 755              	.LVL86:
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 756              		.loc 1 573 37 view .LVU203
+ 757 0106 30F9B47C 		ldrsh	r7, [r0, #-180]
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 758              		.loc 1 573 28 view .LVU204
+ 759 010a 3A44     		add	r2, r2, r7
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 760              		.loc 1 573 41 view .LVU205
+ 761 010c 02EBD272 		add	r2, r2, r2, lsr #31
+ 762 0110 5210     		asrs	r2, r2, #1
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 763              		.loc 1 573 18 view .LVU206
+ 764 0112 36AF     		add	r7, sp, #216
+ 765 0114 07EBC303 		add	r3, r7, r3, lsl #3
+ 766              	.LVL87:
+ 573:Core/Src/app_freertos.c ****         o->y     = (a[i].y + b[best].y) / 2;
+ 767              		.loc 1 573 18 view .LVU207
+ 768 0118 23F8962C 		strh	r2, [r3, #-150]	@ movhi
+ 574:Core/Src/app_freertos.c ****         o->speed = (a[i].speed + b[best].speed) / 2;
+ 769              		.loc 1 574 9 is_stmt 1 view .LVU208
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 28
+
+
+ 574:Core/Src/app_freertos.c ****         o->speed = (a[i].speed + b[best].speed) / 2;
+ 770              		.loc 1 574 25 is_stmt 0 view .LVU209
+ 771 011c 31F9CA2C 		ldrsh	r2, [r1, #-202]
+ 574:Core/Src/app_freertos.c ****         o->speed = (a[i].speed + b[best].speed) / 2;
+ 772              		.loc 1 574 37 view .LVU210
+ 773 0120 30F9B27C 		ldrsh	r7, [r0, #-178]
+ 574:Core/Src/app_freertos.c ****         o->speed = (a[i].speed + b[best].speed) / 2;
+ 774              		.loc 1 574 28 view .LVU211
+ 775 0124 3A44     		add	r2, r2, r7
+ 574:Core/Src/app_freertos.c ****         o->speed = (a[i].speed + b[best].speed) / 2;
+ 776              		.loc 1 574 41 view .LVU212
+ 777 0126 02EBD272 		add	r2, r2, r2, lsr #31
+ 778 012a 5210     		asrs	r2, r2, #1
+ 574:Core/Src/app_freertos.c ****         o->speed = (a[i].speed + b[best].speed) / 2;
+ 779              		.loc 1 574 18 view .LVU213
+ 780 012c 23F8942C 		strh	r2, [r3, #-148]	@ movhi
+ 575:Core/Src/app_freertos.c ****         o->src   = 0x03;
+ 781              		.loc 1 575 9 is_stmt 1 view .LVU214
+ 575:Core/Src/app_freertos.c ****         o->src   = 0x03;
+ 782              		.loc 1 575 25 is_stmt 0 view .LVU215
+ 783 0130 31F9C82C 		ldrsh	r2, [r1, #-200]
+ 575:Core/Src/app_freertos.c ****         o->src   = 0x03;
+ 784              		.loc 1 575 41 view .LVU216
+ 785 0134 30F9B01C 		ldrsh	r1, [r0, #-176]
+ 575:Core/Src/app_freertos.c ****         o->src   = 0x03;
+ 786              		.loc 1 575 32 view .LVU217
+ 787 0138 0A44     		add	r2, r2, r1
+ 575:Core/Src/app_freertos.c ****         o->src   = 0x03;
+ 788              		.loc 1 575 49 view .LVU218
+ 789 013a 02EBD272 		add	r2, r2, r2, lsr #31
+ 790 013e 5210     		asrs	r2, r2, #1
+ 575:Core/Src/app_freertos.c ****         o->src   = 0x03;
+ 791              		.loc 1 575 18 view .LVU219
+ 792 0140 23F8922C 		strh	r2, [r3, #-146]	@ movhi
+ 576:Core/Src/app_freertos.c ****       } else {
+ 793              		.loc 1 576 9 is_stmt 1 view .LVU220
+ 576:Core/Src/app_freertos.c ****       } else {
+ 794              		.loc 1 576 18 is_stmt 0 view .LVU221
+ 795 0144 0322     		movs	r2, #3
+ 796 0146 03F8902C 		strb	r2, [r3, #-144]
+ 797              	.L45:
+ 576:Core/Src/app_freertos.c ****       } else {
+ 798              		.loc 1 576 18 view .LVU222
+ 799              	.LBE13:
+ 558:Core/Src/app_freertos.c ****       int best = -1;
+ 800              		.loc 1 558 30 is_stmt 1 discriminator 2 view .LVU223
+ 801 014a 0CF1010C 		add	ip, ip, #1
+ 802              	.LVL88:
+ 803              	.L41:
+ 558:Core/Src/app_freertos.c ****       int best = -1;
+ 804              		.loc 1 558 23 discriminator 1 view .LVU224
+ 805 014e 6645     		cmp	r6, ip
+ 806 0150 11DD     		ble	.L47
+ 807              	.LBB17:
+ 808              	.LBB16:
+ 562:Core/Src/app_freertos.c ****         if (used_b[j]) continue;
+ 809              		.loc 1 562 16 is_stmt 0 view .LVU225
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 29
+
+
+ 810 0152 2346     		mov	r3, r4
+ 811              	.LBE16:
+ 560:Core/Src/app_freertos.c **** 
+ 812              		.loc 1 560 15 view .LVU226
+ 813 0154 374F     		ldr	r7, .L61
+ 559:Core/Src/app_freertos.c ****       int32_t best_d2 = (int32_t)GATE_MM * GATE_MM;
+ 814              		.loc 1 559 11 view .LVU227
+ 815 0156 4FF0FF30 		mov	r0, #-1
+ 816 015a 9AE7     		b	.L46
+ 817              	.LVL89:
+ 818              	.L44:
+ 578:Core/Src/app_freertos.c ****       }
+ 819              		.loc 1 578 9 is_stmt 1 view .LVU228
+ 578:Core/Src/app_freertos.c ****       }
+ 820              		.loc 1 578 12 is_stmt 0 view .LVU229
+ 821 015c 36AA     		add	r2, sp, #216
+ 822 015e 02EBC303 		add	r3, r2, r3, lsl #3
+ 823              	.LVL90:
+ 578:Core/Src/app_freertos.c ****       }
+ 824              		.loc 1 578 12 view .LVU230
+ 825 0162 02EBCC02 		add	r2, r2, ip, lsl #3
+ 826 0166 CC3A     		subs	r2, r2, #204
+ 827 0168 03CA     		ldmia	r2!, {r0, r1}
+ 828              	.LVL91:
+ 578:Core/Src/app_freertos.c ****       }
+ 829              		.loc 1 578 12 view .LVU231
+ 830 016a 43F8960C 		str	r0, [r3, #-150]	@ unaligned
+ 831 016e 43F8921C 		str	r1, [r3, #-146]	@ unaligned
+ 832 0172 EAE7     		b	.L45
+ 833              	.LVL92:
+ 834              	.L48:
+ 578:Core/Src/app_freertos.c ****       }
+ 835              		.loc 1 578 12 view .LVU232
+ 836              	.LBE17:
+ 837              	.LBE18:
+ 838              	.LBB19:
+ 583:Core/Src/app_freertos.c ****       if (!used_b[j]) out.t[out.count++] = b[j];
+ 839              		.loc 1 583 30 is_stmt 1 discriminator 2 view .LVU233
+ 840 0174 0134     		adds	r4, r4, #1
+ 841              	.LVL93:
+ 842              	.L47:
+ 583:Core/Src/app_freertos.c ****       if (!used_b[j]) out.t[out.count++] = b[j];
+ 843              		.loc 1 583 23 discriminator 1 view .LVU234
+ 844 0176 A542     		cmp	r5, r4
+ 845 0178 17DD     		ble	.L60
+ 584:Core/Src/app_freertos.c ****     }
+ 846              		.loc 1 584 7 view .LVU235
+ 584:Core/Src/app_freertos.c ****     }
+ 847              		.loc 1 584 18 is_stmt 0 view .LVU236
+ 848 017a 04F1D803 		add	r3, r4, #216
+ 849 017e 6B44     		add	r3, sp, r3
+ 850 0180 13F8D03C 		ldrb	r3, [r3, #-208]	@ zero_extendqisi2
+ 584:Core/Src/app_freertos.c ****     }
+ 851              		.loc 1 584 10 view .LVU237
+ 852 0184 002B     		cmp	r3, #0
+ 853 0186 F5D1     		bne	.L48
+ 584:Core/Src/app_freertos.c ****     }
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 30
+
+
+ 854              		.loc 1 584 23 is_stmt 1 discriminator 1 view .LVU238
+ 584:Core/Src/app_freertos.c ****     }
+ 855              		.loc 1 584 32 is_stmt 0 discriminator 1 view .LVU239
+ 856 0188 9DF84020 		ldrb	r2, [sp, #64]	@ zero_extendqisi2
+ 584:Core/Src/app_freertos.c ****     }
+ 857              		.loc 1 584 38 discriminator 1 view .LVU240
+ 858 018c 531C     		adds	r3, r2, #1
+ 859 018e 8DF84030 		strb	r3, [sp, #64]
+ 584:Core/Src/app_freertos.c ****     }
+ 860              		.loc 1 584 42 discriminator 1 view .LVU241
+ 861 0192 36AB     		add	r3, sp, #216
+ 862 0194 03EBC202 		add	r2, r3, r2, lsl #3
+ 863 0198 03EBC403 		add	r3, r3, r4, lsl #3
+ 864 019c B43B     		subs	r3, r3, #180
+ 865 019e 03CB     		ldmia	r3!, {r0, r1}
+ 866 01a0 42F8960C 		str	r0, [r2, #-150]	@ unaligned
+ 867 01a4 42F8921C 		str	r1, [r2, #-146]	@ unaligned
+ 868 01a8 E4E7     		b	.L48
+ 869              	.L60:
+ 870              	.LBE19:
+ 587:Core/Src/app_freertos.c ****     osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
+ 871              		.loc 1 587 5 is_stmt 1 view .LVU242
+ 872 01aa 0FAC     		add	r4, sp, #60
+ 873              	.LVL94:
+ 587:Core/Src/app_freertos.c ****     osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
+ 874              		.loc 1 587 5 is_stmt 0 view .LVU243
+ 875 01ac 0023     		movs	r3, #0
+ 876 01ae 1A46     		mov	r2, r3
+ 877 01b0 2146     		mov	r1, r4
+ 878 01b2 2148     		ldr	r0, .L61+4
+ 879 01b4 0068     		ldr	r0, [r0]
+ 880 01b6 FFF7FEFF 		bl	osMessageQueuePut
+ 881              	.LVL95:
+ 588:Core/Src/app_freertos.c ****     robot_state.fused = out;
+ 882              		.loc 1 588 5 is_stmt 1 view .LVU244
+ 883 01ba 204E     		ldr	r6, .L61+8
+ 884              	.LVL96:
+ 588:Core/Src/app_freertos.c ****     robot_state.fused = out;
+ 885              		.loc 1 588 5 is_stmt 0 view .LVU245
+ 886 01bc 4FF0FF31 		mov	r1, #-1
+ 887 01c0 3068     		ldr	r0, [r6]
+ 888 01c2 FFF7FEFF 		bl	osMutexAcquire
+ 889              	.LVL97:
+ 589:Core/Src/app_freertos.c ****     osMutexRelease(globalRobotStateMutexHandle);
+ 890              		.loc 1 589 5 is_stmt 1 view .LVU246
+ 589:Core/Src/app_freertos.c ****     osMutexRelease(globalRobotStateMutexHandle);
+ 891              		.loc 1 589 23 is_stmt 0 view .LVU247
+ 892 01c6 1E4D     		ldr	r5, .L61+12
+ 893              	.LVL98:
+ 589:Core/Src/app_freertos.c ****     osMutexRelease(globalRobotStateMutexHandle);
+ 894              		.loc 1 589 23 view .LVU248
+ 895 01c8 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 896 01ca 0FC5     		stmia	r5!, {r0, r1, r2, r3}
+ 897 01cc 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 898 01ce 0FC5     		stmia	r5!, {r0, r1, r2, r3}
+ 899 01d0 0FCC     		ldmia	r4!, {r0, r1, r2, r3}
+ 900 01d2 0FC5     		stmia	r5!, {r0, r1, r2, r3}
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 31
+
+
+ 901 01d4 94E80300 		ldm	r4, {r0, r1}
+ 902 01d8 85E80300 		stm	r5, {r0, r1}
+ 590:Core/Src/app_freertos.c ****   }
+ 903              		.loc 1 590 5 is_stmt 1 view .LVU249
+ 904 01dc 3068     		ldr	r0, [r6]
+ 905 01de FFF7FEFF 		bl	osMutexRelease
+ 906              	.LVL99:
+ 907              	.L34:
+ 590:Core/Src/app_freertos.c ****   }
+ 908              		.loc 1 590 5 is_stmt 0 view .LVU250
+ 909              	.LBE10:
+ 535:Core/Src/app_freertos.c ****   {
+ 910              		.loc 1 535 3 is_stmt 1 view .LVU251
+ 911              	.LBB21:
+ 537:Core/Src/app_freertos.c ****     if (status != osOK) continue;
+ 912              		.loc 1 537 5 view .LVU252
+ 537:Core/Src/app_freertos.c ****     if (status != osOK) continue;
+ 913              		.loc 1 537 25 is_stmt 0 view .LVU253
+ 914 01e2 C823     		movs	r3, #200
+ 915 01e4 0022     		movs	r2, #0
+ 916 01e6 2EA9     		add	r1, sp, #184
+ 917 01e8 1648     		ldr	r0, .L61+16
+ 918 01ea 0068     		ldr	r0, [r0]
+ 919 01ec FFF7FEFF 		bl	osMessageQueueGet
+ 920              	.LVL100:
+ 538:Core/Src/app_freertos.c ****     if (m.id < 1 || m.id > 2) continue;
+ 921              		.loc 1 538 5 is_stmt 1 view .LVU254
+ 538:Core/Src/app_freertos.c ****     if (m.id < 1 || m.id > 2) continue;
+ 922              		.loc 1 538 8 is_stmt 0 view .LVU255
+ 923 01f0 0446     		mov	r4, r0
+ 924 01f2 0028     		cmp	r0, #0
+ 925 01f4 F5D1     		bne	.L34
+ 539:Core/Src/app_freertos.c **** 
+ 926              		.loc 1 539 5 is_stmt 1 view .LVU256
+ 539:Core/Src/app_freertos.c **** 
+ 927              		.loc 1 539 10 is_stmt 0 view .LVU257
+ 928 01f6 9DF8B820 		ldrb	r2, [sp, #184]	@ zero_extendqisi2
+ 539:Core/Src/app_freertos.c **** 
+ 929              		.loc 1 539 18 view .LVU258
+ 930 01fa 531E     		subs	r3, r2, #1
+ 931 01fc DBB2     		uxtb	r3, r3
+ 539:Core/Src/app_freertos.c **** 
+ 932              		.loc 1 539 8 view .LVU259
+ 933 01fe 012B     		cmp	r3, #1
+ 934 0200 EFD8     		bhi	.L34
+ 541:Core/Src/app_freertos.c ****     have[m.id - 1] = 1;
+ 935              		.loc 1 541 5 is_stmt 1 view .LVU260
+ 541:Core/Src/app_freertos.c ****     have[m.id - 1] = 1;
+ 936              		.loc 1 541 17 is_stmt 0 view .LVU261
+ 937 0202 551E     		subs	r5, r2, #1
+ 541:Core/Src/app_freertos.c ****     have[m.id - 1] = 1;
+ 938              		.loc 1 541 22 view .LVU262
+ 939 0204 36AB     		add	r3, sp, #216
+ 940 0206 03EB4516 		add	r6, r3, r5, lsl #5
+ 941 020a 603E     		subs	r6, r6, #96
+ 942 020c 2EAF     		add	r7, sp, #184
+ 943 020e 0FCF     		ldmia	r7!, {r0, r1, r2, r3}
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 32
+
+
+ 944              	.LVL101:
+ 541:Core/Src/app_freertos.c ****     have[m.id - 1] = 1;
+ 945              		.loc 1 541 22 view .LVU263
+ 946 0210 0FC6     		stmia	r6!, {r0, r1, r2, r3}
+ 947 0212 97E80F00 		ldm	r7, {r0, r1, r2, r3}
+ 948 0216 86E80F00 		stm	r6, {r0, r1, r2, r3}
+ 542:Core/Src/app_freertos.c **** 
+ 949              		.loc 1 542 5 is_stmt 1 view .LVU264
+ 542:Core/Src/app_freertos.c **** 
+ 950              		.loc 1 542 20 is_stmt 0 view .LVU265
+ 951 021a 05F1D803 		add	r3, r5, #216
+ 952 021e 0DEB0302 		add	r2, sp, r3
+ 953 0222 0123     		movs	r3, #1
+ 954 0224 02F8643C 		strb	r3, [r2, #-100]
+ 544:Core/Src/app_freertos.c ****     uint8_t fresh[2];
+ 955              		.loc 1 544 5 is_stmt 1 view .LVU266
+ 544:Core/Src/app_freertos.c ****     uint8_t fresh[2];
+ 956              		.loc 1 544 20 is_stmt 0 view .LVU267
+ 957 0228 FFF7FEFF 		bl	osKernelGetTickCount
+ 958              	.LVL102:
+ 959 022c 0746     		mov	r7, r0
+ 960              	.LVL103:
+ 545:Core/Src/app_freertos.c ****     for (int r = 0; r < 2; r++) {
+ 961              		.loc 1 545 5 is_stmt 1 view .LVU268
+ 546:Core/Src/app_freertos.c ****       fresh[r] = have[r] && ((now - latest[r].timestamp) < MAX_AGE_MS);
+ 962              		.loc 1 546 5 view .LVU269
+ 963              	.LBB20:
+ 546:Core/Src/app_freertos.c ****       fresh[r] = have[r] && ((now - latest[r].timestamp) < MAX_AGE_MS);
+ 964              		.loc 1 546 10 view .LVU270
+ 546:Core/Src/app_freertos.c ****       fresh[r] = have[r] && ((now - latest[r].timestamp) < MAX_AGE_MS);
+ 965              		.loc 1 546 14 is_stmt 0 view .LVU271
+ 966 022e 2346     		mov	r3, r4
+ 546:Core/Src/app_freertos.c ****       fresh[r] = have[r] && ((now - latest[r].timestamp) < MAX_AGE_MS);
+ 967              		.loc 1 546 5 view .LVU272
+ 968 0230 F4E6     		b	.L36
+ 969              	.L62:
+ 970 0232 00BF     		.align	2
+ 971              	.L61:
+ 972 0234 905F0100 		.word	90000
+ 973 0238 00000000 		.word	fusedQueueHandle
+ 974 023c 00000000 		.word	globalRobotStateMutexHandle
+ 975 0240 00000000 		.word	robot_state
+ 976 0244 00000000 		.word	trackingQueueHandle
+ 977              	.LBE20:
+ 978              	.LBE21:
+ 979              		.cfi_endproc
+ 980              	.LFE481:
+ 982              		.section	.text.push,"ax",%progbits
+ 983              		.align	1
+ 984              		.global	push
+ 985              		.syntax unified
+ 986              		.thumb
+ 987              		.thumb_func
+ 989              	push:
+ 990              	.LVL104:
+ 991              	.LFB471:
+ 227:Core/Src/app_freertos.c ****   if(*count >= 3) return;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 33
+
+
+ 992              		.loc 1 227 72 is_stmt 1 view -0
+ 993              		.cfi_startproc
+ 994              		@ args = 0, pretend = 0, frame = 0
+ 995              		@ frame_needed = 0, uses_anonymous_args = 0
+ 996              		@ link register save eliminated.
+ 228:Core/Src/app_freertos.c ****   out->frame.t[*count] = *t;
+ 997              		.loc 1 228 3 view .LVU274
+ 228:Core/Src/app_freertos.c ****   out->frame.t[*count] = *t;
+ 998              		.loc 1 228 6 is_stmt 0 view .LVU275
+ 999 0000 0B78     		ldrb	r3, [r1]	@ zero_extendqisi2
+ 228:Core/Src/app_freertos.c ****   out->frame.t[*count] = *t;
+ 1000              		.loc 1 228 5 view .LVU276
+ 1001 0002 022B     		cmp	r3, #2
+ 1002 0004 0BD8     		bhi	.L63
+ 229:Core/Src/app_freertos.c **** 
+ 1003              		.loc 1 229 3 is_stmt 1 view .LVU277
+ 229:Core/Src/app_freertos.c **** 
+ 1004              		.loc 1 229 24 is_stmt 0 view .LVU278
+ 1005 0006 00EBC300 		add	r0, r0, r3, lsl #3
+ 1006              	.LVL105:
+ 229:Core/Src/app_freertos.c **** 
+ 1007              		.loc 1 229 24 view .LVU279
+ 1008 000a D2F800C0 		ldr	ip, [r2]	@ unaligned
+ 1009 000e 5368     		ldr	r3, [r2, #4]	@ unaligned
+ 1010 0010 C0F802C0 		str	ip, [r0, #2]	@ unaligned
+ 1011 0014 C0F80630 		str	r3, [r0, #6]	@ unaligned
+ 231:Core/Src/app_freertos.c **** }
+ 1012              		.loc 1 231 3 is_stmt 1 view .LVU280
+ 231:Core/Src/app_freertos.c **** }
+ 1013              		.loc 1 231 4 is_stmt 0 view .LVU281
+ 1014 0018 0B78     		ldrb	r3, [r1]	@ zero_extendqisi2
+ 231:Core/Src/app_freertos.c **** }
+ 1015              		.loc 1 231 11 view .LVU282
+ 1016 001a 0133     		adds	r3, r3, #1
+ 1017 001c 0B70     		strb	r3, [r1]
+ 1018              	.L63:
+ 232:Core/Src/app_freertos.c **** 
+ 1019              		.loc 1 232 1 view .LVU283
+ 1020 001e 7047     		bx	lr
+ 1021              		.cfi_endproc
+ 1022              	.LFE471:
+ 1024              		.section	.text.RadarTask_Run,"ax",%progbits
+ 1025              		.align	1
+ 1026              		.global	RadarTask_Run
+ 1027              		.syntax unified
+ 1028              		.thumb
+ 1029              		.thumb_func
+ 1031              	RadarTask_Run:
+ 1032              	.LVL106:
+ 1033              	.LFB472:
+ 234:Core/Src/app_freertos.c ****   // Cast the argument to the radar task configuration structure
+ 1034              		.loc 1 234 44 is_stmt 1 view -0
+ 1035              		.cfi_startproc
+ 1036              		@ args = 0, pretend = 0, frame = 0
+ 1037              		@ frame_needed = 0, uses_anonymous_args = 0
+ 234:Core/Src/app_freertos.c ****   // Cast the argument to the radar task configuration structure
+ 1038              		.loc 1 234 44 is_stmt 0 view .LVU285
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 34
+
+
+ 1039 0000 10B5     		push	{r4, lr}
+ 1040              	.LCFI9:
+ 1041              		.cfi_def_cfa_offset 8
+ 1042              		.cfi_offset 4, -8
+ 1043              		.cfi_offset 14, -4
+ 1044 0002 82B0     		sub	sp, sp, #8
+ 1045              	.LCFI10:
+ 1046              		.cfi_def_cfa_offset 16
+ 1047 0004 0446     		mov	r4, r0
+ 236:Core/Src/app_freertos.c **** 
+ 1048              		.loc 1 236 3 is_stmt 1 view .LVU286
+ 1049              	.LVL107:
+ 239:Core/Src/app_freertos.c ****   {
+ 1050              		.loc 1 239 3 view .LVU287
+ 239:Core/Src/app_freertos.c ****   {
+ 1051              		.loc 1 239 7 is_stmt 0 view .LVU288
+ 1052 0006 0369     		ldr	r3, [r0, #16]
+ 1053 0008 0093     		str	r3, [sp]
+ 1054 000a C368     		ldr	r3, [r0, #12]
+ 1055 000c 8268     		ldr	r2, [r0, #8]
+ 1056 000e 0179     		ldrb	r1, [r0, #4]	@ zero_extendqisi2
+ 1057 0010 0068     		ldr	r0, [r0]
+ 1058              	.LVL108:
+ 239:Core/Src/app_freertos.c ****   {
+ 1059              		.loc 1 239 7 view .LVU289
+ 1060 0012 FFF7FEFF 		bl	LD2450_Init
+ 1061              	.LVL109:
+ 239:Core/Src/app_freertos.c ****   {
+ 1062              		.loc 1 239 6 discriminator 1 view .LVU290
+ 1063 0016 40B9     		cbnz	r0, .L70
+ 1064              	.L67:
+ 245:Core/Src/app_freertos.c ****   {
+ 1065              		.loc 1 245 3 is_stmt 1 view .LVU291
+ 248:Core/Src/app_freertos.c ****       {
+ 1066              		.loc 1 248 7 view .LVU292
+ 248:Core/Src/app_freertos.c ****       {
+ 1067              		.loc 1 248 11 is_stmt 0 view .LVU293
+ 1068 0018 2068     		ldr	r0, [r4]
+ 1069 001a FFF7FEFF 		bl	LD2450_Process
+ 1070              	.LVL110:
+ 248:Core/Src/app_freertos.c ****       {
+ 1071              		.loc 1 248 10 discriminator 1 view .LVU294
+ 1072 001e 0028     		cmp	r0, #0
+ 1073 0020 FAD0     		beq	.L67
+ 250:Core/Src/app_freertos.c ****       }
+ 1074              		.loc 1 250 11 is_stmt 1 view .LVU295
+ 1075 0022 6420     		movs	r0, #100
+ 1076 0024 FFF7FEFF 		bl	osDelay
+ 1077              	.LVL111:
+ 1078 0028 F6E7     		b	.L67
+ 1079              	.L70:
+ 241:Core/Src/app_freertos.c ****   }
+ 1080              		.loc 1 241 7 view .LVU296
+ 1081 002a FFF7FEFF 		bl	Error_Handler
+ 1082              	.LVL112:
+ 1083 002e F3E7     		b	.L67
+ 1084              		.cfi_endproc
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 35
+
+
+ 1085              	.LFE472:
+ 1087              		.section	.text.StartProcessTracking1,"ax",%progbits
+ 1088              		.align	1
+ 1089              		.global	StartProcessTracking1
+ 1090              		.syntax unified
+ 1091              		.thumb
+ 1092              		.thumb_func
+ 1094              	StartProcessTracking1:
+ 1095              	.LVL113:
+ 1096              	.LFB479:
+ 496:Core/Src/app_freertos.c ****   /* USER CODE BEGIN process1Tracking */
+ 1097              		.loc 1 496 1 view -0
+ 1098              		.cfi_startproc
+ 1099              		@ Volatile: function does not return.
+ 1100              		@ args = 0, pretend = 0, frame = 0
+ 1101              		@ frame_needed = 0, uses_anonymous_args = 0
+ 496:Core/Src/app_freertos.c ****   /* USER CODE BEGIN process1Tracking */
+ 1102              		.loc 1 496 1 is_stmt 0 view .LVU298
+ 1103 0000 08B5     		push	{r3, lr}
+ 1104              	.LCFI11:
+ 1105              		.cfi_def_cfa_offset 8
+ 1106              		.cfi_offset 3, -8
+ 1107              		.cfi_offset 14, -4
+ 499:Core/Src/app_freertos.c ****   /* USER CODE END process1Tracking */
+ 1108              		.loc 1 499 3 is_stmt 1 view .LVU299
+ 1109 0002 0148     		ldr	r0, .L73
+ 1110              	.LVL114:
+ 499:Core/Src/app_freertos.c ****   /* USER CODE END process1Tracking */
+ 1111              		.loc 1 499 3 is_stmt 0 view .LVU300
+ 1112 0004 FFF7FEFF 		bl	RadarTask_Run
+ 1113              	.LVL115:
+ 1114              	.L74:
+ 1115              		.align	2
+ 1116              	.L73:
+ 1117 0008 00000000 		.word	cfg1
+ 1118              		.cfi_endproc
+ 1119              	.LFE479:
+ 1121              		.section	.text.StartProcessTracking2,"ax",%progbits
+ 1122              		.align	1
+ 1123              		.global	StartProcessTracking2
+ 1124              		.syntax unified
+ 1125              		.thumb
+ 1126              		.thumb_func
+ 1128              	StartProcessTracking2:
+ 1129              	.LVL116:
+ 1130              	.LFB480:
+ 511:Core/Src/app_freertos.c ****   /* USER CODE BEGIN process2Tracking */
+ 1131              		.loc 1 511 1 is_stmt 1 view -0
+ 1132              		.cfi_startproc
+ 1133              		@ Volatile: function does not return.
+ 1134              		@ args = 0, pretend = 0, frame = 0
+ 1135              		@ frame_needed = 0, uses_anonymous_args = 0
+ 511:Core/Src/app_freertos.c ****   /* USER CODE BEGIN process2Tracking */
+ 1136              		.loc 1 511 1 is_stmt 0 view .LVU302
+ 1137 0000 08B5     		push	{r3, lr}
+ 1138              	.LCFI12:
+ 1139              		.cfi_def_cfa_offset 8
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 36
+
+
+ 1140              		.cfi_offset 3, -8
+ 1141              		.cfi_offset 14, -4
+ 514:Core/Src/app_freertos.c ****   /* USER CODE END process2Tracking */
+ 1142              		.loc 1 514 3 is_stmt 1 view .LVU303
+ 1143 0002 0148     		ldr	r0, .L77
+ 1144              	.LVL117:
+ 514:Core/Src/app_freertos.c ****   /* USER CODE END process2Tracking */
+ 1145              		.loc 1 514 3 is_stmt 0 view .LVU304
+ 1146 0004 FFF7FEFF 		bl	RadarTask_Run
+ 1147              	.LVL118:
+ 1148              	.L78:
+ 1149              		.align	2
+ 1150              	.L77:
+ 1151 0008 00000000 		.word	cfg2
+ 1152              		.cfi_endproc
+ 1153              	.LFE480:
+ 1155              		.section	.text.UART_Print,"ax",%progbits
+ 1156              		.align	1
+ 1157              		.global	UART_Print
+ 1158              		.syntax unified
+ 1159              		.thumb
+ 1160              		.thumb_func
+ 1162              	UART_Print:
+ 1163              	.LVL119:
+ 1164              	.LFB473:
+ 255:Core/Src/app_freertos.c **** 	osMutexAcquire(telemetryMutexHandle, osWaitForever);
+ 1165              		.loc 1 255 33 is_stmt 1 view -0
+ 1166              		.cfi_startproc
+ 1167              		@ args = 0, pretend = 0, frame = 0
+ 1168              		@ frame_needed = 0, uses_anonymous_args = 0
+ 255:Core/Src/app_freertos.c **** 	osMutexAcquire(telemetryMutexHandle, osWaitForever);
+ 1169              		.loc 1 255 33 is_stmt 0 view .LVU306
+ 1170 0000 38B5     		push	{r3, r4, r5, lr}
+ 1171              	.LCFI13:
+ 1172              		.cfi_def_cfa_offset 16
+ 1173              		.cfi_offset 3, -16
+ 1174              		.cfi_offset 4, -12
+ 1175              		.cfi_offset 5, -8
+ 1176              		.cfi_offset 14, -4
+ 1177 0002 0546     		mov	r5, r0
+ 256:Core/Src/app_freertos.c **** 	HAL_UART_Transmit(&hlpuart1, (const uint8_t *)msg, (uint16_t)strlen(msg), 100);
+ 1178              		.loc 1 256 2 is_stmt 1 view .LVU307
+ 1179 0004 094C     		ldr	r4, .L81
+ 1180 0006 4FF0FF31 		mov	r1, #-1
+ 1181 000a 2068     		ldr	r0, [r4]
+ 1182              	.LVL120:
+ 256:Core/Src/app_freertos.c **** 	HAL_UART_Transmit(&hlpuart1, (const uint8_t *)msg, (uint16_t)strlen(msg), 100);
+ 1183              		.loc 1 256 2 is_stmt 0 view .LVU308
+ 1184 000c FFF7FEFF 		bl	osMutexAcquire
+ 1185              	.LVL121:
+ 257:Core/Src/app_freertos.c **** 	osMutexRelease(telemetryMutexHandle);
+ 1186              		.loc 1 257 2 is_stmt 1 view .LVU309
+ 257:Core/Src/app_freertos.c **** 	osMutexRelease(telemetryMutexHandle);
+ 1187              		.loc 1 257 63 is_stmt 0 view .LVU310
+ 1188 0010 2846     		mov	r0, r5
+ 1189 0012 FFF7FEFF 		bl	strlen
+ 1190              	.LVL122:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 37
+
+
+ 257:Core/Src/app_freertos.c **** 	osMutexRelease(telemetryMutexHandle);
+ 1191              		.loc 1 257 2 discriminator 1 view .LVU311
+ 1192 0016 6423     		movs	r3, #100
+ 1193 0018 82B2     		uxth	r2, r0
+ 1194 001a 2946     		mov	r1, r5
+ 1195 001c 0448     		ldr	r0, .L81+4
+ 1196 001e FFF7FEFF 		bl	HAL_UART_Transmit
+ 1197              	.LVL123:
+ 258:Core/Src/app_freertos.c **** }
+ 1198              		.loc 1 258 2 is_stmt 1 view .LVU312
+ 1199 0022 2068     		ldr	r0, [r4]
+ 1200 0024 FFF7FEFF 		bl	osMutexRelease
+ 1201              	.LVL124:
+ 259:Core/Src/app_freertos.c **** 
+ 1202              		.loc 1 259 1 is_stmt 0 view .LVU313
+ 1203 0028 38BD     		pop	{r3, r4, r5, pc}
+ 1204              	.LVL125:
+ 1205              	.L82:
+ 259:Core/Src/app_freertos.c **** 
+ 1206              		.loc 1 259 1 view .LVU314
+ 1207 002a 00BF     		.align	2
+ 1208              	.L81:
+ 1209 002c 00000000 		.word	telemetryMutexHandle
+ 1210 0030 00000000 		.word	hlpuart1
+ 1211              		.cfi_endproc
+ 1212              	.LFE473:
+ 1214              		.section	.rodata.StartHeatbeatTask.str1.4,"aMS",%progbits,1
+ 1215              		.align	2
+ 1216              	.LC0:
+ 1217 0000 48656172 		.ascii	"Heartbeat!!\015\012\000"
+ 1217      74626561 
+ 1217      7421210D 
+ 1217      0A00
+ 1218              		.section	.text.StartHeatbeatTask,"ax",%progbits
+ 1219              		.align	1
+ 1220              		.global	StartHeatbeatTask
+ 1221              		.syntax unified
+ 1222              		.thumb
+ 1223              		.thumb_func
+ 1225              	StartHeatbeatTask:
+ 1226              	.LFB477:
+ 425:Core/Src/app_freertos.c ****   /* USER CODE BEGIN heartbeatTask */
+ 1227              		.loc 1 425 1 is_stmt 1 view -0
+ 1228              		.cfi_startproc
+ 1229              		@ Volatile: function does not return.
+ 1230              		@ args = 0, pretend = 0, frame = 0
+ 1231              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1232              	.LVL126:
+ 425:Core/Src/app_freertos.c ****   /* USER CODE BEGIN heartbeatTask */
+ 1233              		.loc 1 425 1 is_stmt 0 view .LVU316
+ 1234 0000 08B5     		push	{r3, lr}
+ 1235              	.LCFI14:
+ 1236              		.cfi_def_cfa_offset 8
+ 1237              		.cfi_offset 3, -8
+ 1238              		.cfi_offset 14, -4
+ 1239              	.LVL127:
+ 1240              	.L84:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 38
+
+
+ 428:Core/Src/app_freertos.c ****   {
+ 1241              		.loc 1 428 3 is_stmt 1 view .LVU317
+ 430:Core/Src/app_freertos.c **** 	  osDelay(T_HEARTBEAT_MS);
+ 1242              		.loc 1 430 5 view .LVU318
+ 1243 0002 8021     		movs	r1, #128
+ 1244 0004 0448     		ldr	r0, .L86
+ 1245 0006 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 1246              	.LVL128:
+ 431:Core/Src/app_freertos.c ****     UART_Print("Heartbeat!!\r\n");
+ 1247              		.loc 1 431 4 view .LVU319
+ 1248 000a FA20     		movs	r0, #250
+ 1249 000c FFF7FEFF 		bl	osDelay
+ 1250              	.LVL129:
+ 432:Core/Src/app_freertos.c ****   }
+ 1251              		.loc 1 432 5 discriminator 2 view .LVU320
+ 1252 0010 0248     		ldr	r0, .L86+4
+ 1253 0012 FFF7FEFF 		bl	UART_Print
+ 1254              	.LVL130:
+ 428:Core/Src/app_freertos.c ****   {
+ 1255              		.loc 1 428 3 view .LVU321
+ 1256 0016 F4E7     		b	.L84
+ 1257              	.L87:
+ 1258              		.align	2
+ 1259              	.L86:
+ 1260 0018 00000242 		.word	1107427328
+ 1261 001c 00000000 		.word	.LC0
+ 1262              		.cfi_endproc
+ 1263              	.LFE477:
+ 1265              		.section	.rodata.StartTelemetryTask.str1.4,"aMS",%progbits,1
+ 1266              		.align	2
+ 1267              	.LC1:
+ 1268 0000 54256420 		.ascii	"T%d x=%d y=%d v=%d src=%u | \000"
+ 1268      783D2564 
+ 1268      20793D25 
+ 1268      6420763D 
+ 1268      25642073 
+ 1269 001d 000000   		.align	2
+ 1270              	.LC2:
+ 1271 0020 73696E20 		.ascii	"sin blancos\015\012\000"
+ 1271      626C616E 
+ 1271      636F730D 
+ 1271      0A00
+ 1272 002e 0000     		.align	2
+ 1273              	.LC3:
+ 1274 0030 0D0A00   		.ascii	"\015\012\000"
+ 1275 0033 00       		.align	2
+ 1276              	.LC4:
+ 1277 0034 72616461 		.ascii	"radar sin datos\015\012\000"
+ 1277      72207369 
+ 1277      6E206461 
+ 1277      746F730D 
+ 1277      0A00
+ 1278 0046 0000     		.align	2
+ 1279              	.LC5:
+ 1280 0048 413A2072 		.ascii	"A: rpm=%.1f u=%.0f I=%.1f | B: rpm=%.1f u=%.0f I=%."
+ 1280      706D3D25 
+ 1280      2E316620 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 39
+
+
+ 1280      753D252E 
+ 1280      30662049 
+ 1281 007b 31660D0A 		.ascii	"1f\015\012\000"
+ 1281      00
+ 1282              		.section	.text.StartTelemetryTask,"ax",%progbits
+ 1283              		.align	1
+ 1284              		.global	StartTelemetryTask
+ 1285              		.syntax unified
+ 1286              		.thumb
+ 1287              		.thumb_func
+ 1289              	StartTelemetryTask:
+ 1290              	.LFB478:
+ 445:Core/Src/app_freertos.c ****   /* USER CODE BEGIN telemetryTask */
+ 1291              		.loc 1 445 1 view -0
+ 1292              		.cfi_startproc
+ 1293              		@ args = 0, pretend = 0, frame = 376
+ 1294              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1295              	.LVL131:
+ 445:Core/Src/app_freertos.c ****   /* USER CODE BEGIN telemetryTask */
+ 1296              		.loc 1 445 1 is_stmt 0 view .LVU323
+ 1297 0000 2DE9F043 		push	{r4, r5, r6, r7, r8, r9, lr}
+ 1298              	.LCFI15:
+ 1299              		.cfi_def_cfa_offset 28
+ 1300              		.cfi_offset 4, -28
+ 1301              		.cfi_offset 5, -24
+ 1302              		.cfi_offset 6, -20
+ 1303              		.cfi_offset 7, -16
+ 1304              		.cfi_offset 8, -12
+ 1305              		.cfi_offset 9, -8
+ 1306              		.cfi_offset 14, -4
+ 1307 0004 EBB0     		sub	sp, sp, #428
+ 1308              	.LCFI16:
+ 1309              		.cfi_def_cfa_offset 456
+ 1310 0006 5BE0     		b	.L96
+ 1311              	.LVL132:
+ 1312              	.L97:
+ 1313              	.LBB22:
+ 1314              	.LBB23:
+ 454:Core/Src/app_freertos.c **** 
+ 1315              		.loc 1 454 14 view .LVU324
+ 1316 0008 0446     		mov	r4, r0
+ 1317              	.LVL133:
+ 1318              	.L89:
+ 1319              	.LBB24:
+ 456:Core/Src/app_freertos.c ****         const Fused_Target_t *t = &m.t[i];
+ 1320              		.loc 1 456 25 is_stmt 1 discriminator 1 view .LVU325
+ 456:Core/Src/app_freertos.c ****         const Fused_Target_t *t = &m.t[i];
+ 1321              		.loc 1 456 28 is_stmt 0 discriminator 1 view .LVU326
+ 1322 000a 9DF87421 		ldrb	r2, [sp, #372]	@ zero_extendqisi2
+ 456:Core/Src/app_freertos.c ****         const Fused_Target_t *t = &m.t[i];
+ 1323              		.loc 1 456 25 discriminator 1 view .LVU327
+ 1324 000e 9A42     		cmp	r2, r3
+ 1325 0010 1CDD     		ble	.L91
+ 1326              	.LBB25:
+ 457:Core/Src/app_freertos.c **** 
+ 1327              		.loc 1 457 9 is_stmt 1 view .LVU328
+ 1328              	.LVL134:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 40
+
+
+ 459:Core/Src/app_freertos.c ****                       "T%d x=%d y=%d v=%d src=%u | ",
+ 1329              		.loc 1 459 9 view .LVU329
+ 459:Core/Src/app_freertos.c ****                       "T%d x=%d y=%d v=%d src=%u | ",
+ 1330              		.loc 1 459 14 is_stmt 0 view .LVU330
+ 1331 0012 5D1C     		adds	r5, r3, #1
+ 461:Core/Src/app_freertos.c ****         if (n >= sizeof(line) - 3) break;
+ 1332              		.loc 1 461 31 view .LVU331
+ 1333 0014 6AAA     		add	r2, sp, #424
+ 1334 0016 02EBC303 		add	r3, r2, r3, lsl #3
+ 1335              	.LVL135:
+ 461:Core/Src/app_freertos.c ****         if (n >= sizeof(line) - 3) break;
+ 1336              		.loc 1 461 31 view .LVU332
+ 1337 001a 33F9322C 		ldrsh	r2, [r3, #-50]
+ 461:Core/Src/app_freertos.c ****         if (n >= sizeof(line) - 3) break;
+ 1338              		.loc 1 461 37 view .LVU333
+ 1339 001e 33F9301C 		ldrsh	r1, [r3, #-48]
+ 461:Core/Src/app_freertos.c ****         if (n >= sizeof(line) - 3) break;
+ 1340              		.loc 1 461 43 view .LVU334
+ 1341 0022 33F92E0C 		ldrsh	r0, [r3, #-46]
+ 461:Core/Src/app_freertos.c ****         if (n >= sizeof(line) - 3) break;
+ 1342              		.loc 1 461 63 view .LVU335
+ 1343 0026 13F82C3C 		ldrb	r3, [r3, #-44]	@ zero_extendqisi2
+ 459:Core/Src/app_freertos.c ****                       "T%d x=%d y=%d v=%d src=%u | ",
+ 1344              		.loc 1 459 14 view .LVU336
+ 1345 002a 0393     		str	r3, [sp, #12]
+ 1346 002c 0290     		str	r0, [sp, #8]
+ 1347 002e 0191     		str	r1, [sp, #4]
+ 1348 0030 0092     		str	r2, [sp]
+ 1349 0032 2B46     		mov	r3, r5
+ 1350 0034 2F4A     		ldr	r2, .L100
+ 1351 0036 C4F1A001 		rsb	r1, r4, #160
+ 1352 003a 34A8     		add	r0, sp, #208
+ 1353 003c 2044     		add	r0, r0, r4
+ 1354 003e FFF7FEFF 		bl	snprintf
+ 1355              	.LVL136:
+ 459:Core/Src/app_freertos.c ****                       "T%d x=%d y=%d v=%d src=%u | ",
+ 1356              		.loc 1 459 11 discriminator 1 view .LVU337
+ 1357 0042 0444     		add	r4, r4, r0
+ 1358              	.LVL137:
+ 462:Core/Src/app_freertos.c ****       }
+ 1359              		.loc 1 462 9 is_stmt 1 view .LVU338
+ 462:Core/Src/app_freertos.c ****       }
+ 1360              		.loc 1 462 12 is_stmt 0 view .LVU339
+ 1361 0044 9C2C     		cmp	r4, #156
+ 1362 0046 01D8     		bhi	.L91
+ 1363              	.LBE25:
+ 456:Core/Src/app_freertos.c ****         const Fused_Target_t *t = &m.t[i];
+ 1364              		.loc 1 456 37 discriminator 2 view .LVU340
+ 1365 0048 2B46     		mov	r3, r5
+ 1366              	.LBB26:
+ 1367 004a DEE7     		b	.L89
+ 1368              	.LVL138:
+ 1369              	.L91:
+ 456:Core/Src/app_freertos.c ****         const Fused_Target_t *t = &m.t[i];
+ 1370              		.loc 1 456 37 discriminator 2 view .LVU341
+ 1371              	.LBE26:
+ 1372              	.LBE24:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 41
+
+
+ 465:Core/Src/app_freertos.c ****         snprintf(line, sizeof(line), "sin blancos\r\n");
+ 1373              		.loc 1 465 7 is_stmt 1 view .LVU342
+ 465:Core/Src/app_freertos.c ****         snprintf(line, sizeof(line), "sin blancos\r\n");
+ 1374              		.loc 1 465 10 is_stmt 0 view .LVU343
+ 1375 004c 002C     		cmp	r4, #0
+ 1376 004e 48D1     		bne	.L93
+ 466:Core/Src/app_freertos.c ****       } else {
+ 1377              		.loc 1 466 9 is_stmt 1 view .LVU344
+ 1378 0050 294B     		ldr	r3, .L100+4
+ 1379 0052 34AC     		add	r4, sp, #208
+ 1380              	.LVL139:
+ 466:Core/Src/app_freertos.c ****       } else {
+ 1381              		.loc 1 466 9 is_stmt 0 view .LVU345
+ 1382 0054 0FCB     		ldm	r3, {r0, r1, r2, r3}
+ 1383 0056 07C4     		stmia	r4!, {r0, r1, r2}
+ 1384 0058 2380     		strh	r3, [r4]	@ movhi
+ 1385              	.LVL140:
+ 1386              	.L94:
+ 471:Core/Src/app_freertos.c ****     } else if (status == osErrorTimeout) {
+ 1387              		.loc 1 471 7 is_stmt 1 view .LVU346
+ 1388 005a 34A8     		add	r0, sp, #208
+ 1389 005c FFF7FEFF 		bl	UART_Print
+ 1390              	.LVL141:
+ 1391              	.L95:
+ 471:Core/Src/app_freertos.c ****     } else if (status == osErrorTimeout) {
+ 1392              		.loc 1 471 7 is_stmt 0 view .LVU347
+ 1393              	.LBE23:
+ 476:Core/Src/app_freertos.c **** 
+ 1394              		.loc 1 476 5 is_stmt 1 view .LVU348
+ 478:Core/Src/app_freertos.c ****              "A: rpm=%.1f u=%.0f I=%.1f | B: rpm=%.1f u=%.0f I=%.1f\r\n",
+ 1395              		.loc 1 478 5 view .LVU349
+ 480:Core/Src/app_freertos.c ****              motorB.rpm, motorB.u, motorB.integral);
+ 1396              		.loc 1 480 20 is_stmt 0 view .LVU350
+ 1397 0060 264B     		ldr	r3, .L100+8
+ 1398 0062 5D6B     		ldr	r5, [r3, #52]	@ float
+ 480:Core/Src/app_freertos.c ****              motorB.rpm, motorB.u, motorB.integral);
+ 1399              		.loc 1 480 32 view .LVU351
+ 1400 0064 9E6B     		ldr	r6, [r3, #56]	@ float
+ 480:Core/Src/app_freertos.c ****              motorB.rpm, motorB.u, motorB.integral);
+ 1401              		.loc 1 480 42 view .LVU352
+ 1402 0066 5F6A     		ldr	r7, [r3, #36]	@ float
+ 481:Core/Src/app_freertos.c **** 
+ 1403              		.loc 1 481 20 view .LVU353
+ 1404 0068 254B     		ldr	r3, .L100+12
+ 1405 006a D3F83480 		ldr	r8, [r3, #52]	@ float
+ 481:Core/Src/app_freertos.c **** 
+ 1406              		.loc 1 481 32 view .LVU354
+ 1407 006e D3F83890 		ldr	r9, [r3, #56]	@ float
+ 478:Core/Src/app_freertos.c ****              "A: rpm=%.1f u=%.0f I=%.1f | B: rpm=%.1f u=%.0f I=%.1f\r\n",
+ 1408              		.loc 1 478 5 view .LVU355
+ 1409 0072 0CAC     		add	r4, sp, #48
+ 1410 0074 586A     		ldr	r0, [r3, #36]	@ float
+ 1411 0076 FFF7FEFF 		bl	__aeabi_f2d
+ 1412              	.LVL142:
+ 1413 007a CDE90A01 		strd	r0, [sp, #40]
+ 1414 007e 4846     		mov	r0, r9	@ float
+ 1415 0080 FFF7FEFF 		bl	__aeabi_f2d
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 42
+
+
+ 1416              	.LVL143:
+ 1417 0084 CDE90801 		strd	r0, [sp, #32]
+ 1418 0088 4046     		mov	r0, r8	@ float
+ 1419 008a FFF7FEFF 		bl	__aeabi_f2d
+ 1420              	.LVL144:
+ 1421 008e CDE90601 		strd	r0, [sp, #24]
+ 1422 0092 3846     		mov	r0, r7	@ float
+ 1423 0094 FFF7FEFF 		bl	__aeabi_f2d
+ 1424              	.LVL145:
+ 1425 0098 CDE90401 		strd	r0, [sp, #16]
+ 1426 009c 3046     		mov	r0, r6	@ float
+ 1427 009e FFF7FEFF 		bl	__aeabi_f2d
+ 1428              	.LVL146:
+ 1429 00a2 CDE90201 		strd	r0, [sp, #8]
+ 1430 00a6 2846     		mov	r0, r5	@ float
+ 1431 00a8 FFF7FEFF 		bl	__aeabi_f2d
+ 1432              	.LVL147:
+ 1433 00ac CDE90001 		strd	r0, [sp]
+ 1434 00b0 144A     		ldr	r2, .L100+16
+ 1435 00b2 A021     		movs	r1, #160
+ 1436 00b4 2046     		mov	r0, r4
+ 1437 00b6 FFF7FEFF 		bl	snprintf
+ 1438              	.LVL148:
+ 483:Core/Src/app_freertos.c ****   }
+ 1439              		.loc 1 483 5 is_stmt 1 view .LVU356
+ 1440 00ba 2046     		mov	r0, r4
+ 1441 00bc FFF7FEFF 		bl	UART_Print
+ 1442              	.LVL149:
+ 1443              	.LBE22:
+ 450:Core/Src/app_freertos.c ****   {
+ 1444              		.loc 1 450 3 view .LVU357
+ 1445              	.L96:
+ 448:Core/Src/app_freertos.c ****   char line[160];
+ 1446              		.loc 1 448 3 view .LVU358
+ 449:Core/Src/app_freertos.c ****   for(;;)
+ 1447              		.loc 1 449 3 view .LVU359
+ 450:Core/Src/app_freertos.c ****   {
+ 1448              		.loc 1 450 3 view .LVU360
+ 1449              	.LBB28:
+ 452:Core/Src/app_freertos.c ****     if (status == osOK) {
+ 1450              		.loc 1 452 5 view .LVU361
+ 452:Core/Src/app_freertos.c ****     if (status == osOK) {
+ 1451              		.loc 1 452 25 is_stmt 0 view .LVU362
+ 1452 00c0 C823     		movs	r3, #200
+ 1453 00c2 0022     		movs	r2, #0
+ 1454 00c4 5CA9     		add	r1, sp, #368
+ 1455 00c6 1048     		ldr	r0, .L100+20
+ 1456 00c8 0068     		ldr	r0, [r0]
+ 1457 00ca FFF7FEFF 		bl	osMessageQueueGet
+ 1458              	.LVL150:
+ 453:Core/Src/app_freertos.c ****       size_t n = 0;
+ 1459              		.loc 1 453 5 is_stmt 1 view .LVU363
+ 453:Core/Src/app_freertos.c ****       size_t n = 0;
+ 1460              		.loc 1 453 8 is_stmt 0 view .LVU364
+ 1461 00ce 0346     		mov	r3, r0
+ 1462 00d0 0028     		cmp	r0, #0
+ 1463 00d2 99D0     		beq	.L97
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 43
+
+
+ 472:Core/Src/app_freertos.c ****       UART_Print("radar sin datos\r\n");
+ 1464              		.loc 1 472 12 is_stmt 1 view .LVU365
+ 472:Core/Src/app_freertos.c ****       UART_Print("radar sin datos\r\n");
+ 1465              		.loc 1 472 15 is_stmt 0 view .LVU366
+ 1466 00d4 10F1020F 		cmn	r0, #2
+ 1467 00d8 C2D1     		bne	.L95
+ 473:Core/Src/app_freertos.c ****     }
+ 1468              		.loc 1 473 7 is_stmt 1 view .LVU367
+ 1469 00da 0C48     		ldr	r0, .L100+24
+ 1470              	.LVL151:
+ 473:Core/Src/app_freertos.c ****     }
+ 1471              		.loc 1 473 7 is_stmt 0 view .LVU368
+ 1472 00dc FFF7FEFF 		bl	UART_Print
+ 1473              	.LVL152:
+ 473:Core/Src/app_freertos.c ****     }
+ 1474              		.loc 1 473 7 view .LVU369
+ 1475 00e0 BEE7     		b	.L95
+ 1476              	.LVL153:
+ 1477              	.L93:
+ 1478              	.LBB27:
+ 468:Core/Src/app_freertos.c ****         snprintf(line + n, sizeof(line) - n, "\r\n");
+ 1479              		.loc 1 468 9 is_stmt 1 view .LVU370
+ 468:Core/Src/app_freertos.c ****         snprintf(line + n, sizeof(line) - n, "\r\n");
+ 1480              		.loc 1 468 11 is_stmt 0 view .LVU371
+ 1481 00e2 E31E     		subs	r3, r4, #3
+ 1482              	.LVL154:
+ 469:Core/Src/app_freertos.c ****       }
+ 1483              		.loc 1 469 9 is_stmt 1 view .LVU372
+ 1484 00e4 0A4A     		ldr	r2, .L100+28
+ 1485 00e6 C4F1A301 		rsb	r1, r4, #163
+ 1486 00ea 34A8     		add	r0, sp, #208
+ 1487 00ec 1844     		add	r0, r0, r3
+ 1488 00ee FFF7FEFF 		bl	snprintf
+ 1489              	.LVL155:
+ 469:Core/Src/app_freertos.c ****       }
+ 1490              		.loc 1 469 9 is_stmt 0 view .LVU373
+ 1491 00f2 B2E7     		b	.L94
+ 1492              	.L101:
+ 1493              		.align	2
+ 1494              	.L100:
+ 1495 00f4 00000000 		.word	.LC1
+ 1496 00f8 20000000 		.word	.LC2
+ 1497 00fc 00000000 		.word	motorA
+ 1498 0100 00000000 		.word	motorB
+ 1499 0104 48000000 		.word	.LC5
+ 1500 0108 00000000 		.word	fusedQueueHandle
+ 1501 010c 34000000 		.word	.LC4
+ 1502 0110 30000000 		.word	.LC3
+ 1503              	.LBE27:
+ 1504              	.LBE28:
+ 1505              		.cfi_endproc
+ 1506              	.LFE478:
+ 1508              		.section	.text.MX_FREERTOS_Init,"ax",%progbits
+ 1509              		.align	1
+ 1510              		.global	MX_FREERTOS_Init
+ 1511              		.syntax unified
+ 1512              		.thumb
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 44
+
+
+ 1513              		.thumb_func
+ 1515              	MX_FREERTOS_Init:
+ 1516              	.LFB474:
+ 268:Core/Src/app_freertos.c ****   /* USER CODE BEGIN Init */
+ 1517              		.loc 1 268 29 is_stmt 1 view -0
+ 1518              		.cfi_startproc
+ 1519              		@ args = 0, pretend = 0, frame = 0
+ 1520              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1521 0000 70B5     		push	{r4, r5, r6, lr}
+ 1522              	.LCFI17:
+ 1523              		.cfi_def_cfa_offset 16
+ 1524              		.cfi_offset 4, -16
+ 1525              		.cfi_offset 5, -12
+ 1526              		.cfi_offset 6, -8
+ 1527              		.cfi_offset 14, -4
+ 273:Core/Src/app_freertos.c **** 
+ 1528              		.loc 1 273 3 view .LVU375
+ 273:Core/Src/app_freertos.c **** 
+ 1529              		.loc 1 273 26 is_stmt 0 view .LVU376
+ 1530 0002 3D48     		ldr	r0, .L104
+ 1531 0004 FFF7FEFF 		bl	osMutexNew
+ 1532              	.LVL156:
+ 273:Core/Src/app_freertos.c **** 
+ 1533              		.loc 1 273 24 discriminator 1 view .LVU377
+ 1534 0008 3C4B     		ldr	r3, .L104+4
+ 1535 000a 1860     		str	r0, [r3]
+ 276:Core/Src/app_freertos.c **** 
+ 1536              		.loc 1 276 3 is_stmt 1 view .LVU378
+ 276:Core/Src/app_freertos.c **** 
+ 1537              		.loc 1 276 33 is_stmt 0 view .LVU379
+ 1538 000c 3C48     		ldr	r0, .L104+8
+ 1539 000e FFF7FEFF 		bl	osMutexNew
+ 1540              	.LVL157:
+ 276:Core/Src/app_freertos.c **** 
+ 1541              		.loc 1 276 31 discriminator 1 view .LVU380
+ 1542 0012 3C4B     		ldr	r3, .L104+12
+ 1543 0014 1860     		str	r0, [r3]
+ 282:Core/Src/app_freertos.c **** 
+ 1544              		.loc 1 282 3 is_stmt 1 view .LVU381
+ 282:Core/Src/app_freertos.c **** 
+ 1545              		.loc 1 282 20 is_stmt 0 view .LVU382
+ 1546 0016 3C4A     		ldr	r2, .L104+16
+ 1547 0018 0021     		movs	r1, #0
+ 1548 001a 0120     		movs	r0, #1
+ 1549 001c FFF7FEFF 		bl	osSemaphoreNew
+ 1550              	.LVL158:
+ 282:Core/Src/app_freertos.c **** 
+ 1551              		.loc 1 282 18 discriminator 1 view .LVU383
+ 1552 0020 3A4D     		ldr	r5, .L104+20
+ 1553 0022 2860     		str	r0, [r5]
+ 285:Core/Src/app_freertos.c **** 
+ 1554              		.loc 1 285 3 is_stmt 1 view .LVU384
+ 285:Core/Src/app_freertos.c **** 
+ 1555              		.loc 1 285 20 is_stmt 0 view .LVU385
+ 1556 0024 3A4A     		ldr	r2, .L104+24
+ 1557 0026 0021     		movs	r1, #0
+ 1558 0028 0120     		movs	r0, #1
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 45
+
+
+ 1559 002a FFF7FEFF 		bl	osSemaphoreNew
+ 1560              	.LVL159:
+ 285:Core/Src/app_freertos.c **** 
+ 1561              		.loc 1 285 18 discriminator 1 view .LVU386
+ 1562 002e 394C     		ldr	r4, .L104+28
+ 1563 0030 2060     		str	r0, [r4]
+ 288:Core/Src/app_freertos.c **** 
+ 1564              		.loc 1 288 3 is_stmt 1 view .LVU387
+ 288:Core/Src/app_freertos.c **** 
+ 1565              		.loc 1 288 20 is_stmt 0 view .LVU388
+ 1566 0032 394A     		ldr	r2, .L104+32
+ 1567 0034 0021     		movs	r1, #0
+ 1568 0036 0120     		movs	r0, #1
+ 1569 0038 FFF7FEFF 		bl	osSemaphoreNew
+ 1570              	.LVL160:
+ 288:Core/Src/app_freertos.c **** 
+ 1571              		.loc 1 288 18 discriminator 1 view .LVU389
+ 1572 003c 374B     		ldr	r3, .L104+36
+ 1573 003e 1860     		str	r0, [r3]
+ 298:Core/Src/app_freertos.c ****   /* creation of fusedQueue */
+ 1574              		.loc 1 298 3 is_stmt 1 view .LVU390
+ 298:Core/Src/app_freertos.c ****   /* creation of fusedQueue */
+ 1575              		.loc 1 298 25 is_stmt 0 view .LVU391
+ 1576 0040 374A     		ldr	r2, .L104+40
+ 1577 0042 2021     		movs	r1, #32
+ 1578 0044 0620     		movs	r0, #6
+ 1579 0046 FFF7FEFF 		bl	osMessageQueueNew
+ 1580              	.LVL161:
+ 298:Core/Src/app_freertos.c ****   /* creation of fusedQueue */
+ 1581              		.loc 1 298 23 discriminator 1 view .LVU392
+ 1582 004a 364E     		ldr	r6, .L104+44
+ 1583 004c 3060     		str	r0, [r6]
+ 300:Core/Src/app_freertos.c **** 
+ 1584              		.loc 1 300 3 is_stmt 1 view .LVU393
+ 300:Core/Src/app_freertos.c **** 
+ 1585              		.loc 1 300 22 is_stmt 0 view .LVU394
+ 1586 004e 364A     		ldr	r2, .L104+48
+ 1587 0050 3821     		movs	r1, #56
+ 1588 0052 0820     		movs	r0, #8
+ 1589 0054 FFF7FEFF 		bl	osMessageQueueNew
+ 1590              	.LVL162:
+ 300:Core/Src/app_freertos.c **** 
+ 1591              		.loc 1 300 20 discriminator 1 view .LVU395
+ 1592 0058 344B     		ldr	r3, .L104+52
+ 1593 005a 1860     		str	r0, [r3]
+ 305:Core/Src/app_freertos.c ****   cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart2, trackingQueueHandle, ldRxSem2Handle };
+ 1594              		.loc 1 305 3 is_stmt 1 view .LVU396
+ 305:Core/Src/app_freertos.c ****   cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart2, trackingQueueHandle, ldRxSem2Handle };
+ 1595              		.loc 1 305 8 is_stmt 0 view .LVU397
+ 1596 005c 3268     		ldr	r2, [r6]
+ 1597 005e 2968     		ldr	r1, [r5]
+ 1598 0060 334B     		ldr	r3, .L104+56
+ 1599 0062 3448     		ldr	r0, .L104+60
+ 1600 0064 1860     		str	r0, [r3]
+ 1601 0066 0120     		movs	r0, #1
+ 1602 0068 1871     		strb	r0, [r3, #4]
+ 1603 006a 3348     		ldr	r0, .L104+64
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 46
+
+
+ 1604 006c 9860     		str	r0, [r3, #8]
+ 1605 006e DA60     		str	r2, [r3, #12]
+ 1606 0070 1961     		str	r1, [r3, #16]
+ 306:Core/Src/app_freertos.c ****   /* USER CODE END RTOS_QUEUES */
+ 1607              		.loc 1 306 3 is_stmt 1 view .LVU398
+ 306:Core/Src/app_freertos.c ****   /* USER CODE END RTOS_QUEUES */
+ 1608              		.loc 1 306 8 is_stmt 0 view .LVU399
+ 1609 0072 2168     		ldr	r1, [r4]
+ 1610 0074 314B     		ldr	r3, .L104+68
+ 1611 0076 3248     		ldr	r0, .L104+72
+ 1612 0078 1860     		str	r0, [r3]
+ 1613 007a 0220     		movs	r0, #2
+ 1614 007c 1871     		strb	r0, [r3, #4]
+ 1615 007e 3148     		ldr	r0, .L104+76
+ 1616 0080 9860     		str	r0, [r3, #8]
+ 1617 0082 DA60     		str	r2, [r3, #12]
+ 1618 0084 1961     		str	r1, [r3, #16]
+ 309:Core/Src/app_freertos.c **** 
+ 1619              		.loc 1 309 3 is_stmt 1 view .LVU400
+ 309:Core/Src/app_freertos.c **** 
+ 1620              		.loc 1 309 23 is_stmt 0 view .LVU401
+ 1621 0086 304A     		ldr	r2, .L104+80
+ 1622 0088 0021     		movs	r1, #0
+ 1623 008a 3048     		ldr	r0, .L104+84
+ 1624 008c FFF7FEFF 		bl	osThreadNew
+ 1625              	.LVL163:
+ 309:Core/Src/app_freertos.c **** 
+ 1626              		.loc 1 309 21 discriminator 1 view .LVU402
+ 1627 0090 2F4B     		ldr	r3, .L104+88
+ 1628 0092 1860     		str	r0, [r3]
+ 312:Core/Src/app_freertos.c **** 
+ 1629              		.loc 1 312 3 is_stmt 1 view .LVU403
+ 312:Core/Src/app_freertos.c **** 
+ 1630              		.loc 1 312 22 is_stmt 0 view .LVU404
+ 1631 0094 2F4A     		ldr	r2, .L104+92
+ 1632 0096 0021     		movs	r1, #0
+ 1633 0098 2F48     		ldr	r0, .L104+96
+ 1634 009a FFF7FEFF 		bl	osThreadNew
+ 1635              	.LVL164:
+ 312:Core/Src/app_freertos.c **** 
+ 1636              		.loc 1 312 20 discriminator 1 view .LVU405
+ 1637 009e 2F4B     		ldr	r3, .L104+100
+ 1638 00a0 1860     		str	r0, [r3]
+ 315:Core/Src/app_freertos.c **** 
+ 1639              		.loc 1 315 3 is_stmt 1 view .LVU406
+ 315:Core/Src/app_freertos.c **** 
+ 1640              		.loc 1 315 25 is_stmt 0 view .LVU407
+ 1641 00a2 2F4A     		ldr	r2, .L104+104
+ 1642 00a4 0021     		movs	r1, #0
+ 1643 00a6 2F48     		ldr	r0, .L104+108
+ 1644 00a8 FFF7FEFF 		bl	osThreadNew
+ 1645              	.LVL165:
+ 315:Core/Src/app_freertos.c **** 
+ 1646              		.loc 1 315 23 discriminator 1 view .LVU408
+ 1647 00ac 2E4B     		ldr	r3, .L104+112
+ 1648 00ae 1860     		str	r0, [r3]
+ 318:Core/Src/app_freertos.c **** 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 47
+
+
+ 1649              		.loc 1 318 3 is_stmt 1 view .LVU409
+ 318:Core/Src/app_freertos.c **** 
+ 1650              		.loc 1 318 25 is_stmt 0 view .LVU410
+ 1651 00b0 2E4A     		ldr	r2, .L104+116
+ 1652 00b2 0021     		movs	r1, #0
+ 1653 00b4 2E48     		ldr	r0, .L104+120
+ 1654 00b6 FFF7FEFF 		bl	osThreadNew
+ 1655              	.LVL166:
+ 318:Core/Src/app_freertos.c **** 
+ 1656              		.loc 1 318 23 discriminator 1 view .LVU411
+ 1657 00ba 2E4B     		ldr	r3, .L104+124
+ 1658 00bc 1860     		str	r0, [r3]
+ 321:Core/Src/app_freertos.c **** 
+ 1659              		.loc 1 321 3 is_stmt 1 view .LVU412
+ 321:Core/Src/app_freertos.c **** 
+ 1660              		.loc 1 321 28 is_stmt 0 view .LVU413
+ 1661 00be 2E4A     		ldr	r2, .L104+128
+ 1662 00c0 0021     		movs	r1, #0
+ 1663 00c2 2E48     		ldr	r0, .L104+132
+ 1664 00c4 FFF7FEFF 		bl	osThreadNew
+ 1665              	.LVL167:
+ 321:Core/Src/app_freertos.c **** 
+ 1666              		.loc 1 321 26 discriminator 1 view .LVU414
+ 1667 00c8 2D4B     		ldr	r3, .L104+136
+ 1668 00ca 1860     		str	r0, [r3]
+ 324:Core/Src/app_freertos.c **** 
+ 1669              		.loc 1 324 3 is_stmt 1 view .LVU415
+ 324:Core/Src/app_freertos.c **** 
+ 1670              		.loc 1 324 28 is_stmt 0 view .LVU416
+ 1671 00cc 2D4A     		ldr	r2, .L104+140
+ 1672 00ce 0021     		movs	r1, #0
+ 1673 00d0 2D48     		ldr	r0, .L104+144
+ 1674 00d2 FFF7FEFF 		bl	osThreadNew
+ 1675              	.LVL168:
+ 324:Core/Src/app_freertos.c **** 
+ 1676              		.loc 1 324 26 discriminator 1 view .LVU417
+ 1677 00d6 2D4B     		ldr	r3, .L104+148
+ 1678 00d8 1860     		str	r0, [r3]
+ 327:Core/Src/app_freertos.c **** 
+ 1679              		.loc 1 327 3 is_stmt 1 view .LVU418
+ 327:Core/Src/app_freertos.c **** 
+ 1680              		.loc 1 327 20 is_stmt 0 view .LVU419
+ 1681 00da 2D4A     		ldr	r2, .L104+152
+ 1682 00dc 0021     		movs	r1, #0
+ 1683 00de 2D48     		ldr	r0, .L104+156
+ 1684 00e0 FFF7FEFF 		bl	osThreadNew
+ 1685              	.LVL169:
+ 327:Core/Src/app_freertos.c **** 
+ 1686              		.loc 1 327 18 discriminator 1 view .LVU420
+ 1687 00e4 2C4B     		ldr	r3, .L104+160
+ 1688 00e6 1860     		str	r0, [r3]
+ 330:Core/Src/app_freertos.c **** 
+ 1689              		.loc 1 330 3 is_stmt 1 view .LVU421
+ 330:Core/Src/app_freertos.c **** 
+ 1690              		.loc 1 330 21 is_stmt 0 view .LVU422
+ 1691 00e8 2C4A     		ldr	r2, .L104+164
+ 1692 00ea 0021     		movs	r1, #0
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 48
+
+
+ 1693 00ec 2C48     		ldr	r0, .L104+168
+ 1694 00ee FFF7FEFF 		bl	osThreadNew
+ 1695              	.LVL170:
+ 330:Core/Src/app_freertos.c **** 
+ 1696              		.loc 1 330 19 discriminator 1 view .LVU423
+ 1697 00f2 2C4B     		ldr	r3, .L104+172
+ 1698 00f4 1860     		str	r0, [r3]
+ 340:Core/Src/app_freertos.c **** /* USER CODE BEGIN Header_StartDefaultTask */
+ 1699              		.loc 1 340 1 view .LVU424
+ 1700 00f6 70BD     		pop	{r4, r5, r6, pc}
+ 1701              	.L105:
+ 1702              		.align	2
+ 1703              	.L104:
+ 1704 00f8 00000000 		.word	telemetryMutex_attributes
+ 1705 00fc 00000000 		.word	telemetryMutexHandle
+ 1706 0100 00000000 		.word	globalRobotStateMutex_attributes
+ 1707 0104 00000000 		.word	globalRobotStateMutexHandle
+ 1708 0108 00000000 		.word	ldRxSem1_attributes
+ 1709 010c 00000000 		.word	ldRxSem1Handle
+ 1710 0110 00000000 		.word	ldRxSem2_attributes
+ 1711 0114 00000000 		.word	ldRxSem2Handle
+ 1712 0118 00000000 		.word	humanSem_attributes
+ 1713 011c 00000000 		.word	humanSemHandle
+ 1714 0120 00000000 		.word	trackingQueue_attributes
+ 1715 0124 00000000 		.word	trackingQueueHandle
+ 1716 0128 00000000 		.word	fusedQueue_attributes
+ 1717 012c 00000000 		.word	fusedQueueHandle
+ 1718 0130 00000000 		.word	cfg1
+ 1719 0134 00000000 		.word	radar1
+ 1720 0138 00000000 		.word	huart1
+ 1721 013c 00000000 		.word	cfg2
+ 1722 0140 00000000 		.word	radar2
+ 1723 0144 00000000 		.word	huart2
+ 1724 0148 00000000 		.word	defaultTask_attributes
+ 1725 014c 00000000 		.word	StartDefaultTask
+ 1726 0150 00000000 		.word	defaultTaskHandle
+ 1727 0154 00000000 		.word	motionTask_attributes
+ 1728 0158 00000000 		.word	StartMotionTask
+ 1729 015c 00000000 		.word	motionTaskHandle
+ 1730 0160 00000000 		.word	heartbeatTask_attributes
+ 1731 0164 00000000 		.word	StartHeatbeatTask
+ 1732 0168 00000000 		.word	heartbeatTaskHandle
+ 1733 016c 00000000 		.word	telemetryTask_attributes
+ 1734 0170 00000000 		.word	StartTelemetryTask
+ 1735 0174 00000000 		.word	telemetryTaskHandle
+ 1736 0178 00000000 		.word	process1Tracking_attributes
+ 1737 017c 00000000 		.word	StartProcessTracking1
+ 1738 0180 00000000 		.word	process1TrackingHandle
+ 1739 0184 00000000 		.word	process2Tracking_attributes
+ 1740 0188 00000000 		.word	StartProcessTracking2
+ 1741 018c 00000000 		.word	process2TrackingHandle
+ 1742 0190 00000000 		.word	fusionLD_attributes
+ 1743 0194 00000000 		.word	StartFusionLD
+ 1744 0198 00000000 		.word	fusionLDHandle
+ 1745 019c 00000000 		.word	motorTask_attributes
+ 1746 01a0 00000000 		.word	StartMotorTask
+ 1747 01a4 00000000 		.word	motorTaskHandle
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 49
+
+
+ 1748              		.cfi_endproc
+ 1749              	.LFE474:
+ 1751              		.global	humanSem_attributes
+ 1752              		.section	.rodata.str1.4,"aMS",%progbits,1
+ 1753              		.align	2
+ 1754              	.LC6:
+ 1755 0000 68756D61 		.ascii	"humanSem\000"
+ 1755      6E53656D 
+ 1755      00
+ 1756              		.section	.rodata.humanSem_attributes,"a"
+ 1757              		.align	2
+ 1760              	humanSem_attributes:
+ 1761 0000 00000000 		.word	.LC6
+ 1762 0004 00000000 		.space	12
+ 1762      00000000 
+ 1762      00000000 
+ 1763              		.global	humanSemHandle
+ 1764              		.section	.bss.humanSemHandle,"aw",%nobits
+ 1765              		.align	2
+ 1768              	humanSemHandle:
+ 1769 0000 00000000 		.space	4
+ 1770              		.global	ldRxSem2_attributes
+ 1771              		.section	.rodata.str1.4
+ 1772 0009 000000   		.align	2
+ 1773              	.LC7:
+ 1774 000c 6C645278 		.ascii	"ldRxSem2\000"
+ 1774      53656D32 
+ 1774      00
+ 1775              		.section	.rodata.ldRxSem2_attributes,"a"
+ 1776              		.align	2
+ 1779              	ldRxSem2_attributes:
+ 1780 0000 0C000000 		.word	.LC7
+ 1781 0004 00000000 		.space	12
+ 1781      00000000 
+ 1781      00000000 
+ 1782              		.global	ldRxSem2Handle
+ 1783              		.section	.bss.ldRxSem2Handle,"aw",%nobits
+ 1784              		.align	2
+ 1787              	ldRxSem2Handle:
+ 1788 0000 00000000 		.space	4
+ 1789              		.global	ldRxSem1_attributes
+ 1790              		.section	.rodata.str1.4
+ 1791 0015 000000   		.align	2
+ 1792              	.LC8:
+ 1793 0018 6C645278 		.ascii	"ldRxSem1\000"
+ 1793      53656D31 
+ 1793      00
+ 1794              		.section	.rodata.ldRxSem1_attributes,"a"
+ 1795              		.align	2
+ 1798              	ldRxSem1_attributes:
+ 1799 0000 18000000 		.word	.LC8
+ 1800 0004 00000000 		.space	12
+ 1800      00000000 
+ 1800      00000000 
+ 1801              		.global	ldRxSem1Handle
+ 1802              		.section	.bss.ldRxSem1Handle,"aw",%nobits
+ 1803              		.align	2
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 50
+
+
+ 1806              	ldRxSem1Handle:
+ 1807 0000 00000000 		.space	4
+ 1808              		.global	fusedQueue_attributes
+ 1809              		.section	.rodata.str1.4
+ 1810 0021 000000   		.align	2
+ 1811              	.LC9:
+ 1812 0024 66757365 		.ascii	"fusedQueue\000"
+ 1812      64517565 
+ 1812      756500
+ 1813              		.section	.rodata.fusedQueue_attributes,"a"
+ 1814              		.align	2
+ 1817              	fusedQueue_attributes:
+ 1818 0000 24000000 		.word	.LC9
+ 1819 0004 00000000 		.space	20
+ 1819      00000000 
+ 1819      00000000 
+ 1819      00000000 
+ 1819      00000000 
+ 1820              		.global	fusedQueueHandle
+ 1821              		.section	.bss.fusedQueueHandle,"aw",%nobits
+ 1822              		.align	2
+ 1825              	fusedQueueHandle:
+ 1826 0000 00000000 		.space	4
+ 1827              		.global	trackingQueue_attributes
+ 1828              		.section	.rodata.str1.4
+ 1829 002f 00       		.align	2
+ 1830              	.LC10:
+ 1831 0030 74726163 		.ascii	"trackingQueue\000"
+ 1831      6B696E67 
+ 1831      51756575 
+ 1831      6500
+ 1832              		.section	.rodata.trackingQueue_attributes,"a"
+ 1833              		.align	2
+ 1836              	trackingQueue_attributes:
+ 1837 0000 30000000 		.word	.LC10
+ 1838 0004 00000000 		.space	20
+ 1838      00000000 
+ 1838      00000000 
+ 1838      00000000 
+ 1838      00000000 
+ 1839              		.global	trackingQueueHandle
+ 1840              		.section	.bss.trackingQueueHandle,"aw",%nobits
+ 1841              		.align	2
+ 1844              	trackingQueueHandle:
+ 1845 0000 00000000 		.space	4
+ 1846              		.global	globalRobotStateMutex_attributes
+ 1847              		.section	.rodata.str1.4
+ 1848 003e 0000     		.align	2
+ 1849              	.LC11:
+ 1850 0040 676C6F62 		.ascii	"globalRobotStateMutex\000"
+ 1850      616C526F 
+ 1850      626F7453 
+ 1850      74617465 
+ 1850      4D757465 
+ 1851              		.section	.rodata.globalRobotStateMutex_attributes,"a"
+ 1852              		.align	2
+ 1855              	globalRobotStateMutex_attributes:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 51
+
+
+ 1856 0000 40000000 		.word	.LC11
+ 1857 0004 00000000 		.space	12
+ 1857      00000000 
+ 1857      00000000 
+ 1858              		.global	globalRobotStateMutexHandle
+ 1859              		.section	.bss.globalRobotStateMutexHandle,"aw",%nobits
+ 1860              		.align	2
+ 1863              	globalRobotStateMutexHandle:
+ 1864 0000 00000000 		.space	4
+ 1865              		.global	telemetryMutex_attributes
+ 1866              		.section	.rodata.str1.4
+ 1867 0056 0000     		.align	2
+ 1868              	.LC12:
+ 1869 0058 74656C65 		.ascii	"telemetryMutex\000"
+ 1869      6D657472 
+ 1869      794D7574 
+ 1869      657800
+ 1870              		.section	.rodata.telemetryMutex_attributes,"a"
+ 1871              		.align	2
+ 1874              	telemetryMutex_attributes:
+ 1875 0000 58000000 		.word	.LC12
+ 1876 0004 00000000 		.space	12
+ 1876      00000000 
+ 1876      00000000 
+ 1877              		.global	telemetryMutexHandle
+ 1878              		.section	.bss.telemetryMutexHandle,"aw",%nobits
+ 1879              		.align	2
+ 1882              	telemetryMutexHandle:
+ 1883 0000 00000000 		.space	4
+ 1884              		.global	motorTask_attributes
+ 1885              		.section	.rodata.str1.4
+ 1886 0067 00       		.align	2
+ 1887              	.LC13:
+ 1888 0068 6D6F746F 		.ascii	"motorTask\000"
+ 1888      72546173 
+ 1888      6B00
+ 1889              		.section	.rodata.motorTask_attributes,"a"
+ 1890              		.align	2
+ 1893              	motorTask_attributes:
+ 1894 0000 68000000 		.word	.LC13
+ 1895 0004 00000000 		.space	16
+ 1895      00000000 
+ 1895      00000000 
+ 1895      00000000 
+ 1896 0014 00040000 		.word	1024
+ 1897 0018 1A000000 		.word	26
+ 1898 001c 00000000 		.space	8
+ 1898      00000000 
+ 1899              		.global	motorTaskHandle
+ 1900              		.section	.bss.motorTaskHandle,"aw",%nobits
+ 1901              		.align	2
+ 1904              	motorTaskHandle:
+ 1905 0000 00000000 		.space	4
+ 1906              		.global	fusionLD_attributes
+ 1907              		.section	.rodata.str1.4
+ 1908 0072 0000     		.align	2
+ 1909              	.LC14:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 52
+
+
+ 1910 0074 66757369 		.ascii	"fusionLD\000"
+ 1910      6F6E4C44 
+ 1910      00
+ 1911              		.section	.rodata.fusionLD_attributes,"a"
+ 1912              		.align	2
+ 1915              	fusionLD_attributes:
+ 1916 0000 74000000 		.word	.LC14
+ 1917 0004 00000000 		.space	16
+ 1917      00000000 
+ 1917      00000000 
+ 1917      00000000 
+ 1918 0014 00040000 		.word	1024
+ 1919 0018 18000000 		.word	24
+ 1920 001c 00000000 		.space	8
+ 1920      00000000 
+ 1921              		.global	fusionLDHandle
+ 1922              		.section	.bss.fusionLDHandle,"aw",%nobits
+ 1923              		.align	2
+ 1926              	fusionLDHandle:
+ 1927 0000 00000000 		.space	4
+ 1928              		.global	process2Tracking_attributes
+ 1929              		.section	.rodata.str1.4
+ 1930 007d 000000   		.align	2
+ 1931              	.LC15:
+ 1932 0080 70726F63 		.ascii	"process2Tracking\000"
+ 1932      65737332 
+ 1932      54726163 
+ 1932      6B696E67 
+ 1932      00
+ 1933              		.section	.rodata.process2Tracking_attributes,"a"
+ 1934              		.align	2
+ 1937              	process2Tracking_attributes:
+ 1938 0000 80000000 		.word	.LC15
+ 1939 0004 00000000 		.space	16
+ 1939      00000000 
+ 1939      00000000 
+ 1939      00000000 
+ 1940 0014 00040000 		.word	1024
+ 1941 0018 19000000 		.word	25
+ 1942 001c 00000000 		.space	8
+ 1942      00000000 
+ 1943              		.global	process2TrackingHandle
+ 1944              		.section	.bss.process2TrackingHandle,"aw",%nobits
+ 1945              		.align	2
+ 1948              	process2TrackingHandle:
+ 1949 0000 00000000 		.space	4
+ 1950              		.global	process1Tracking_attributes
+ 1951              		.section	.rodata.str1.4
+ 1952 0091 000000   		.align	2
+ 1953              	.LC16:
+ 1954 0094 70726F63 		.ascii	"process1Tracking\000"
+ 1954      65737331 
+ 1954      54726163 
+ 1954      6B696E67 
+ 1954      00
+ 1955              		.section	.rodata.process1Tracking_attributes,"a"
+ 1956              		.align	2
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 53
+
+
+ 1959              	process1Tracking_attributes:
+ 1960 0000 94000000 		.word	.LC16
+ 1961 0004 00000000 		.space	16
+ 1961      00000000 
+ 1961      00000000 
+ 1961      00000000 
+ 1962 0014 00040000 		.word	1024
+ 1963 0018 11000000 		.word	17
+ 1964 001c 00000000 		.space	8
+ 1964      00000000 
+ 1965              		.global	process1TrackingHandle
+ 1966              		.section	.bss.process1TrackingHandle,"aw",%nobits
+ 1967              		.align	2
+ 1970              	process1TrackingHandle:
+ 1971 0000 00000000 		.space	4
+ 1972              		.global	telemetryTask_attributes
+ 1973              		.section	.rodata.str1.4
+ 1974 00a5 000000   		.align	2
+ 1975              	.LC17:
+ 1976 00a8 74656C65 		.ascii	"telemetryTask\000"
+ 1976      6D657472 
+ 1976      79546173 
+ 1976      6B00
+ 1977              		.section	.rodata.telemetryTask_attributes,"a"
+ 1978              		.align	2
+ 1981              	telemetryTask_attributes:
+ 1982 0000 A8000000 		.word	.LC17
+ 1983 0004 00000000 		.space	16
+ 1983      00000000 
+ 1983      00000000 
+ 1983      00000000 
+ 1984 0014 00080000 		.word	2048
+ 1985 0018 08000000 		.word	8
+ 1986 001c 00000000 		.space	8
+ 1986      00000000 
+ 1987              		.global	telemetryTaskHandle
+ 1988              		.section	.bss.telemetryTaskHandle,"aw",%nobits
+ 1989              		.align	2
+ 1992              	telemetryTaskHandle:
+ 1993 0000 00000000 		.space	4
+ 1994              		.global	heartbeatTask_attributes
+ 1995              		.section	.rodata.str1.4
+ 1996 00b6 0000     		.align	2
+ 1997              	.LC18:
+ 1998 00b8 68656172 		.ascii	"heartbeatTask\000"
+ 1998      74626561 
+ 1998      74546173 
+ 1998      6B00
+ 1999              		.section	.rodata.heartbeatTask_attributes,"a"
+ 2000              		.align	2
+ 2003              	heartbeatTask_attributes:
+ 2004 0000 B8000000 		.word	.LC18
+ 2005 0004 00000000 		.space	16
+ 2005      00000000 
+ 2005      00000000 
+ 2005      00000000 
+ 2006 0014 00010000 		.word	256
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 54
+
+
+ 2007 0018 08000000 		.word	8
+ 2008 001c 00000000 		.space	8
+ 2008      00000000 
+ 2009              		.global	heartbeatTaskHandle
+ 2010              		.section	.bss.heartbeatTaskHandle,"aw",%nobits
+ 2011              		.align	2
+ 2014              	heartbeatTaskHandle:
+ 2015 0000 00000000 		.space	4
+ 2016              		.global	motionTask_attributes
+ 2017              		.section	.rodata.str1.4
+ 2018 00c6 0000     		.align	2
+ 2019              	.LC19:
+ 2020 00c8 6D6F7469 		.ascii	"motionTask\000"
+ 2020      6F6E5461 
+ 2020      736B00
+ 2021              		.section	.rodata.motionTask_attributes,"a"
+ 2022              		.align	2
+ 2025              	motionTask_attributes:
+ 2026 0000 C8000000 		.word	.LC19
+ 2027 0004 00000000 		.space	16
+ 2027      00000000 
+ 2027      00000000 
+ 2027      00000000 
+ 2028 0014 00020000 		.word	512
+ 2029 0018 18000000 		.word	24
+ 2030 001c 00000000 		.space	8
+ 2030      00000000 
+ 2031              		.global	motionTaskHandle
+ 2032              		.section	.bss.motionTaskHandle,"aw",%nobits
+ 2033              		.align	2
+ 2036              	motionTaskHandle:
+ 2037 0000 00000000 		.space	4
+ 2038              		.global	defaultTask_attributes
+ 2039              		.section	.rodata.str1.4
+ 2040 00d3 00       		.align	2
+ 2041              	.LC20:
+ 2042 00d4 64656661 		.ascii	"defaultTask\000"
+ 2042      756C7454 
+ 2042      61736B00 
+ 2043              		.section	.rodata.defaultTask_attributes,"a"
+ 2044              		.align	2
+ 2047              	defaultTask_attributes:
+ 2048 0000 D4000000 		.word	.LC20
+ 2049 0004 00000000 		.space	16
+ 2049      00000000 
+ 2049      00000000 
+ 2049      00000000 
+ 2050 0014 00020000 		.word	512
+ 2051 0018 18000000 		.word	24
+ 2052 001c 00000000 		.space	8
+ 2052      00000000 
+ 2053              		.global	defaultTaskHandle
+ 2054              		.section	.bss.defaultTaskHandle,"aw",%nobits
+ 2055              		.align	2
+ 2058              	defaultTaskHandle:
+ 2059 0000 00000000 		.space	4
+ 2060              		.global	targets
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 55
+
+
+ 2061              		.section	.bss.targets,"aw",%nobits
+ 2062              		.align	2
+ 2065              	targets:
+ 2066 0000 00000000 		.space	48
+ 2066      00000000 
+ 2066      00000000 
+ 2066      00000000 
+ 2066      00000000 
+ 2067              		.global	robot_state
+ 2068              		.section	.bss.robot_state,"aw",%nobits
+ 2069              		.align	2
+ 2072              	robot_state:
+ 2073 0000 00000000 		.space	56
+ 2073      00000000 
+ 2073      00000000 
+ 2073      00000000 
+ 2073      00000000 
+ 2074              		.global	cfg2
+ 2075              		.section	.bss.cfg2,"aw",%nobits
+ 2076              		.align	2
+ 2079              	cfg2:
+ 2080 0000 00000000 		.space	20
+ 2080      00000000 
+ 2080      00000000 
+ 2080      00000000 
+ 2080      00000000 
+ 2081              		.global	cfg1
+ 2082              		.section	.bss.cfg1,"aw",%nobits
+ 2083              		.align	2
+ 2086              	cfg1:
+ 2087 0000 00000000 		.space	20
+ 2087      00000000 
+ 2087      00000000 
+ 2087      00000000 
+ 2087      00000000 
+ 2088              		.text
+ 2089              	.Letext0:
+ 2090              		.file 2 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/lib/gcc/arm-none-eabi/15.3.1/includ
+ 2091              		.file 3 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/machine/_defa
+ 2092              		.file 4 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
+ 2093              		.file 5 "Drivers/CMSIS/Device/ST/STM32WBAxx/Include/stm32wba55xx.h"
+ 2094              		.file 6 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_def.h"
+ 2095              		.file 7 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_dma.h"
+ 2096              		.file 8 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_dma_ex.h"
+ 2097              		.file 9 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_tim.h"
+ 2098              		.file 10 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_uart.h"
+ 2099              		.file 11 "Middlewares/Third_Party/CMSIS/RTOS2/Include/cmsis_os2.h"
+ 2100              		.file 12 "Core/Inc/app_freertos.h"
+ 2101              		.file 13 "Core/Inc/LD2450.h"
+ 2102              		.file 14 "Core/Inc/encoder.h"
+ 2103              		.file 15 "Core/Inc/motor.h"
+ 2104              		.file 16 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal.h"
+ 2105              		.file 17 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/stdio.h"
+ 2106              		.file 18 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_gpio.h"
+ 2107              		.file 19 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/string.h"
+ 2108              		.file 20 "Core/Inc/main.h"
+ 2109              		.file 21 "<built-in>"
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 56
+
+
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 57
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 app_freertos.c
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:22     .text.StartDefaultTask:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:28     .text.StartDefaultTask:00000000 StartDefaultTask
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:55     .text.StartMotionTask:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:61     .text.StartMotionTask:00000000 StartMotionTask
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:305    .text.StartMotionTask:00000108 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1863   .bss.globalRobotStateMutexHandle:00000000 globalRobotStateMutexHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2072   .bss.robot_state:00000000 robot_state
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:316    .text.StartMotorTask:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:322    .text.StartMotorTask:00000000 StartMotorTask
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:398    .text.StartMotorTask:0000004c $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:406    .text.normalize:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:412    .text.normalize:00000000 normalize
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:520    .text.StartFusionLD:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:526    .text.StartFusionLD:00000000 StartFusionLD
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:972    .text.StartFusionLD:00000234 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1825   .bss.fusedQueueHandle:00000000 fusedQueueHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1844   .bss.trackingQueueHandle:00000000 trackingQueueHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:983    .text.push:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:989    .text.push:00000000 push
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1025   .text.RadarTask_Run:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1031   .text.RadarTask_Run:00000000 RadarTask_Run
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1088   .text.StartProcessTracking1:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1094   .text.StartProcessTracking1:00000000 StartProcessTracking1
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1117   .text.StartProcessTracking1:00000008 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2086   .bss.cfg1:00000000 cfg1
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1122   .text.StartProcessTracking2:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1128   .text.StartProcessTracking2:00000000 StartProcessTracking2
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1151   .text.StartProcessTracking2:00000008 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2079   .bss.cfg2:00000000 cfg2
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1156   .text.UART_Print:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1162   .text.UART_Print:00000000 UART_Print
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1209   .text.UART_Print:0000002c $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1882   .bss.telemetryMutexHandle:00000000 telemetryMutexHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1215   .rodata.StartHeatbeatTask.str1.4:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1219   .text.StartHeatbeatTask:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1225   .text.StartHeatbeatTask:00000000 StartHeatbeatTask
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1260   .text.StartHeatbeatTask:00000018 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1266   .rodata.StartTelemetryTask.str1.4:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1283   .text.StartTelemetryTask:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1289   .text.StartTelemetryTask:00000000 StartTelemetryTask
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1495   .text.StartTelemetryTask:000000f4 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1509   .text.MX_FREERTOS_Init:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1515   .text.MX_FREERTOS_Init:00000000 MX_FREERTOS_Init
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1704   .text.MX_FREERTOS_Init:000000f8 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1874   .rodata.telemetryMutex_attributes:00000000 telemetryMutex_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1855   .rodata.globalRobotStateMutex_attributes:00000000 globalRobotStateMutex_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1798   .rodata.ldRxSem1_attributes:00000000 ldRxSem1_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1806   .bss.ldRxSem1Handle:00000000 ldRxSem1Handle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1779   .rodata.ldRxSem2_attributes:00000000 ldRxSem2_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1787   .bss.ldRxSem2Handle:00000000 ldRxSem2Handle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1760   .rodata.humanSem_attributes:00000000 humanSem_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1768   .bss.humanSemHandle:00000000 humanSemHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1836   .rodata.trackingQueue_attributes:00000000 trackingQueue_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1817   .rodata.fusedQueue_attributes:00000000 fusedQueue_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2047   .rodata.defaultTask_attributes:00000000 defaultTask_attributes
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 58
+
+
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2058   .bss.defaultTaskHandle:00000000 defaultTaskHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2025   .rodata.motionTask_attributes:00000000 motionTask_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2036   .bss.motionTaskHandle:00000000 motionTaskHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2003   .rodata.heartbeatTask_attributes:00000000 heartbeatTask_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2014   .bss.heartbeatTaskHandle:00000000 heartbeatTaskHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1981   .rodata.telemetryTask_attributes:00000000 telemetryTask_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1992   .bss.telemetryTaskHandle:00000000 telemetryTaskHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1959   .rodata.process1Tracking_attributes:00000000 process1Tracking_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1970   .bss.process1TrackingHandle:00000000 process1TrackingHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1937   .rodata.process2Tracking_attributes:00000000 process2Tracking_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1948   .bss.process2TrackingHandle:00000000 process2TrackingHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1915   .rodata.fusionLD_attributes:00000000 fusionLD_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1926   .bss.fusionLDHandle:00000000 fusionLDHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1893   .rodata.motorTask_attributes:00000000 motorTask_attributes
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1904   .bss.motorTaskHandle:00000000 motorTaskHandle
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1753   .rodata.str1.4:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1757   .rodata.humanSem_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1765   .bss.humanSemHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1776   .rodata.ldRxSem2_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1784   .bss.ldRxSem2Handle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1795   .rodata.ldRxSem1_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1803   .bss.ldRxSem1Handle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1814   .rodata.fusedQueue_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1822   .bss.fusedQueueHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1833   .rodata.trackingQueue_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1841   .bss.trackingQueueHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1852   .rodata.globalRobotStateMutex_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1860   .bss.globalRobotStateMutexHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1871   .rodata.telemetryMutex_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1879   .bss.telemetryMutexHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1890   .rodata.motorTask_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1901   .bss.motorTaskHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1912   .rodata.fusionLD_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1923   .bss.fusionLDHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1934   .rodata.process2Tracking_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1945   .bss.process2TrackingHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1956   .rodata.process1Tracking_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1967   .bss.process1TrackingHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1978   .rodata.telemetryTask_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:1989   .bss.telemetryTaskHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2000   .rodata.heartbeatTask_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2011   .bss.heartbeatTaskHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2022   .rodata.motionTask_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2033   .bss.motionTaskHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2044   .rodata.defaultTask_attributes:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2055   .bss.defaultTaskHandle:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2065   .bss.targets:00000000 targets
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2062   .bss.targets:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2069   .bss.robot_state:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2076   .bss.cfg2:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s:2083   .bss.cfg1:00000000 $d
+
+UNDEFINED SYMBOLS
+osDelay
+Motor_SetRef
+Motor_SetDirection
+osMutexAcquire
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc1EGE0w.s 			page 59
+
+
+osMutexRelease
+osKernelGetTickCount
+motorA
+motorB
+osKernelGetTickFreq
+osDelayUntil
+HAL_GetTick
+Motor_Step
+target_valid
+memset
+osMessageQueuePut
+osMessageQueueGet
+LD2450_Init
+LD2450_Process
+Error_Handler
+strlen
+HAL_UART_Transmit
+hlpuart1
+HAL_GPIO_TogglePin
+snprintf
+__aeabi_f2d
+osMutexNew
+osSemaphoreNew
+osMessageQueueNew
+osThreadNew
+radar1
+huart1
+radar2
+huart2

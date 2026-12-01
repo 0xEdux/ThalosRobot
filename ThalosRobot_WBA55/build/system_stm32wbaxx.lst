@@ -1,0 +1,781 @@
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 1
+
+
+   1              		.cpu cortex-m33
+   2              		.arch armv8-m.main
+   3              		.fpu fpv5-sp-d16
+   4              		.arch_extension dsp
+   5              		.eabi_attribute 27, 1
+   6              		.eabi_attribute 28, 1
+   7              		.eabi_attribute 20, 1
+   8              		.eabi_attribute 21, 1
+   9              		.eabi_attribute 23, 3
+  10              		.eabi_attribute 24, 1
+  11              		.eabi_attribute 25, 1
+  12              		.eabi_attribute 26, 1
+  13              		.eabi_attribute 30, 1
+  14              		.eabi_attribute 34, 1
+  15              		.eabi_attribute 18, 4
+  16              		.file	"system_stm32wbaxx.c"
+  17              		.text
+  18              	.Ltext0:
+  19              		.cfi_sections	.debug_frame
+  20              		.file 1 "Core/Src/system_stm32wbaxx.c"
+  21              		.section	.text.SystemInit,"ax",%progbits
+  22              		.align	1
+  23              		.global	SystemInit
+  24              		.syntax unified
+  25              		.thumb
+  26              		.thumb_func
+  28              	SystemInit:
+  29              	.LFB467:
+   1:Core/Src/system_stm32wbaxx.c **** /**
+   2:Core/Src/system_stm32wbaxx.c ****   ******************************************************************************
+   3:Core/Src/system_stm32wbaxx.c ****   * @file    system_stm32wbaxx.c
+   4:Core/Src/system_stm32wbaxx.c ****   * @author  MCD Application Team
+   5:Core/Src/system_stm32wbaxx.c ****   * @brief   CMSIS Cortex-M33 Device Peripheral Access Layer System Source File
+   6:Core/Src/system_stm32wbaxx.c ****   *
+   7:Core/Src/system_stm32wbaxx.c ****   ******************************************************************************
+   8:Core/Src/system_stm32wbaxx.c ****   * @attention
+   9:Core/Src/system_stm32wbaxx.c ****   *
+  10:Core/Src/system_stm32wbaxx.c ****   * Copyright (c) 2022 STMicroelectronics.
+  11:Core/Src/system_stm32wbaxx.c ****   * All rights reserved.
+  12:Core/Src/system_stm32wbaxx.c ****   *
+  13:Core/Src/system_stm32wbaxx.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  14:Core/Src/system_stm32wbaxx.c ****   * in the root directory of this software component.
+  15:Core/Src/system_stm32wbaxx.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  16:Core/Src/system_stm32wbaxx.c ****   *
+  17:Core/Src/system_stm32wbaxx.c ****   ******************************************************************************
+  18:Core/Src/system_stm32wbaxx.c ****   *   This file provides two functions and one global variable to be called from
+  19:Core/Src/system_stm32wbaxx.c ****   *   user application:
+  20:Core/Src/system_stm32wbaxx.c ****   *      - SystemInit(): This function is called at startup just after reset and
+  21:Core/Src/system_stm32wbaxx.c ****   *                      before branch to main program. This call is made inside
+  22:Core/Src/system_stm32wbaxx.c ****   *                      the "startup_stm32wbaxx.s" file.
+  23:Core/Src/system_stm32wbaxx.c ****   *
+  24:Core/Src/system_stm32wbaxx.c ****   *      - SystemCoreClock variable: Contains the core clock (HCLK), it can be used
+  25:Core/Src/system_stm32wbaxx.c ****   *                                  by the user application to setup the SysTick
+  26:Core/Src/system_stm32wbaxx.c ****   *                                  timer or configure other parameters.
+  27:Core/Src/system_stm32wbaxx.c ****   *
+  28:Core/Src/system_stm32wbaxx.c ****   *      - SystemCoreClockUpdate(): Updates the variable SystemCoreClock and must
+  29:Core/Src/system_stm32wbaxx.c ****   *                                 be called whenever the core clock is changed
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 2
+
+
+  30:Core/Src/system_stm32wbaxx.c ****   *                                 during program execution.
+  31:Core/Src/system_stm32wbaxx.c ****   *
+  32:Core/Src/system_stm32wbaxx.c ****   *   After each device reset the HSI (16 MHz) is used as system clock source.
+  33:Core/Src/system_stm32wbaxx.c ****   *   Then SystemInit() function is called, in "startup_stm32wbaxx.s" file, to
+  34:Core/Src/system_stm32wbaxx.c ****   *   configure the system clock before to branch to main program.
+  35:Core/Src/system_stm32wbaxx.c ****   *
+  36:Core/Src/system_stm32wbaxx.c ****   *   This file configures the system clock as follows:
+  37:Core/Src/system_stm32wbaxx.c ****   *=============================================================================
+  38:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  39:Core/Src/system_stm32wbaxx.c ****   *        System Clock source                     | HSI
+  40:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  41:Core/Src/system_stm32wbaxx.c ****   *        SYSCLK(Hz)                              | 16000000
+  42:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  43:Core/Src/system_stm32wbaxx.c ****   *        HCLK(Hz)                                | 16000000
+  44:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  45:Core/Src/system_stm32wbaxx.c ****   *        AHB Prescaler                           | 1
+  46:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  47:Core/Src/system_stm32wbaxx.c ****   *        APB1 Prescaler                          | 1
+  48:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  49:Core/Src/system_stm32wbaxx.c ****   *        APB2 Prescaler                          | 1
+  50:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  51:Core/Src/system_stm32wbaxx.c ****   *        PLL1_SRC                                | No clock
+  52:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  53:Core/Src/system_stm32wbaxx.c ****   *        PLL1_M                                  | 1
+  54:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  55:Core/Src/system_stm32wbaxx.c ****   *        PLL1_N                                  | 128
+  56:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  57:Core/Src/system_stm32wbaxx.c ****   *        PLL1_P                                  | 1
+  58:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  59:Core/Src/system_stm32wbaxx.c ****   *        PLL1_Q                                  | 1
+  60:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  61:Core/Src/system_stm32wbaxx.c ****   *        PLL1_R                                  | 1
+  62:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  63:Core/Src/system_stm32wbaxx.c ****   *        Require 48MHz for                       | Disabled
+  64:Core/Src/system_stm32wbaxx.c ****   *        SDIO and RNG clock                      |
+  65:Core/Src/system_stm32wbaxx.c ****   *-----------------------------------------------------------------------------
+  66:Core/Src/system_stm32wbaxx.c ****   *=============================================================================
+  67:Core/Src/system_stm32wbaxx.c ****   */
+  68:Core/Src/system_stm32wbaxx.c **** 
+  69:Core/Src/system_stm32wbaxx.c **** /** @addtogroup CMSIS
+  70:Core/Src/system_stm32wbaxx.c ****   * @{
+  71:Core/Src/system_stm32wbaxx.c ****   */
+  72:Core/Src/system_stm32wbaxx.c **** 
+  73:Core/Src/system_stm32wbaxx.c **** /** @addtogroup STM32WBAxx_system
+  74:Core/Src/system_stm32wbaxx.c ****   * @{
+  75:Core/Src/system_stm32wbaxx.c ****   */
+  76:Core/Src/system_stm32wbaxx.c **** 
+  77:Core/Src/system_stm32wbaxx.c **** /** @addtogroup STM32WBAxx_System_Private_Includes
+  78:Core/Src/system_stm32wbaxx.c ****   * @{
+  79:Core/Src/system_stm32wbaxx.c ****   */
+  80:Core/Src/system_stm32wbaxx.c **** 
+  81:Core/Src/system_stm32wbaxx.c **** #include "stm32wbaxx.h"
+  82:Core/Src/system_stm32wbaxx.c **** #include <math.h>
+  83:Core/Src/system_stm32wbaxx.c **** 
+  84:Core/Src/system_stm32wbaxx.c **** /**
+  85:Core/Src/system_stm32wbaxx.c ****   * @}
+  86:Core/Src/system_stm32wbaxx.c ****   */
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 3
+
+
+  87:Core/Src/system_stm32wbaxx.c **** 
+  88:Core/Src/system_stm32wbaxx.c **** /** @addtogroup STM32WBAxx_System_Private_TypesDefinitions
+  89:Core/Src/system_stm32wbaxx.c ****   * @{
+  90:Core/Src/system_stm32wbaxx.c ****   */
+  91:Core/Src/system_stm32wbaxx.c **** 
+  92:Core/Src/system_stm32wbaxx.c **** /**
+  93:Core/Src/system_stm32wbaxx.c ****   * @}
+  94:Core/Src/system_stm32wbaxx.c ****   */
+  95:Core/Src/system_stm32wbaxx.c **** 
+  96:Core/Src/system_stm32wbaxx.c **** /** @addtogroup STM32WBAxx_System_Private_Defines
+  97:Core/Src/system_stm32wbaxx.c ****   * @{
+  98:Core/Src/system_stm32wbaxx.c ****   */
+  99:Core/Src/system_stm32wbaxx.c **** #if !defined (HSE_VALUE)
+ 100:Core/Src/system_stm32wbaxx.c **** #define HSE_VALUE     (32000000U) /*!< Value of the External oscillator in Hz */
+ 101:Core/Src/system_stm32wbaxx.c **** #endif /* HSE_VALUE */
+ 102:Core/Src/system_stm32wbaxx.c **** 
+ 103:Core/Src/system_stm32wbaxx.c **** #if !defined (HSI_VALUE)
+ 104:Core/Src/system_stm32wbaxx.c **** #define HSI_VALUE     (16000000U) /*!< Value of the Internal oscillator in Hz*/
+ 105:Core/Src/system_stm32wbaxx.c **** #endif /* HSI_VALUE */
+ 106:Core/Src/system_stm32wbaxx.c **** 
+ 107:Core/Src/system_stm32wbaxx.c **** /*!< The VTOR location information is based on information from the linker with a dependency
+ 108:Core/Src/system_stm32wbaxx.c ****      on the IDE, the cortex register is updated using the INTVECT_START.
+ 109:Core/Src/system_stm32wbaxx.c **** */
+ 110:Core/Src/system_stm32wbaxx.c **** #if defined(__ICCARM__)
+ 111:Core/Src/system_stm32wbaxx.c **** extern uint32_t __vector_table;
+ 112:Core/Src/system_stm32wbaxx.c **** #define INTVECT_START ((uint32_t)& __vector_table)
+ 113:Core/Src/system_stm32wbaxx.c **** #elif defined(__CC_ARM) || defined(__ARMCC_VERSION)
+ 114:Core/Src/system_stm32wbaxx.c **** extern void * __Vectors;
+ 115:Core/Src/system_stm32wbaxx.c **** #define INTVECT_START ((uint32_t) & __Vectors)
+ 116:Core/Src/system_stm32wbaxx.c **** #elif defined(__GNUC__)
+ 117:Core/Src/system_stm32wbaxx.c **** extern void * g_pfnVectors;
+ 118:Core/Src/system_stm32wbaxx.c **** #define INTVECT_START ((uint32_t)& g_pfnVectors)
+ 119:Core/Src/system_stm32wbaxx.c **** #endif /* __ICCARM__*/
+ 120:Core/Src/system_stm32wbaxx.c **** 
+ 121:Core/Src/system_stm32wbaxx.c **** /******************************************************************************/
+ 122:Core/Src/system_stm32wbaxx.c **** 
+ 123:Core/Src/system_stm32wbaxx.c **** /**
+ 124:Core/Src/system_stm32wbaxx.c ****   * @}
+ 125:Core/Src/system_stm32wbaxx.c ****   */
+ 126:Core/Src/system_stm32wbaxx.c **** 
+ 127:Core/Src/system_stm32wbaxx.c **** /** @addtogroup STM32WBAxx_System_Private_Macros
+ 128:Core/Src/system_stm32wbaxx.c ****   * @{
+ 129:Core/Src/system_stm32wbaxx.c ****   */
+ 130:Core/Src/system_stm32wbaxx.c **** 
+ 131:Core/Src/system_stm32wbaxx.c **** /**
+ 132:Core/Src/system_stm32wbaxx.c ****   * @}
+ 133:Core/Src/system_stm32wbaxx.c ****   */
+ 134:Core/Src/system_stm32wbaxx.c **** 
+ 135:Core/Src/system_stm32wbaxx.c **** /** @addtogroup STM32WBAxx_System_Private_Variables
+ 136:Core/Src/system_stm32wbaxx.c ****   * @{
+ 137:Core/Src/system_stm32wbaxx.c ****   */
+ 138:Core/Src/system_stm32wbaxx.c ****   /* The SystemCoreClock variable is updated in three ways:
+ 139:Core/Src/system_stm32wbaxx.c ****       1) by calling CMSIS function SystemCoreClockUpdate()
+ 140:Core/Src/system_stm32wbaxx.c ****       2) by calling HAL API function HAL_RCC_GetHCLKFreq()
+ 141:Core/Src/system_stm32wbaxx.c ****       3) each time HAL_RCC_ClockConfig() is called to configure the system clock frequency
+ 142:Core/Src/system_stm32wbaxx.c ****          Note: If you use this function to configure the system clock; then there
+ 143:Core/Src/system_stm32wbaxx.c ****                is no need to call the 2 first functions listed above, since SystemCoreClock
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 4
+
+
+ 144:Core/Src/system_stm32wbaxx.c ****                variable is updated automatically.
+ 145:Core/Src/system_stm32wbaxx.c ****   */
+ 146:Core/Src/system_stm32wbaxx.c ****   uint32_t SystemCoreClock = 16000000U; /* The HSI16 is used as system clock source after startup f
+ 147:Core/Src/system_stm32wbaxx.c **** 
+ 148:Core/Src/system_stm32wbaxx.c ****   const uint8_t AHBPrescTable[8] = {0U, 0U, 0U, 0U, 1U, 2U, 3U, 4U};
+ 149:Core/Src/system_stm32wbaxx.c ****   const uint8_t APBPrescTable[8] = {0U, 0U, 0U, 0U, 1U, 2U, 3U, 4U};
+ 150:Core/Src/system_stm32wbaxx.c ****   const uint8_t AHB5PrescTable[8] = {1U, 1U, 1U, 1U, 2U, 3U, 4U, 6U};
+ 151:Core/Src/system_stm32wbaxx.c **** /**
+ 152:Core/Src/system_stm32wbaxx.c ****   * @}
+ 153:Core/Src/system_stm32wbaxx.c ****   */
+ 154:Core/Src/system_stm32wbaxx.c **** 
+ 155:Core/Src/system_stm32wbaxx.c **** /** @addtogroup STM32WBAxx_System_Private_FunctionPrototypes
+ 156:Core/Src/system_stm32wbaxx.c ****   * @{
+ 157:Core/Src/system_stm32wbaxx.c ****   */
+ 158:Core/Src/system_stm32wbaxx.c **** 
+ 159:Core/Src/system_stm32wbaxx.c **** /**
+ 160:Core/Src/system_stm32wbaxx.c ****   * @}
+ 161:Core/Src/system_stm32wbaxx.c ****   */
+ 162:Core/Src/system_stm32wbaxx.c **** 
+ 163:Core/Src/system_stm32wbaxx.c **** /** @addtogroup STM32WBAxx_System_Private_Functions
+ 164:Core/Src/system_stm32wbaxx.c ****   * @{
+ 165:Core/Src/system_stm32wbaxx.c ****   */
+ 166:Core/Src/system_stm32wbaxx.c **** 
+ 167:Core/Src/system_stm32wbaxx.c **** /**
+ 168:Core/Src/system_stm32wbaxx.c ****   * @brief  Setup the microcontroller system.
+ 169:Core/Src/system_stm32wbaxx.c ****   * @param  None
+ 170:Core/Src/system_stm32wbaxx.c ****   * @retval None
+ 171:Core/Src/system_stm32wbaxx.c ****   */
+ 172:Core/Src/system_stm32wbaxx.c **** 
+ 173:Core/Src/system_stm32wbaxx.c **** void SystemInit(void)
+ 174:Core/Src/system_stm32wbaxx.c **** {
+  30              		.loc 1 174 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+ 175:Core/Src/system_stm32wbaxx.c **** #if defined(STM32WBAXX_SI_CUT1_0)
+ 176:Core/Src/system_stm32wbaxx.c ****   __IO uint32_t timeout_cpu_cycles;
+ 177:Core/Src/system_stm32wbaxx.c **** #endif
+ 178:Core/Src/system_stm32wbaxx.c **** #if defined(STM32WBAXX_SI_CUT1_0) || defined (VREFBUF)
+ 179:Core/Src/system_stm32wbaxx.c ****   __IO uint32_t tmpreg;
+ 180:Core/Src/system_stm32wbaxx.c **** #endif
+ 181:Core/Src/system_stm32wbaxx.c **** 
+ 182:Core/Src/system_stm32wbaxx.c ****   /* FPU settings ------------------------------------------------------------*/
+ 183:Core/Src/system_stm32wbaxx.c **** #if (__FPU_PRESENT == 1) && (__FPU_USED == 1)
+ 184:Core/Src/system_stm32wbaxx.c ****   SCB->CPACR |= ((3UL << 20U)|(3UL << 22U));  /* set CP10 and CP11 Full Access */
+  35              		.loc 1 184 3 view .LVU1
+  36              		.loc 1 184 6 is_stmt 0 view .LVU2
+  37 0000 044B     		ldr	r3, .L2
+  38 0002 D3F88820 		ldr	r2, [r3, #136]
+  39              		.loc 1 184 14 view .LVU3
+  40 0006 42F47002 		orr	r2, r2, #15728640
+  41 000a C3F88820 		str	r2, [r3, #136]
+ 185:Core/Src/system_stm32wbaxx.c **** #endif
+ 186:Core/Src/system_stm32wbaxx.c **** 
+ 187:Core/Src/system_stm32wbaxx.c ****   /* Configure the Vector Table location -------------------------------------*/
+ 188:Core/Src/system_stm32wbaxx.c ****   SCB->VTOR = INTVECT_START;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 5
+
+
+  42              		.loc 1 188 3 is_stmt 1 view .LVU4
+  43              		.loc 1 188 15 is_stmt 0 view .LVU5
+  44 000e 024A     		ldr	r2, .L2+4
+  45              		.loc 1 188 13 view .LVU6
+  46 0010 9A60     		str	r2, [r3, #8]
+ 189:Core/Src/system_stm32wbaxx.c **** 
+ 190:Core/Src/system_stm32wbaxx.c **** #if defined(STM32WBAXX_SI_CUT1_0)
+ 191:Core/Src/system_stm32wbaxx.c ****   /* Work-around for ADC peripheral issue possibly impacting system
+ 192:Core/Src/system_stm32wbaxx.c ****      power consumption.
+ 193:Core/Src/system_stm32wbaxx.c ****      Refer to STM32WBA errata sheet item "HSI16 clock cannot be stopped when
+ 194:Core/Src/system_stm32wbaxx.c ****      used as kernel clock by ADC".
+ 195:Core/Src/system_stm32wbaxx.c ****      Actions: Perform a ADC activation sequence in order to update state
+ 196:Core/Src/system_stm32wbaxx.c ****                of internal signals.
+ 197:Core/Src/system_stm32wbaxx.c ****   */
+ 198:Core/Src/system_stm32wbaxx.c ****   /* Enable ADC kernel clock */
+ 199:Core/Src/system_stm32wbaxx.c ****   SET_BIT(RCC->AHB4ENR, RCC_AHB4ENR_ADC4EN);
+ 200:Core/Src/system_stm32wbaxx.c ****   /* Delay after an RCC peripheral clock enabling */
+ 201:Core/Src/system_stm32wbaxx.c ****   tmpreg = READ_BIT(RCC->AHB4ENR, RCC_AHB4ENR_ADC4EN);
+ 202:Core/Src/system_stm32wbaxx.c ****   (void)tmpreg;
+ 203:Core/Src/system_stm32wbaxx.c **** 
+ 204:Core/Src/system_stm32wbaxx.c ****   /* Enable ADC */
+ 205:Core/Src/system_stm32wbaxx.c ****   SET_BIT(ADC4->CR, ADC_CR_ADEN);
+ 206:Core/Src/system_stm32wbaxx.c **** 
+ 207:Core/Src/system_stm32wbaxx.c ****   /* Poll for ADC ready */
+ 208:Core/Src/system_stm32wbaxx.c ****   /* Set timeout 2 ADC clock cycles */
+ 209:Core/Src/system_stm32wbaxx.c ****   /* Note: Approximative computation and timeout execution not taking into
+ 210:Core/Src/system_stm32wbaxx.c ****            account processing CPU cycles */
+ 211:Core/Src/system_stm32wbaxx.c ****   timeout_cpu_cycles = 2;
+ 212:Core/Src/system_stm32wbaxx.c ****   while (READ_BIT(ADC4->ISR, ADC_ISR_ADRDY) == 0U)
+ 213:Core/Src/system_stm32wbaxx.c ****   {
+ 214:Core/Src/system_stm32wbaxx.c ****     timeout_cpu_cycles--;
+ 215:Core/Src/system_stm32wbaxx.c ****     if(timeout_cpu_cycles == 0U)
+ 216:Core/Src/system_stm32wbaxx.c ****     {
+ 217:Core/Src/system_stm32wbaxx.c ****       break;
+ 218:Core/Src/system_stm32wbaxx.c ****     }
+ 219:Core/Src/system_stm32wbaxx.c ****   }
+ 220:Core/Src/system_stm32wbaxx.c **** 
+ 221:Core/Src/system_stm32wbaxx.c ****   /* Disable ADC */
+ 222:Core/Src/system_stm32wbaxx.c ****   SET_BIT(ADC4->CR, ADC_CR_ADDIS);
+ 223:Core/Src/system_stm32wbaxx.c **** 
+ 224:Core/Src/system_stm32wbaxx.c ****   /* Poll for ADC disable is effective */
+ 225:Core/Src/system_stm32wbaxx.c ****   /* Set timeout 6 ADC clock cycles */
+ 226:Core/Src/system_stm32wbaxx.c ****   /* Note: Approximative computation and timeout execution not taking into
+ 227:Core/Src/system_stm32wbaxx.c ****            account processing CPU cycles */
+ 228:Core/Src/system_stm32wbaxx.c ****   timeout_cpu_cycles = 6;
+ 229:Core/Src/system_stm32wbaxx.c ****   while (READ_BIT(ADC4->CR, ADC_CR_ADEN) != 0U)
+ 230:Core/Src/system_stm32wbaxx.c ****   {
+ 231:Core/Src/system_stm32wbaxx.c ****     timeout_cpu_cycles--;
+ 232:Core/Src/system_stm32wbaxx.c ****     if(timeout_cpu_cycles == 0U)
+ 233:Core/Src/system_stm32wbaxx.c ****     {
+ 234:Core/Src/system_stm32wbaxx.c ****       break;
+ 235:Core/Src/system_stm32wbaxx.c ****     }
+ 236:Core/Src/system_stm32wbaxx.c ****   }
+ 237:Core/Src/system_stm32wbaxx.c **** 
+ 238:Core/Src/system_stm32wbaxx.c ****   /* Disable ADC internal voltage regulator */
+ 239:Core/Src/system_stm32wbaxx.c ****   CLEAR_BIT(ADC4->CR, ADC_CR_ADVREGEN);
+ 240:Core/Src/system_stm32wbaxx.c **** 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 6
+
+
+ 241:Core/Src/system_stm32wbaxx.c ****   /* Disable ADC kernel clock */
+ 242:Core/Src/system_stm32wbaxx.c ****   CLEAR_BIT(RCC->AHB4ENR, RCC_AHB4ENR_ADC4EN);
+ 243:Core/Src/system_stm32wbaxx.c **** #endif
+ 244:Core/Src/system_stm32wbaxx.c **** 
+ 245:Core/Src/system_stm32wbaxx.c **** #if defined (VREFBUF)
+ 246:Core/Src/system_stm32wbaxx.c ****   /* Work-around for VREFBUF peripheral issue.
+ 247:Core/Src/system_stm32wbaxx.c ****      Refer to STM32WBA errata sheet item "VREF BUFF cannot be trimmed by EngiBit".
+ 248:Core/Src/system_stm32wbaxx.c ****      Actions: Our SW copies the TRIM V11 (R1) in VREFBUF CCR (to guarantee the correct start
+ 249:Core/Src/system_stm32wbaxx.c ****                trim instead the current bad value 111111).
+ 250:Core/Src/system_stm32wbaxx.c ****   */
+ 251:Core/Src/system_stm32wbaxx.c ****   /* Enable VREFBUF kernel clock */
+ 252:Core/Src/system_stm32wbaxx.c ****   SET_BIT(RCC->APB7ENR, RCC_APB7ENR_VREFEN);
+ 253:Core/Src/system_stm32wbaxx.c ****   /* Delay after an RCC peripheral clock enabling */
+ 254:Core/Src/system_stm32wbaxx.c ****   tmpreg = READ_BIT(RCC->APB7ENR, RCC_APB7ENR_VREFEN);
+ 255:Core/Src/system_stm32wbaxx.c ****   (void)tmpreg;
+ 256:Core/Src/system_stm32wbaxx.c **** 
+ 257:Core/Src/system_stm32wbaxx.c ****   /* Set TRIM V11 (R1) value */
+ 258:Core/Src/system_stm32wbaxx.c ****   MODIFY_REG(VREFBUF->CCR, VREFBUF_CCR_TRIM, ((*(uint32_t *)(FLASH_ENGY_BASE + 0x2ABUL)) & 0x3FUL))
+ 259:Core/Src/system_stm32wbaxx.c **** 
+ 260:Core/Src/system_stm32wbaxx.c ****   /* Disable VREFBUF kernel clock */
+ 261:Core/Src/system_stm32wbaxx.c ****   CLEAR_BIT(RCC->APB7ENR, RCC_APB7ENR_VREFEN);
+ 262:Core/Src/system_stm32wbaxx.c **** #endif /* VREFBUF */
+ 263:Core/Src/system_stm32wbaxx.c **** }
+  47              		.loc 1 263 1 view .LVU7
+  48 0012 7047     		bx	lr
+  49              	.L3:
+  50              		.align	2
+  51              	.L2:
+  52 0014 00ED00E0 		.word	-536810240
+  53 0018 00000000 		.word	g_pfnVectors
+  54              		.cfi_endproc
+  55              	.LFE467:
+  57              		.section	.text.SystemCoreClockUpdate,"ax",%progbits
+  58              		.align	1
+  59              		.global	SystemCoreClockUpdate
+  60              		.syntax unified
+  61              		.thumb
+  62              		.thumb_func
+  64              	SystemCoreClockUpdate:
+  65              	.LFB468:
+ 264:Core/Src/system_stm32wbaxx.c **** 
+ 265:Core/Src/system_stm32wbaxx.c **** /**
+ 266:Core/Src/system_stm32wbaxx.c ****   * @brief  Update SystemCoreClock variable according to Clock Register Values.
+ 267:Core/Src/system_stm32wbaxx.c ****   *         The SystemCoreClock variable contains the core clock (HCLK), it can
+ 268:Core/Src/system_stm32wbaxx.c ****   *         be used by the user application to setup the SysTick timer or configure
+ 269:Core/Src/system_stm32wbaxx.c ****   *         other parameters.
+ 270:Core/Src/system_stm32wbaxx.c ****   *
+ 271:Core/Src/system_stm32wbaxx.c ****   * @note   Each time the core clock (HCLK) changes, this function must be called
+ 272:Core/Src/system_stm32wbaxx.c ****   *         to update SystemCoreClock variable value. Otherwise, any configuration
+ 273:Core/Src/system_stm32wbaxx.c ****   *         based on this variable will be incorrect.
+ 274:Core/Src/system_stm32wbaxx.c ****   *
+ 275:Core/Src/system_stm32wbaxx.c ****   * @note   - The system frequency computed by this function is not the real
+ 276:Core/Src/system_stm32wbaxx.c ****   *           frequency in the chip. It is calculated based on the predefined
+ 277:Core/Src/system_stm32wbaxx.c ****   *           constant and the selected clock source:
+ 278:Core/Src/system_stm32wbaxx.c ****   *
+ 279:Core/Src/system_stm32wbaxx.c ****   *           - If SYSCLK source is HSI, SystemCoreClock will contain the HSI_VALUE(**)
+ 280:Core/Src/system_stm32wbaxx.c ****   *
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 7
+
+
+ 281:Core/Src/system_stm32wbaxx.c ****   *           - If SYSCLK source is HSE, SystemCoreClock will contain the HSE_VALUE(***)
+ 282:Core/Src/system_stm32wbaxx.c ****   *
+ 283:Core/Src/system_stm32wbaxx.c ****   *           - If SYSCLK source is PLL1, SystemCoreClock will contain the HSE_VALUE(***)
+ 284:Core/Src/system_stm32wbaxx.c ****   *             or HSI_VALUE(*)  multiplied/divided by the PLL1 factors.
+ 285:Core/Src/system_stm32wbaxx.c ****   *
+ 286:Core/Src/system_stm32wbaxx.c ****   *         (**) HSI_VALUE is a constant defined in STM32WBAxx_hal.h file (default value
+ 287:Core/Src/system_stm32wbaxx.c ****   *              16 MHz) but the real value may vary depending on the variations
+ 288:Core/Src/system_stm32wbaxx.c ****   *              in voltage and temperature.
+ 289:Core/Src/system_stm32wbaxx.c ****   *
+ 290:Core/Src/system_stm32wbaxx.c ****   *         (***) HSE_VALUE is a constant defined in STM32WBAxx_hal.h file (default value
+ 291:Core/Src/system_stm32wbaxx.c ****   *              32 MHz), user has to ensure that HSE_VALUE is same as the real
+ 292:Core/Src/system_stm32wbaxx.c ****   *              frequency of the crystal used. Otherwise, this function may
+ 293:Core/Src/system_stm32wbaxx.c ****   *              have wrong result.
+ 294:Core/Src/system_stm32wbaxx.c ****   *
+ 295:Core/Src/system_stm32wbaxx.c ****   *         - The result of this function could be not correct when using fractional
+ 296:Core/Src/system_stm32wbaxx.c ****   *           value for HSE crystal.
+ 297:Core/Src/system_stm32wbaxx.c ****   *
+ 298:Core/Src/system_stm32wbaxx.c ****   * @param  None
+ 299:Core/Src/system_stm32wbaxx.c ****   * @retval None
+ 300:Core/Src/system_stm32wbaxx.c ****   */
+ 301:Core/Src/system_stm32wbaxx.c **** void SystemCoreClockUpdate(void)
+ 302:Core/Src/system_stm32wbaxx.c **** {
+  66              		.loc 1 302 1 is_stmt 1 view -0
+  67              		.cfi_startproc
+  68              		@ args = 0, pretend = 0, frame = 0
+  69              		@ frame_needed = 0, uses_anonymous_args = 0
+  70              		@ link register save eliminated.
+ 303:Core/Src/system_stm32wbaxx.c ****   uint32_t tmp1;
+  71              		.loc 1 303 3 view .LVU9
+ 304:Core/Src/system_stm32wbaxx.c ****   uint32_t tmp2;
+  72              		.loc 1 304 3 view .LVU10
+ 305:Core/Src/system_stm32wbaxx.c ****   uint32_t pllsource;
+  73              		.loc 1 305 3 view .LVU11
+ 306:Core/Src/system_stm32wbaxx.c ****   uint32_t pllr;
+  74              		.loc 1 306 3 view .LVU12
+ 307:Core/Src/system_stm32wbaxx.c ****   uint32_t pllm;
+  75              		.loc 1 307 3 view .LVU13
+ 308:Core/Src/system_stm32wbaxx.c ****   uint32_t plln;
+  76              		.loc 1 308 3 view .LVU14
+ 309:Core/Src/system_stm32wbaxx.c ****   float_t fracn;
+  77              		.loc 1 309 3 view .LVU15
+ 310:Core/Src/system_stm32wbaxx.c ****   float_t pllvco;
+  78              		.loc 1 310 3 view .LVU16
+ 311:Core/Src/system_stm32wbaxx.c **** 
+ 312:Core/Src/system_stm32wbaxx.c ****   /* Get SYSCLK source -------------------------------------------------------*/
+ 313:Core/Src/system_stm32wbaxx.c ****   switch (RCC->CFGR1 & RCC_CFGR1_SWS)
+  79              		.loc 1 313 3 view .LVU17
+  80              		.loc 1 313 14 is_stmt 0 view .LVU18
+  81 0000 364B     		ldr	r3, .L15
+  82 0002 DB69     		ldr	r3, [r3, #28]
+  83              		.loc 1 313 22 view .LVU19
+  84 0004 03F00C03 		and	r3, r3, #12
+  85              		.loc 1 313 3 view .LVU20
+  86 0008 082B     		cmp	r3, #8
+  87 000a 05D0     		beq	.L5
+  88 000c 0C2B     		cmp	r3, #12
+  89 000e 0CD0     		beq	.L6
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 8
+
+
+ 314:Core/Src/system_stm32wbaxx.c ****   {
+ 315:Core/Src/system_stm32wbaxx.c ****     case RCC_CFGR1_SWS_1:  /* HSE used as system clock source */
+ 316:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (HSE_VALUE >> ((RCC->CR & RCC_CR_HSEPRE) >> RCC_CR_HSEPRE_Pos));
+ 317:Core/Src/system_stm32wbaxx.c ****       break;
+ 318:Core/Src/system_stm32wbaxx.c **** 
+ 319:Core/Src/system_stm32wbaxx.c ****     case (RCC_CFGR1_SWS_0 | RCC_CFGR1_SWS_1):  /* PLL1 used as system clock source */
+ 320:Core/Src/system_stm32wbaxx.c ****       /* PLL_VCO = (PLLsource / PLLM) * PLLN * FractionnalPart
+ 321:Core/Src/system_stm32wbaxx.c ****           SYSCLK = PLL_VCO / PLLR */
+ 322:Core/Src/system_stm32wbaxx.c ****       /* Get PLL1 CFGR and DIVR register values */
+ 323:Core/Src/system_stm32wbaxx.c ****       tmp1 = RCC->PLL1CFGR;
+ 324:Core/Src/system_stm32wbaxx.c ****       tmp2 = RCC->PLL1DIVR;
+ 325:Core/Src/system_stm32wbaxx.c **** 
+ 326:Core/Src/system_stm32wbaxx.c ****       /* Retrieve PLL1 multiplication factor and divider */
+ 327:Core/Src/system_stm32wbaxx.c ****       pllm = ((tmp1 & RCC_PLL1CFGR_PLL1M) >> RCC_PLL1CFGR_PLL1M_Pos) + 1U;
+ 328:Core/Src/system_stm32wbaxx.c ****       plln = (tmp2 & RCC_PLL1DIVR_PLL1N) + 1U;
+ 329:Core/Src/system_stm32wbaxx.c ****       pllr = ((tmp2 & RCC_PLL1DIVR_PLL1R) >> RCC_PLL1DIVR_PLL1R_Pos) + 1U;
+ 330:Core/Src/system_stm32wbaxx.c **** 
+ 331:Core/Src/system_stm32wbaxx.c ****       /* Check if fractional part is enable */
+ 332:Core/Src/system_stm32wbaxx.c ****       if ((tmp1 & RCC_PLL1CFGR_PLL1FRACEN) != 0x00u)
+ 333:Core/Src/system_stm32wbaxx.c ****       {
+ 334:Core/Src/system_stm32wbaxx.c ****         fracn = (float_t)((uint32_t)((RCC->PLL1FRACR & RCC_PLL1FRACR_PLL1FRACN) >> RCC_PLL1FRACR_PL
+ 335:Core/Src/system_stm32wbaxx.c ****       }
+ 336:Core/Src/system_stm32wbaxx.c ****       else
+ 337:Core/Src/system_stm32wbaxx.c ****       {
+ 338:Core/Src/system_stm32wbaxx.c ****         fracn = (float_t)0U;
+ 339:Core/Src/system_stm32wbaxx.c ****       }
+ 340:Core/Src/system_stm32wbaxx.c **** 
+ 341:Core/Src/system_stm32wbaxx.c ****       /* determine PLL source */
+ 342:Core/Src/system_stm32wbaxx.c ****       pllsource = (tmp1 & RCC_PLL1CFGR_PLL1SRC);
+ 343:Core/Src/system_stm32wbaxx.c ****       switch (pllsource)
+ 344:Core/Src/system_stm32wbaxx.c ****       {
+ 345:Core/Src/system_stm32wbaxx.c ****         /* HSI used as PLL1 clock source */
+ 346:Core/Src/system_stm32wbaxx.c ****         case RCC_PLL1CFGR_PLL1SRC_1:
+ 347:Core/Src/system_stm32wbaxx.c ****           tmp1 = HSI_VALUE;
+ 348:Core/Src/system_stm32wbaxx.c ****           break;
+ 349:Core/Src/system_stm32wbaxx.c **** 
+ 350:Core/Src/system_stm32wbaxx.c ****         /* HSE used as PLL1 clock source */
+ 351:Core/Src/system_stm32wbaxx.c ****         case (RCC_PLL1CFGR_PLL1SRC_0 | RCC_PLL1CFGR_PLL1SRC_1):
+ 352:Core/Src/system_stm32wbaxx.c ****           tmp1 = (HSE_VALUE >> ((RCC->CR & RCC_CR_HSEPRE) >> RCC_CR_HSEPRE_Pos));
+ 353:Core/Src/system_stm32wbaxx.c ****           break;
+ 354:Core/Src/system_stm32wbaxx.c **** 
+ 355:Core/Src/system_stm32wbaxx.c ****         default:
+ 356:Core/Src/system_stm32wbaxx.c ****           tmp1 = 0U;
+ 357:Core/Src/system_stm32wbaxx.c ****           break;
+ 358:Core/Src/system_stm32wbaxx.c ****       }
+ 359:Core/Src/system_stm32wbaxx.c **** 
+ 360:Core/Src/system_stm32wbaxx.c ****       /* Compute VCO output frequency */
+ 361:Core/Src/system_stm32wbaxx.c ****       pllvco = ((float_t) tmp1 / (float_t)pllm) * (((float_t)plln + (float_t)(fracn / (float_t)0x20
+ 362:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 363:Core/Src/system_stm32wbaxx.c ****       break;
+ 364:Core/Src/system_stm32wbaxx.c **** 
+ 365:Core/Src/system_stm32wbaxx.c ****     case 0x00u:  /* HSI used as system clock source */
+ 366:Core/Src/system_stm32wbaxx.c ****     default:
+ 367:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = HSI_VALUE;
+  90              		.loc 1 367 7 is_stmt 1 view .LVU21
+  91              		.loc 1 367 23 is_stmt 0 view .LVU22
+  92 0010 334B     		ldr	r3, .L15+4
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 9
+
+
+  93 0012 344A     		ldr	r2, .L15+8
+  94 0014 1A60     		str	r2, [r3]
+ 368:Core/Src/system_stm32wbaxx.c ****       break;
+  95              		.loc 1 368 7 is_stmt 1 view .LVU23
+  96 0016 4CE0     		b	.L8
+  97              	.L5:
+ 316:Core/Src/system_stm32wbaxx.c ****       break;
+  98              		.loc 1 316 7 view .LVU24
+ 316:Core/Src/system_stm32wbaxx.c ****       break;
+  99              		.loc 1 316 44 is_stmt 0 view .LVU25
+ 100 0018 304B     		ldr	r3, .L15
+ 101 001a 1A68     		ldr	r2, [r3]
+ 316:Core/Src/system_stm32wbaxx.c ****       break;
+ 102              		.loc 1 316 66 view .LVU26
+ 103 001c C2F30052 		ubfx	r2, r2, #20, #1
+ 316:Core/Src/system_stm32wbaxx.c ****       break;
+ 104              		.loc 1 316 36 view .LVU27
+ 105 0020 304B     		ldr	r3, .L15+8
+ 106 0022 D340     		lsrs	r3, r3, r2
+ 316:Core/Src/system_stm32wbaxx.c ****       break;
+ 107              		.loc 1 316 23 view .LVU28
+ 108 0024 2E4A     		ldr	r2, .L15+4
+ 109 0026 1360     		str	r3, [r2]
+ 317:Core/Src/system_stm32wbaxx.c **** 
+ 110              		.loc 1 317 7 is_stmt 1 view .LVU29
+ 111 0028 43E0     		b	.L8
+ 112              	.L6:
+ 323:Core/Src/system_stm32wbaxx.c ****       tmp2 = RCC->PLL1DIVR;
+ 113              		.loc 1 323 7 view .LVU30
+ 323:Core/Src/system_stm32wbaxx.c ****       tmp2 = RCC->PLL1DIVR;
+ 114              		.loc 1 323 12 is_stmt 0 view .LVU31
+ 115 002a 2C4B     		ldr	r3, .L15
+ 116 002c 996A     		ldr	r1, [r3, #40]
+ 117              	.LVL0:
+ 324:Core/Src/system_stm32wbaxx.c **** 
+ 118              		.loc 1 324 7 is_stmt 1 view .LVU32
+ 324:Core/Src/system_stm32wbaxx.c **** 
+ 119              		.loc 1 324 12 is_stmt 0 view .LVU33
+ 120 002e 5B6B     		ldr	r3, [r3, #52]
+ 121              	.LVL1:
+ 327:Core/Src/system_stm32wbaxx.c ****       plln = (tmp2 & RCC_PLL1DIVR_PLL1N) + 1U;
+ 122              		.loc 1 327 7 is_stmt 1 view .LVU34
+ 327:Core/Src/system_stm32wbaxx.c ****       plln = (tmp2 & RCC_PLL1DIVR_PLL1N) + 1U;
+ 123              		.loc 1 327 43 is_stmt 0 view .LVU35
+ 124 0030 C1F30222 		ubfx	r2, r1, #8, #3
+ 327:Core/Src/system_stm32wbaxx.c ****       plln = (tmp2 & RCC_PLL1DIVR_PLL1N) + 1U;
+ 125              		.loc 1 327 12 view .LVU36
+ 126 0034 0132     		adds	r2, r2, #1
+ 127 0036 07EE102A 		vmov	s14, r2	@ int
+ 128              	.LVL2:
+ 328:Core/Src/system_stm32wbaxx.c ****       pllr = ((tmp2 & RCC_PLL1DIVR_PLL1R) >> RCC_PLL1DIVR_PLL1R_Pos) + 1U;
+ 129              		.loc 1 328 7 is_stmt 1 view .LVU37
+ 328:Core/Src/system_stm32wbaxx.c ****       pllr = ((tmp2 & RCC_PLL1DIVR_PLL1R) >> RCC_PLL1DIVR_PLL1R_Pos) + 1U;
+ 130              		.loc 1 328 20 is_stmt 0 view .LVU38
+ 131 003a C3F30802 		ubfx	r2, r3, #0, #9
+ 132              	.LVL3:
+ 328:Core/Src/system_stm32wbaxx.c ****       pllr = ((tmp2 & RCC_PLL1DIVR_PLL1R) >> RCC_PLL1DIVR_PLL1R_Pos) + 1U;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 10
+
+
+ 133              		.loc 1 328 12 view .LVU39
+ 134 003e 0132     		adds	r2, r2, #1
+ 135 0040 07EE902A 		vmov	s15, r2	@ int
+ 136              	.LVL4:
+ 329:Core/Src/system_stm32wbaxx.c **** 
+ 137              		.loc 1 329 7 is_stmt 1 view .LVU40
+ 329:Core/Src/system_stm32wbaxx.c **** 
+ 138              		.loc 1 329 43 is_stmt 0 view .LVU41
+ 139 0044 C3F30663 		ubfx	r3, r3, #24, #7
+ 140              	.LVL5:
+ 329:Core/Src/system_stm32wbaxx.c **** 
+ 141              		.loc 1 329 12 view .LVU42
+ 142 0048 0133     		adds	r3, r3, #1
+ 143              	.LVL6:
+ 332:Core/Src/system_stm32wbaxx.c ****       {
+ 144              		.loc 1 332 7 is_stmt 1 view .LVU43
+ 332:Core/Src/system_stm32wbaxx.c ****       {
+ 145              		.loc 1 332 10 is_stmt 0 view .LVU44
+ 146 004a 11F0100F 		tst	r1, #16
+ 147 004e 3BD0     		beq	.L11
+ 334:Core/Src/system_stm32wbaxx.c ****       }
+ 148              		.loc 1 334 9 is_stmt 1 view .LVU45
+ 334:Core/Src/system_stm32wbaxx.c ****       }
+ 149              		.loc 1 334 42 is_stmt 0 view .LVU46
+ 150 0050 224A     		ldr	r2, .L15
+ 151              	.LVL7:
+ 334:Core/Src/system_stm32wbaxx.c ****       }
+ 152              		.loc 1 334 42 view .LVU47
+ 153 0052 926B     		ldr	r2, [r2, #56]
+ 334:Core/Src/system_stm32wbaxx.c ****       }
+ 154              		.loc 1 334 27 view .LVU48
+ 155 0054 C2F3CC02 		ubfx	r2, r2, #3, #13
+ 334:Core/Src/system_stm32wbaxx.c ****       }
+ 156              		.loc 1 334 15 view .LVU49
+ 157 0058 06EE902A 		vmov	s13, r2	@ int
+ 158 005c F8EE666A 		vcvt.f32.u32	s13, s13
+ 159              	.LVL8:
+ 160              	.L9:
+ 342:Core/Src/system_stm32wbaxx.c ****       switch (pllsource)
+ 161              		.loc 1 342 7 is_stmt 1 view .LVU50
+ 342:Core/Src/system_stm32wbaxx.c ****       switch (pllsource)
+ 162              		.loc 1 342 17 is_stmt 0 view .LVU51
+ 163 0060 01F00301 		and	r1, r1, #3
+ 164              	.LVL9:
+ 343:Core/Src/system_stm32wbaxx.c ****       {
+ 165              		.loc 1 343 7 is_stmt 1 view .LVU52
+ 166 0064 0229     		cmp	r1, #2
+ 167 0066 32D0     		beq	.L12
+ 168 0068 0329     		cmp	r1, #3
+ 169 006a 33D1     		bne	.L13
+ 352:Core/Src/system_stm32wbaxx.c ****           break;
+ 170              		.loc 1 352 11 view .LVU53
+ 352:Core/Src/system_stm32wbaxx.c ****           break;
+ 171              		.loc 1 352 37 is_stmt 0 view .LVU54
+ 172 006c 1B4A     		ldr	r2, .L15
+ 173 006e 1168     		ldr	r1, [r2]
+ 174              	.LVL10:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 11
+
+
+ 352:Core/Src/system_stm32wbaxx.c ****           break;
+ 175              		.loc 1 352 59 view .LVU55
+ 176 0070 C1F30051 		ubfx	r1, r1, #20, #1
+ 352:Core/Src/system_stm32wbaxx.c ****           break;
+ 177              		.loc 1 352 16 view .LVU56
+ 178 0074 1B4A     		ldr	r2, .L15+8
+ 179 0076 CA40     		lsrs	r2, r2, r1
+ 180 0078 06EE102A 		vmov	s12, r2	@ int
+ 181              	.LVL11:
+ 353:Core/Src/system_stm32wbaxx.c **** 
+ 182              		.loc 1 353 11 is_stmt 1 view .LVU57
+ 183              	.L10:
+ 361:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 184              		.loc 1 361 7 view .LVU58
+ 361:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 185              		.loc 1 361 17 is_stmt 0 view .LVU59
+ 186 007c B8EE466A 		vcvt.f32.u32	s12, s12
+ 187              	.LVL12:
+ 361:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 188              		.loc 1 361 34 view .LVU60
+ 189 0080 B8EE477A 		vcvt.f32.u32	s14, s14
+ 190              	.LVL13:
+ 361:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 191              		.loc 1 361 32 view .LVU61
+ 192 0084 C6EE075A 		vdiv.f32	s11, s12, s14
+ 361:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 193              		.loc 1 361 53 view .LVU62
+ 194 0088 F8EE677A 		vcvt.f32.u32	s15, s15
+ 195              	.LVL14:
+ 361:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 196              		.loc 1 361 69 view .LVU63
+ 197 008c 9FED167A 		vldr.32	s14, .L15+12
+ 198 0090 26EE877A 		vmul.f32	s14, s13, s14
+ 361:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 199              		.loc 1 361 67 view .LVU64
+ 200 0094 77EE877A 		vadd.f32	s15, s15, s14
+ 361:Core/Src/system_stm32wbaxx.c ****       SystemCoreClock = (uint32_t)((float_t)(pllvco / (float_t)pllr));
+ 201              		.loc 1 361 14 view .LVU65
+ 202 0098 65EEA76A 		vmul.f32	s13, s11, s15
+ 203              	.LVL15:
+ 362:Core/Src/system_stm32wbaxx.c ****       break;
+ 204              		.loc 1 362 7 is_stmt 1 view .LVU66
+ 362:Core/Src/system_stm32wbaxx.c ****       break;
+ 205              		.loc 1 362 55 is_stmt 0 view .LVU67
+ 206 009c 07EE903A 		vmov	s15, r3	@ int
+ 207 00a0 F8EE677A 		vcvt.f32.u32	s15, s15
+ 362:Core/Src/system_stm32wbaxx.c ****       break;
+ 208              		.loc 1 362 36 view .LVU68
+ 209 00a4 86EEA77A 		vdiv.f32	s14, s13, s15
+ 362:Core/Src/system_stm32wbaxx.c ****       break;
+ 210              		.loc 1 362 25 view .LVU69
+ 211 00a8 BCEEC77A 		vcvt.u32.f32	s14, s14
+ 362:Core/Src/system_stm32wbaxx.c ****       break;
+ 212              		.loc 1 362 23 view .LVU70
+ 213 00ac 0C4B     		ldr	r3, .L15+4
+ 214              	.LVL16:
+ 362:Core/Src/system_stm32wbaxx.c ****       break;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 12
+
+
+ 215              		.loc 1 362 23 view .LVU71
+ 216 00ae 83ED007A 		vstr.32	s14, [r3]	@ int
+ 363:Core/Src/system_stm32wbaxx.c **** 
+ 217              		.loc 1 363 7 is_stmt 1 view .LVU72
+ 218              	.LVL17:
+ 219              	.L8:
+ 369:Core/Src/system_stm32wbaxx.c ****   }
+ 370:Core/Src/system_stm32wbaxx.c **** 
+ 371:Core/Src/system_stm32wbaxx.c ****   /* Compute HCLK clock frequency --------------------------------------------*/
+ 372:Core/Src/system_stm32wbaxx.c ****   /* Get HCLK prescaler */
+ 373:Core/Src/system_stm32wbaxx.c ****   tmp1 = AHBPrescTable[(RCC->CFGR2 & RCC_CFGR2_HPRE)];
+ 220              		.loc 1 373 3 view .LVU73
+ 221              		.loc 1 373 28 is_stmt 0 view .LVU74
+ 222 00b2 0A4B     		ldr	r3, .L15
+ 223 00b4 1B6A     		ldr	r3, [r3, #32]
+ 224              		.loc 1 373 36 view .LVU75
+ 225 00b6 03F00703 		and	r3, r3, #7
+ 226              		.loc 1 373 23 view .LVU76
+ 227 00ba 0C4A     		ldr	r2, .L15+16
+ 228 00bc D15C     		ldrb	r1, [r2, r3]	@ zero_extendqisi2
+ 229              	.LVL18:
+ 374:Core/Src/system_stm32wbaxx.c **** 
+ 375:Core/Src/system_stm32wbaxx.c ****   /* HCLK clock frequency */
+ 376:Core/Src/system_stm32wbaxx.c ****   SystemCoreClock >>= tmp1;
+ 230              		.loc 1 376 3 is_stmt 1 view .LVU77
+ 231              		.loc 1 376 19 is_stmt 0 view .LVU78
+ 232 00be 084A     		ldr	r2, .L15+4
+ 233 00c0 1368     		ldr	r3, [r2]
+ 234 00c2 CB40     		lsrs	r3, r3, r1
+ 235 00c4 1360     		str	r3, [r2]
+ 377:Core/Src/system_stm32wbaxx.c **** }
+ 236              		.loc 1 377 1 view .LVU79
+ 237 00c6 7047     		bx	lr
+ 238              	.LVL19:
+ 239              	.L11:
+ 338:Core/Src/system_stm32wbaxx.c ****       }
+ 240              		.loc 1 338 15 view .LVU80
+ 241 00c8 DFED096A 		vldr.32	s13, .L15+20
+ 242 00cc C8E7     		b	.L9
+ 243              	.LVL20:
+ 244              	.L12:
+ 343:Core/Src/system_stm32wbaxx.c ****       {
+ 245              		.loc 1 343 7 view .LVU81
+ 246 00ce 9FED056A 		vldr.32	s12, .L15+8	@ int
+ 247 00d2 D3E7     		b	.L10
+ 248              	.L13:
+ 356:Core/Src/system_stm32wbaxx.c ****           break;
+ 249              		.loc 1 356 16 view .LVU82
+ 250 00d4 9FED076A 		vldr.32	s12, .L15+24	@ int
+ 251 00d8 D0E7     		b	.L10
+ 252              	.L16:
+ 253 00da 00BF     		.align	2
+ 254              	.L15:
+ 255 00dc 000C0246 		.word	1174539264
+ 256 00e0 00000000 		.word	SystemCoreClock
+ 257 00e4 0024F400 		.word	16000000
+ 258 00e8 00000039 		.word	956301312
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 13
+
+
+ 259 00ec 00000000 		.word	AHBPrescTable
+ 260 00f0 00000000 		.word	0
+ 261 00f4 00000000 		.word	0
+ 262              		.cfi_endproc
+ 263              	.LFE468:
+ 265              		.global	AHB5PrescTable
+ 266              		.section	.rodata.AHB5PrescTable,"a"
+ 267              		.align	2
+ 270              	AHB5PrescTable:
+ 271 0000 01010101 		.ascii	"\001\001\001\001\002\003\004\006"
+ 271      02030406 
+ 272              		.global	APBPrescTable
+ 273              		.section	.rodata.APBPrescTable,"a"
+ 274              		.align	2
+ 277              	APBPrescTable:
+ 278 0000 00000000 		.ascii	"\000\000\000\000\001\002\003\004"
+ 278      01020304 
+ 279              		.global	AHBPrescTable
+ 280              		.section	.rodata.AHBPrescTable,"a"
+ 281              		.align	2
+ 284              	AHBPrescTable:
+ 285 0000 00000000 		.ascii	"\000\000\000\000\001\002\003\004"
+ 285      01020304 
+ 286              		.global	SystemCoreClock
+ 287              		.section	.data.SystemCoreClock,"aw"
+ 288              		.align	2
+ 291              	SystemCoreClock:
+ 292 0000 0024F400 		.word	16000000
+ 293              		.text
+ 294              	.Letext0:
+ 295              		.file 2 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/machine/_defa
+ 296              		.file 3 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
+ 297              		.file 4 "Drivers/CMSIS/Include/core_cm33.h"
+ 298              		.file 5 "Drivers/CMSIS/Device/ST/STM32WBAxx/Include/system_stm32wbaxx.h"
+ 299              		.file 6 "Drivers/CMSIS/Device/ST/STM32WBAxx/Include/stm32wba55xx.h"
+ 300              		.file 7 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/math.h"
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s 			page 14
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 system_stm32wbaxx.c
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:22     .text.SystemInit:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:28     .text.SystemInit:00000000 SystemInit
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:52     .text.SystemInit:00000014 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:58     .text.SystemCoreClockUpdate:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:64     .text.SystemCoreClockUpdate:00000000 SystemCoreClockUpdate
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:255    .text.SystemCoreClockUpdate:000000dc $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:291    .data.SystemCoreClock:00000000 SystemCoreClock
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:284    .rodata.AHBPrescTable:00000000 AHBPrescTable
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:270    .rodata.AHB5PrescTable:00000000 AHB5PrescTable
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:267    .rodata.AHB5PrescTable:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:277    .rodata.APBPrescTable:00000000 APBPrescTable
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:274    .rodata.APBPrescTable:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:281    .rodata.AHBPrescTable:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cc132E8U.s:288    .data.SystemCoreClock:00000000 $d
+
+UNDEFINED SYMBOLS
+g_pfnVectors

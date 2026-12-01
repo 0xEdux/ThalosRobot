@@ -18,9 +18,19 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "app_freertos.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+#include "LD2450.h"
+#include "encoder.h"
+#include "motor.h"
 
 /* USER CODE END Includes */
 
@@ -52,6 +62,15 @@ TIM_HandleTypeDef htim3;
 
 /* USER CODE BEGIN PV */
 
+LD2450_Handle_t radar1;
+LD2450_Handle_t radar2;
+
+Motor_Handler_t motorA;
+Motor_Handler_t motorB;
+
+Encoder_Handler_t encoderA;
+Encoder_Handler_t encoderB;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -64,6 +83,7 @@ static void MX_USART1_UART_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_TIM3_Init(void);
 /* USER CODE BEGIN PFP */
+
 
 /* USER CODE END PFP */
 
@@ -109,7 +129,51 @@ int main(void)
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
 
+  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+  DWT->CYCCNT = 0;
+  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
+  Encoder_Init(&encoderA, ENCOA_Pin, 20);
+  Encoder_Init(&encoderB, ENCOB_Pin, 20);
+
+    Motor_Config_t motorA_conf = {
+    .encoder = &encoderA,
+    .in1_pin = MOTORA_IN1_Pin,
+    .in2_pin = MOTORA_IN2_Pin,
+    .in1_port = MOTORA_IN1_GPIO_Port,
+    .in2_port = MOTORA_IN2_GPIO_Port,
+    .kp = 1.107f,
+	  .ki = 12.65f,
+    .pwm_ch = TIM_CHANNEL_3, // PA0
+    .timer = &htim3
+  };
+
+  Motor_Config_t motorB_conf = {
+    .encoder = &encoderB,
+    .in1_pin = MOTORB_IN1_Pin,
+    .in2_pin = MOTORB_IN2_Pin,
+    .in1_port = MOTORB_IN1_GPIO_Port,
+    .in2_port = MOTORB_IN2_GPIO_Port,
+    .kp = 1.360f,
+	  .ki = 13.29f,
+    .pwm_ch = TIM_CHANNEL_4,  // PB9
+    .timer = &htim3
+  };
+
+  Motor_Init(&motorA, &motorA_conf);
+  Motor_Init(&motorB, &motorB_conf);
+
   /* USER CODE END 2 */
+
+  /* Init scheduler */
+  osKernelInitialize();
+  /* Call init function for freertos objects (in app_freertos.c) */
+  MX_FREERTOS_Init();
+
+  /* Start scheduler */
+  osKernelStart();
+
+  /* We should never get here as control is now taken by the scheduler */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
@@ -218,7 +282,7 @@ static void MX_ADC4_Init(void)
 
   /** Configure Regular Channel
   */
-  sConfig.Channel = ADC_CHANNEL_2;
+  sConfig.Channel = ADC_CHANNEL_8;
   sConfig.Rank = ADC_REGULAR_RANK_1;
   sConfig.SamplingTime = ADC_SAMPLINGTIME_COMMON_1;
   if (HAL_ADC_ConfigChannel(&hadc4, &sConfig) != HAL_OK)
@@ -495,7 +559,7 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOH_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, MOTORA_IN2_Pin|MOTORA_IN1_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, LD1_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(MOTORB_IN2_GPIO_Port, MOTORB_IN2_Pin, GPIO_PIN_RESET);
@@ -503,8 +567,8 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(MOTORB_IN1_GPIO_Port, MOTORB_IN1_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : MOTORA_IN2_Pin MOTORA_IN1_Pin */
-  GPIO_InitStruct.Pin = MOTORA_IN2_Pin|MOTORA_IN1_Pin;
+  /*Configure GPIO pins : LD1_Pin MOTORA_IN2_Pin MOTORA_IN1_Pin */
+  GPIO_InitStruct.Pin = LD1_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -524,9 +588,9 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(MOTORB_IN1_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : ENC_2_Pin ENC_1_Pin VL_RIGHT_Pin VL_LEFT_Pin
+  /*Configure GPIO pins : ENCOB_Pin ENCOA_Pin VL_RIGHT_Pin VL_LEFT_Pin
                            VL_FRONT_Pin */
-  GPIO_InitStruct.Pin = ENC_2_Pin|ENC_1_Pin|VL_RIGHT_Pin|VL_LEFT_Pin
+  GPIO_InitStruct.Pin = ENCOB_Pin|ENCOA_Pin|VL_RIGHT_Pin|VL_LEFT_Pin
                           |VL_FRONT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
@@ -551,19 +615,19 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(TCRT_CH3_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
-  HAL_NVIC_SetPriority(EXTI0_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(EXTI0_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI0_IRQn);
 
-  HAL_NVIC_SetPriority(EXTI1_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(EXTI1_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI1_IRQn);
 
-  HAL_NVIC_SetPriority(EXTI2_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(EXTI2_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI2_IRQn);
 
-  HAL_NVIC_SetPriority(EXTI5_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(EXTI5_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI5_IRQn);
 
-  HAL_NVIC_SetPriority(EXTI6_IRQn, 0, 0);
+  HAL_NVIC_SetPriority(EXTI6_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(EXTI6_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
@@ -573,7 +637,51 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+  Encoder_OnExti(&encoderA, GPIO_Pin);
+  Encoder_OnExti(&encoderB, GPIO_Pin);
+}
+
+void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
+  Encoder_OnExti(&encoderA, GPIO_Pin);
+  Encoder_OnExti(&encoderB, GPIO_Pin);
+}
+
+
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size) {
+  LD2450_RxEventCb(&radar1, huart, Size);
+  LD2450_RxEventCb(&radar2, huart, Size);
+}
+
+// overrun ó framing: reload
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
+  LD2450_ErrorCb(&radar1, huart);
+  LD2450_ErrorCb(&radar2, huart);
+}
+
 /* USER CODE END 4 */
+
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM2 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM2)
+  {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
+}
 
 /**
   * @brief  This function is executed in case of error occurrence.

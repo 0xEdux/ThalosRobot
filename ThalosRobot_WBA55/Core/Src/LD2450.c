@@ -107,7 +107,6 @@ HAL_StatusTypeDef LD2450_Process(LD2450_Handle_t *radar) {
     return HAL_ERROR;
   }
 
-  SCB_InvalidateDCache_by_Addr((uint32_t *) radar->dmaBuf, LD2450_DMA_BUF_SIZE);
 
   while (radar->tail != radar->head) {
     uint8_t value = radar->dmaBuf[radar->tail];
@@ -141,7 +140,6 @@ HAL_StatusTypeDef LD2450_Init(LD2450_Handle_t *radar, uint8_t id, UART_HandleTyp
         radar->dmaBuf[i] = 0;
     }
 
-    SCB_CleanInvalidateDCache_by_Addr((uint32_t *)radar->dmaBuf, LD2450_DMA_BUF_SIZE);
 
     HAL_StatusTypeDef status = HAL_UARTEx_ReceiveToIdle_DMA(radar->huart, radar->dmaBuf, LD2450_DMA_BUF_SIZE);
 

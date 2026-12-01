@@ -1,0 +1,2855 @@
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 1
+
+
+   1              		.cpu cortex-m33
+   2              		.arch armv8-m.main
+   3              		.fpu fpv5-sp-d16
+   4              		.arch_extension dsp
+   5              		.eabi_attribute 27, 1
+   6              		.eabi_attribute 28, 1
+   7              		.eabi_attribute 20, 1
+   8              		.eabi_attribute 21, 1
+   9              		.eabi_attribute 23, 3
+  10              		.eabi_attribute 24, 1
+  11              		.eabi_attribute 25, 1
+  12              		.eabi_attribute 26, 1
+  13              		.eabi_attribute 30, 1
+  14              		.eabi_attribute 34, 1
+  15              		.eabi_attribute 18, 4
+  16              		.file	"event_groups.c"
+  17              		.text
+  18              	.Ltext0:
+  19              		.cfi_sections	.debug_frame
+  20              		.file 1 "Middlewares/Third_Party/FreeRTOS/Source/event_groups.c"
+  21              		.section	.text.prvTestWaitCondition,"ax",%progbits
+  22              		.align	1
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	prvTestWaitCondition:
+  28              	.LVL0:
+  29              	.LFB12:
+   1:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*
+   2:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * FreeRTOS Kernel V11.2.0
+   3:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * Copyright (C) 2021 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+   4:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  *
+   5:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * SPDX-License-Identifier: MIT
+   6:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  *
+   7:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * Permission is hereby granted, free of charge, to any person obtaining a copy of
+   8:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * this software and associated documentation files (the "Software"), to deal in
+   9:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * the Software without restriction, including without limitation the rights to
+  10:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+  11:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * the Software, and to permit persons to whom the Software is furnished to do so,
+  12:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * subject to the following conditions:
+  13:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  *
+  14:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * The above copyright notice and this permission notice shall be included in all
+  15:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * copies or substantial portions of the Software.
+  16:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  *
+  17:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  18:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+  19:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+  20:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+  21:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+  22:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  23:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  *
+  24:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * https://www.FreeRTOS.org
+  25:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * https://github.com/FreeRTOS
+  26:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  *
+  27:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  */
+  28:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  29:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /* Standard includes. */
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 2
+
+
+  30:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** #include <stdlib.h>
+  31:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  32:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /* Defining MPU_WRAPPERS_INCLUDED_FROM_API_FILE prevents task.h from redefining
+  33:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * all the API functions to use the MPU wrappers. That should only be done when
+  34:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * task.h is included from an application file. */
+  35:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** #define MPU_WRAPPERS_INCLUDED_FROM_API_FILE
+  36:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  37:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /* FreeRTOS includes. */
+  38:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** #include "FreeRTOS.h"
+  39:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** #include "task.h"
+  40:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** #include "timers.h"
+  41:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** #include "event_groups.h"
+  42:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  43:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /* The MPU ports require MPU_WRAPPERS_INCLUDED_FROM_API_FILE to be defined
+  44:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * for the header files above, but not in this file, in order to generate the
+  45:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * correct privileged Vs unprivileged linkage and placement. */
+  46:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** #undef MPU_WRAPPERS_INCLUDED_FROM_API_FILE
+  47:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  48:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /* This entire source file will be skipped if the application is not configured
+  49:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * to include event groups functionality. This #if is closed at the very bottom
+  50:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * of this file. If you want to include event groups then ensure
+  51:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * configUSE_EVENT_GROUPS is set to 1 in FreeRTOSConfig.h. */
+  52:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** #if ( configUSE_EVENT_GROUPS == 1 )
+  53:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  54:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     typedef struct EventGroupDef_t
+  55:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+  56:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxEventBits;
+  57:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         List_t xTasksWaitingForBits; /**< List of tasks waiting for a bit to be set. */
+  58:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  59:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( configUSE_TRACE_FACILITY == 1 )
+  60:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             UBaseType_t uxEventGroupNumber;
+  61:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #endif
+  62:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  63:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( configSUPPORT_STATIC_ALLOCATION == 1 ) && ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
+  64:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uint8_t ucStaticallyAllocated; /**< Set to pdTRUE if the event group is statically allo
+  65:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #endif
+  66:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     } EventGroup_t;
+  67:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  68:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+  69:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  70:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*
+  71:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * Test the bits set in uxCurrentEventBits to see if the wait condition is met.
+  72:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * The wait condition is defined by xWaitForAllBits.  If xWaitForAllBits is
+  73:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * pdTRUE then the wait condition is met if all the bits set in uxBitsToWaitFor
+  74:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * are also set in uxCurrentEventBits.  If xWaitForAllBits is pdFALSE then the
+  75:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * wait condition is met if any of the bits set in uxBitsToWait for are also set
+  76:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * in uxCurrentEventBits.
+  77:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  */
+  78:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     static BaseType_t prvTestWaitCondition( const EventBits_t uxCurrentEventBits,
+  79:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                             const EventBits_t uxBitsToWaitFor,
+  80:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                             const BaseType_t xWaitForAllBits ) PRIVILEGED_FUNCTION;
+  81:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  82:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+  83:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  84:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #if ( configSUPPORT_STATIC_ALLOCATION == 1 )
+  85:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  86:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroupHandle_t xEventGroupCreateStatic( StaticEventGroup_t * pxEventGroupBuffer )
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 3
+
+
+  87:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+  88:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             EventGroup_t * pxEventBits;
+  89:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  90:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceENTER_xEventGroupCreateStatic( pxEventGroupBuffer );
+  91:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  92:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* A StaticEventGroup_t object must be provided. */
+  93:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( pxEventGroupBuffer );
+  94:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  95:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             #if ( configASSERT_DEFINED == 1 )
+  96:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+  97:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Sanity check that the size of the structure used to declare a
+  98:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * variable of type StaticEventGroup_t equals the size of the real
+  99:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * event group structure. */
+ 100:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 volatile size_t xSize = sizeof( StaticEventGroup_t );
+ 101:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 configASSERT( xSize == sizeof( EventGroup_t ) );
+ 102:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 103:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             #endif /* configASSERT_DEFINED */
+ 104:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 105:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* The user has provided a statically allocated event group - use it. */
+ 106:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* MISRA Ref 11.3.1 [Misaligned access] */
+ 107:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA.md#rule
+ 108:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* coverity[misra_c_2012_rule_11_3_violation] */
+ 109:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             pxEventBits = ( EventGroup_t * ) pxEventGroupBuffer;
+ 110:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 111:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( pxEventBits != NULL )
+ 112:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 113:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 pxEventBits->uxEventBits = 0;
+ 114:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vListInitialise( &( pxEventBits->xTasksWaitingForBits ) );
+ 115:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 116:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 #if ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
+ 117:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 118:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* Both static and dynamic allocation can be used, so note that
+ 119:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * this event group was created statically in case the event group
+ 120:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * is later deleted. */
+ 121:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     pxEventBits->ucStaticallyAllocated = pdTRUE;
+ 122:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 123:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 #endif /* configSUPPORT_DYNAMIC_ALLOCATION */
+ 124:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 125:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 traceEVENT_GROUP_CREATE( pxEventBits );
+ 126:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 127:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 128:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 129:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* xEventGroupCreateStatic should only ever be called with
+ 130:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * pxEventGroupBuffer pointing to a pre-allocated (compile time
+ 131:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * allocated) StaticEventGroup_t variable. */
+ 132:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 traceEVENT_GROUP_CREATE_FAILED();
+ 133:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 134:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 135:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceRETURN_xEventGroupCreateStatic( pxEventBits );
+ 136:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 137:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             return pxEventBits;
+ 138:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 139:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 140:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #endif /* configSUPPORT_STATIC_ALLOCATION */
+ 141:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 142:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 143:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #if ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 4
+
+
+ 144:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 145:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroupHandle_t xEventGroupCreate( void )
+ 146:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 147:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             EventGroup_t * pxEventBits;
+ 148:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 149:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceENTER_xEventGroupCreate();
+ 150:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 151:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* MISRA Ref 11.5.1 [Malloc memory assignment] */
+ 152:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA.md#rule
+ 153:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* coverity[misra_c_2012_rule_11_5_violation] */
+ 154:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             pxEventBits = ( EventGroup_t * ) pvPortMalloc( sizeof( EventGroup_t ) );
+ 155:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 156:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( pxEventBits != NULL )
+ 157:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 158:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 pxEventBits->uxEventBits = 0;
+ 159:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vListInitialise( &( pxEventBits->xTasksWaitingForBits ) );
+ 160:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 161:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 #if ( configSUPPORT_STATIC_ALLOCATION == 1 )
+ 162:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 163:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* Both static and dynamic allocation can be used, so note this
+ 164:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * event group was allocated statically in case the event group is
+ 165:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * later deleted. */
+ 166:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     pxEventBits->ucStaticallyAllocated = pdFALSE;
+ 167:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 168:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 #endif /* configSUPPORT_STATIC_ALLOCATION */
+ 169:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 170:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 traceEVENT_GROUP_CREATE( pxEventBits );
+ 171:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 172:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 173:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 174:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 traceEVENT_GROUP_CREATE_FAILED();
+ 175:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 176:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 177:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceRETURN_xEventGroupCreate( pxEventBits );
+ 178:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 179:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             return pxEventBits;
+ 180:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 181:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 182:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #endif /* configSUPPORT_DYNAMIC_ALLOCATION */
+ 183:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 184:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 185:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     EventBits_t xEventGroupSync( EventGroupHandle_t xEventGroup,
+ 186:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                  const EventBits_t uxBitsToSet,
+ 187:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                  const EventBits_t uxBitsToWaitFor,
+ 188:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                  TickType_t xTicksToWait )
+ 189:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+ 190:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxOriginalBitValue, uxReturn;
+ 191:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 192:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xAlreadyYielded;
+ 193:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xTimeoutOccurred = pdFALSE;
+ 194:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 195:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_xEventGroupSync( xEventGroup, uxBitsToSet, uxBitsToWaitFor, xTicksToWait );
+ 196:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 197:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToWaitFor & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 198:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 199:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 200:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 5
+
+
+ 201:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( !( ( xTaskGetSchedulerState() == taskSCHEDULER_SUSPENDED ) && ( xTicksToW
+ 202:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 203:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #endif
+ 204:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 205:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         vTaskSuspendAll();
+ 206:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 207:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uxOriginalBitValue = pxEventBits->uxEventBits;
+ 208:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 209:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             ( void ) xEventGroupSetBits( xEventGroup, uxBitsToSet );
+ 210:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 211:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( ( ( uxOriginalBitValue | uxBitsToSet ) & uxBitsToWaitFor ) == uxBitsToWaitFor )
+ 212:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 213:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* All the rendezvous bits are now set - no need to block. */
+ 214:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxReturn = ( uxOriginalBitValue | uxBitsToSet );
+ 215:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 216:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Rendezvous always clear the bits.  They will have been cleared
+ 217:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * already unless this is the only task in the rendezvous. */
+ 218:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 pxEventBits->uxEventBits &= ~uxBitsToWaitFor;
+ 219:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 220:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xTicksToWait = 0;
+ 221:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 222:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 223:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 224:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 if( xTicksToWait != ( TickType_t ) 0 )
+ 225:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 226:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     traceEVENT_GROUP_SYNC_BLOCK( xEventGroup, uxBitsToSet, uxBitsToWaitFor );
+ 227:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 228:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* Store the bits that the calling task is waiting for in the
+ 229:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * task's event list item so the kernel knows when a match is
+ 230:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * found.  Then enter the blocked state. */
+ 231:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     vTaskPlaceOnUnorderedEventList( &( pxEventBits->xTasksWaitingForBits ), ( uxBit
+ 232:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 233:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* This assignment is obsolete as uxReturn will get set after
+ 234:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * the task unblocks, but some compilers mistakenly generate a
+ 235:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * warning about uxReturn being returned without being set if the
+ 236:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * assignment is omitted. */
+ 237:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     uxReturn = 0;
+ 238:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 239:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 else
+ 240:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 241:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* The rendezvous bits were not set, but no block time was
+ 242:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * specified - just return the current event bit value. */
+ 243:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     uxReturn = pxEventBits->uxEventBits;
+ 244:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xTimeoutOccurred = pdTRUE;
+ 245:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 246:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 247:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 248:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         xAlreadyYielded = xTaskResumeAll();
+ 249:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 250:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         if( xTicksToWait != ( TickType_t ) 0 )
+ 251:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 252:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( xAlreadyYielded == pdFALSE )
+ 253:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 254:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 taskYIELD_WITHIN_API();
+ 255:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 256:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 257:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 6
+
+
+ 258:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 mtCOVERAGE_TEST_MARKER();
+ 259:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 260:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 261:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* The task blocked to wait for its required bits to be set - at this
+ 262:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * point either the required bits were set or the block time expired.  If
+ 263:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * the required bits were set they will have been stored in the task's
+ 264:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * event list item, and they should now be retrieved then cleared. */
+ 265:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uxReturn = uxTaskResetEventItemValue();
+ 266:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 267:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( ( uxReturn & eventUNBLOCKED_DUE_TO_BIT_SET ) == ( EventBits_t ) 0 )
+ 268:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 269:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* The task timed out, just return the current event bit value. */
+ 270:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 taskENTER_CRITICAL();
+ 271:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 272:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     uxReturn = pxEventBits->uxEventBits;
+ 273:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 274:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* Although the task got here because it timed out before the
+ 275:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * bits it was waiting for were set, it is possible that since it
+ 276:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * unblocked another task has set the bits.  If this is the case
+ 277:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * then it needs to clear the bits before exiting. */
+ 278:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     if( ( uxReturn & uxBitsToWaitFor ) == uxBitsToWaitFor )
+ 279:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 280:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         pxEventBits->uxEventBits &= ~uxBitsToWaitFor;
+ 281:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 282:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     else
+ 283:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 284:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         mtCOVERAGE_TEST_MARKER();
+ 285:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 286:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 287:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 taskEXIT_CRITICAL();
+ 288:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 289:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xTimeoutOccurred = pdTRUE;
+ 290:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 291:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 292:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 293:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* The task unblocked because the bits were set. */
+ 294:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 295:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 296:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* Control bits might be set as the task had blocked should not be
+ 297:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * returned. */
+ 298:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uxReturn &= ~eventEVENT_BITS_CONTROL_BYTES;
+ 299:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 300:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 301:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceEVENT_GROUP_SYNC_END( xEventGroup, uxBitsToSet, uxBitsToWaitFor, xTimeoutOccurred );
+ 302:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 303:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* Prevent compiler warnings when trace macros are not used. */
+ 304:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ( void ) xTimeoutOccurred;
+ 305:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 306:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceRETURN_xEventGroupSync( uxReturn );
+ 307:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 308:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         return uxReturn;
+ 309:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 310:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 311:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 312:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     EventBits_t xEventGroupWaitBits( EventGroupHandle_t xEventGroup,
+ 313:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                      const EventBits_t uxBitsToWaitFor,
+ 314:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                      const BaseType_t xClearOnExit,
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 7
+
+
+ 315:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                      const BaseType_t xWaitForAllBits,
+ 316:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                      TickType_t xTicksToWait )
+ 317:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+ 318:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 319:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxReturn, uxControlBits = 0;
+ 320:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xWaitConditionMet, xAlreadyYielded;
+ 321:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xTimeoutOccurred = pdFALSE;
+ 322:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 323:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_xEventGroupWaitBits( xEventGroup, uxBitsToWaitFor, xClearOnExit, xWaitForAllBits
+ 324:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 325:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* Check the user is not attempting to wait on the bits used by the kernel
+ 326:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****          * itself, and that at least one bit is being requested. */
+ 327:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( xEventGroup );
+ 328:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToWaitFor & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 329:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 330:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 331:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 332:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( !( ( xTaskGetSchedulerState() == taskSCHEDULER_SUSPENDED ) && ( xTicksToW
+ 333:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 334:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #endif
+ 335:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 336:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         vTaskSuspendAll();
+ 337:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 338:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             const EventBits_t uxCurrentEventBits = pxEventBits->uxEventBits;
+ 339:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 340:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* Check to see if the wait condition is already met or not. */
+ 341:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             xWaitConditionMet = prvTestWaitCondition( uxCurrentEventBits, uxBitsToWaitFor, xWaitFor
+ 342:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 343:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( xWaitConditionMet != pdFALSE )
+ 344:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 345:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* The wait condition has already been met so there is no need to
+ 346:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * block. */
+ 347:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxReturn = uxCurrentEventBits;
+ 348:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xTicksToWait = ( TickType_t ) 0;
+ 349:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 350:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Clear the wait bits if requested to do so. */
+ 351:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 if( xClearOnExit != pdFALSE )
+ 352:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 353:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     pxEventBits->uxEventBits &= ~uxBitsToWaitFor;
+ 354:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 355:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 else
+ 356:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 357:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     mtCOVERAGE_TEST_MARKER();
+ 358:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 359:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 360:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else if( xTicksToWait == ( TickType_t ) 0 )
+ 361:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 362:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* The wait condition has not been met, but no block time was
+ 363:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * specified, so just return the current value. */
+ 364:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxReturn = uxCurrentEventBits;
+ 365:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xTimeoutOccurred = pdTRUE;
+ 366:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 367:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 368:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 369:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* The task is going to block to wait for its required bits to be
+ 370:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * set.  uxControlBits are used to remember the specified behaviour of
+ 371:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * this call to xEventGroupWaitBits() - for use when the event bits
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 8
+
+
+ 372:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * unblock the task. */
+ 373:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 if( xClearOnExit != pdFALSE )
+ 374:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 375:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     uxControlBits |= eventCLEAR_EVENTS_ON_EXIT_BIT;
+ 376:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 377:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 else
+ 378:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 379:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     mtCOVERAGE_TEST_MARKER();
+ 380:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 381:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 382:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 if( xWaitForAllBits != pdFALSE )
+ 383:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 384:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     uxControlBits |= eventWAIT_FOR_ALL_BITS;
+ 385:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 386:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 else
+ 387:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 388:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     mtCOVERAGE_TEST_MARKER();
+ 389:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 390:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 391:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Store the bits that the calling task is waiting for in the
+ 392:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * task's event list item so the kernel knows when a match is
+ 393:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * found.  Then enter the blocked state. */
+ 394:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vTaskPlaceOnUnorderedEventList( &( pxEventBits->xTasksWaitingForBits ), ( uxBitsToW
+ 395:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 396:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* This is obsolete as it will get set after the task unblocks, but
+ 397:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * some compilers mistakenly generate a warning about the variable
+ 398:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * being returned without being set if it is not done. */
+ 399:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxReturn = 0;
+ 400:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 401:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 traceEVENT_GROUP_WAIT_BITS_BLOCK( xEventGroup, uxBitsToWaitFor );
+ 402:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 403:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 404:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         xAlreadyYielded = xTaskResumeAll();
+ 405:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 406:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         if( xTicksToWait != ( TickType_t ) 0 )
+ 407:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 408:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( xAlreadyYielded == pdFALSE )
+ 409:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 410:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 taskYIELD_WITHIN_API();
+ 411:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 412:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 413:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 414:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 mtCOVERAGE_TEST_MARKER();
+ 415:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 416:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 417:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* The task blocked to wait for its required bits to be set - at this
+ 418:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * point either the required bits were set or the block time expired.  If
+ 419:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * the required bits were set they will have been stored in the task's
+ 420:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * event list item, and they should now be retrieved then cleared. */
+ 421:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uxReturn = uxTaskResetEventItemValue();
+ 422:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 423:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( ( uxReturn & eventUNBLOCKED_DUE_TO_BIT_SET ) == ( EventBits_t ) 0 )
+ 424:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 425:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 taskENTER_CRITICAL();
+ 426:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 427:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* The task timed out, just return the current event bit value. */
+ 428:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     uxReturn = pxEventBits->uxEventBits;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 9
+
+
+ 429:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 430:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* It is possible that the event bits were updated between this
+ 431:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * task leaving the Blocked state and running again. */
+ 432:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     if( prvTestWaitCondition( uxReturn, uxBitsToWaitFor, xWaitForAllBits ) != pdFAL
+ 433:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 434:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         if( xClearOnExit != pdFALSE )
+ 435:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         {
+ 436:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                             pxEventBits->uxEventBits &= ~uxBitsToWaitFor;
+ 437:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         }
+ 438:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         else
+ 439:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         {
+ 440:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                             mtCOVERAGE_TEST_MARKER();
+ 441:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         }
+ 442:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 443:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     else
+ 444:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 445:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         mtCOVERAGE_TEST_MARKER();
+ 446:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 447:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 448:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xTimeoutOccurred = pdTRUE;
+ 449:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 450:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 taskEXIT_CRITICAL();
+ 451:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 452:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 453:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 454:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* The task unblocked because the bits were set. */
+ 455:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 456:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 457:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* The task blocked so control bits may have been set. */
+ 458:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uxReturn &= ~eventEVENT_BITS_CONTROL_BYTES;
+ 459:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 460:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 461:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceEVENT_GROUP_WAIT_BITS_END( xEventGroup, uxBitsToWaitFor, xTimeoutOccurred );
+ 462:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 463:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* Prevent compiler warnings when trace macros are not used. */
+ 464:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ( void ) xTimeoutOccurred;
+ 465:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 466:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceRETURN_xEventGroupWaitBits( uxReturn );
+ 467:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 468:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         return uxReturn;
+ 469:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 470:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 471:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 472:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     EventBits_t xEventGroupClearBits( EventGroupHandle_t xEventGroup,
+ 473:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                       const EventBits_t uxBitsToClear )
+ 474:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+ 475:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 476:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxReturn;
+ 477:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 478:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_xEventGroupClearBits( xEventGroup, uxBitsToClear );
+ 479:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 480:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* Check the user is not attempting to clear the bits used by the kernel
+ 481:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****          * itself. */
+ 482:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( xEventGroup );
+ 483:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToClear & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 484:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 485:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         taskENTER_CRITICAL();
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 10
+
+
+ 486:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 487:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceEVENT_GROUP_CLEAR_BITS( xEventGroup, uxBitsToClear );
+ 488:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 489:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* The value returned is the event group value prior to the bits being
+ 490:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * cleared. */
+ 491:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uxReturn = pxEventBits->uxEventBits;
+ 492:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 493:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* Clear the bits. */
+ 494:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             pxEventBits->uxEventBits &= ~uxBitsToClear;
+ 495:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 496:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         taskEXIT_CRITICAL();
+ 497:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 498:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceRETURN_xEventGroupClearBits( uxReturn );
+ 499:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 500:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         return uxReturn;
+ 501:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 502:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 503:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 504:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #if ( ( configUSE_TRACE_FACILITY == 1 ) && ( INCLUDE_xTimerPendFunctionCall == 1 ) && ( configU
+ 505:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 506:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xEventGroupClearBitsFromISR( EventGroupHandle_t xEventGroup,
+ 507:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                                 const EventBits_t uxBitsToClear )
+ 508:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 509:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             BaseType_t xReturn;
+ 510:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 511:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceENTER_xEventGroupClearBitsFromISR( xEventGroup, uxBitsToClear );
+ 512:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 513:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceEVENT_GROUP_CLEAR_BITS_FROM_ISR( xEventGroup, uxBitsToClear );
+ 514:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             xReturn = xTimerPendFunctionCallFromISR( vEventGroupClearBitsCallback, ( void * ) xEven
+ 515:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 516:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceRETURN_xEventGroupClearBitsFromISR( xReturn );
+ 517:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 518:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             return xReturn;
+ 519:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 520:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 521:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #endif /* if ( ( configUSE_TRACE_FACILITY == 1 ) && ( INCLUDE_xTimerPendFunctionCall == 1 ) && 
+ 522:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 523:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 524:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     EventBits_t xEventGroupGetBitsFromISR( EventGroupHandle_t xEventGroup )
+ 525:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+ 526:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         UBaseType_t uxSavedInterruptStatus;
+ 527:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t const * const pxEventBits = xEventGroup;
+ 528:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxReturn;
+ 529:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 530:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_xEventGroupGetBitsFromISR( xEventGroup );
+ 531:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 532:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* MISRA Ref 4.7.1 [Return value shall be checked] */
+ 533:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA.md#dir-47 *
+ 534:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* coverity[misra_c_2012_directive_4_7_violation] */
+ 535:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         uxSavedInterruptStatus = taskENTER_CRITICAL_FROM_ISR();
+ 536:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 537:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uxReturn = pxEventBits->uxEventBits;
+ 538:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 539:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         taskEXIT_CRITICAL_FROM_ISR( uxSavedInterruptStatus );
+ 540:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 541:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceRETURN_xEventGroupGetBitsFromISR( uxReturn );
+ 542:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 11
+
+
+ 543:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         return uxReturn;
+ 544:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 545:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 546:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 547:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     EventBits_t xEventGroupSetBits( EventGroupHandle_t xEventGroup,
+ 548:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                     const EventBits_t uxBitsToSet )
+ 549:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+ 550:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ListItem_t * pxListItem;
+ 551:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ListItem_t * pxNext;
+ 552:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ListItem_t const * pxListEnd;
+ 553:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         List_t const * pxList;
+ 554:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxBitsToClear = 0, uxBitsWaitedFor, uxControlBits, uxReturnBits;
+ 555:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 556:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xMatchFound = pdFALSE;
+ 557:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 558:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_xEventGroupSetBits( xEventGroup, uxBitsToSet );
+ 559:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 560:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* Check the user is not attempting to set the bits used by the kernel
+ 561:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****          * itself. */
+ 562:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( xEventGroup );
+ 563:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToSet & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 564:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 565:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         pxList = &( pxEventBits->xTasksWaitingForBits );
+ 566:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         pxListEnd = listGET_END_MARKER( pxList );
+ 567:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         vTaskSuspendAll();
+ 568:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 569:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceEVENT_GROUP_SET_BITS( xEventGroup, uxBitsToSet );
+ 570:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 571:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             pxListItem = listGET_HEAD_ENTRY( pxList );
+ 572:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 573:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* Set the bits. */
+ 574:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             pxEventBits->uxEventBits |= uxBitsToSet;
+ 575:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 576:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* See if the new bit value should unblock any tasks. */
+ 577:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             while( pxListItem != pxListEnd )
+ 578:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 579:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 pxNext = listGET_NEXT( pxListItem );
+ 580:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxBitsWaitedFor = listGET_LIST_ITEM_VALUE( pxListItem );
+ 581:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xMatchFound = pdFALSE;
+ 582:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 583:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Split the bits waited for from the control bits. */
+ 584:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxControlBits = uxBitsWaitedFor & eventEVENT_BITS_CONTROL_BYTES;
+ 585:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxBitsWaitedFor &= ~eventEVENT_BITS_CONTROL_BYTES;
+ 586:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 587:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 if( ( uxControlBits & eventWAIT_FOR_ALL_BITS ) == ( EventBits_t ) 0 )
+ 588:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 589:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* Just looking for single bit being set. */
+ 590:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     if( ( uxBitsWaitedFor & pxEventBits->uxEventBits ) != ( EventBits_t ) 0 )
+ 591:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 592:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         xMatchFound = pdTRUE;
+ 593:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 594:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     else
+ 595:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 596:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         mtCOVERAGE_TEST_MARKER();
+ 597:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 598:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 599:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 else if( ( uxBitsWaitedFor & pxEventBits->uxEventBits ) == uxBitsWaitedFor )
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 12
+
+
+ 600:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 601:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* All bits are set. */
+ 602:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xMatchFound = pdTRUE;
+ 603:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 604:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 else
+ 605:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 606:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* Need all bits to be set, but not all the bits were set. */
+ 607:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 608:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 609:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 if( xMatchFound != pdFALSE )
+ 610:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 611:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* The bits match.  Should the bits be cleared on exit? */
+ 612:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     if( ( uxControlBits & eventCLEAR_EVENTS_ON_EXIT_BIT ) != ( EventBits_t ) 0 )
+ 613:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 614:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         uxBitsToClear |= uxBitsWaitedFor;
+ 615:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 616:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     else
+ 617:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 618:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         mtCOVERAGE_TEST_MARKER();
+ 619:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 620:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 621:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* Store the actual event flag value in the task's event list
+ 622:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * item before removing the task from the event list.  The
+ 623:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * eventUNBLOCKED_DUE_TO_BIT_SET bit is set so the task knows
+ 624:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * that is was unblocked due to its required bits matching, rather
+ 625:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                      * than because it timed out. */
+ 626:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     vTaskRemoveFromUnorderedEventList( pxListItem, pxEventBits->uxEventBits | event
+ 627:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 628:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 629:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Move onto the next list item.  Note pxListItem->pxNext is not
+ 630:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * used here as the list item may have been removed from the event list
+ 631:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * and inserted into the ready/pending reading list. */
+ 632:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 pxListItem = pxNext;
+ 633:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 634:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 635:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* Clear any bits that matched when the eventCLEAR_EVENTS_ON_EXIT_BIT
+ 636:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * bit was set in the control word. */
+ 637:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             pxEventBits->uxEventBits &= ~uxBitsToClear;
+ 638:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 639:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* Snapshot resulting bits. */
+ 640:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             uxReturnBits = pxEventBits->uxEventBits;
+ 641:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 642:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ( void ) xTaskResumeAll();
+ 643:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 644:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceRETURN_xEventGroupSetBits( uxReturnBits );
+ 645:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 646:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         return uxReturnBits;
+ 647:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 648:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 649:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 650:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     void vEventGroupDelete( EventGroupHandle_t xEventGroup )
+ 651:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+ 652:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 653:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         const List_t * pxTasksWaitingForBits;
+ 654:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 655:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_vEventGroupDelete( xEventGroup );
+ 656:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 13
+
+
+ 657:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( pxEventBits );
+ 658:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 659:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         pxTasksWaitingForBits = &( pxEventBits->xTasksWaitingForBits );
+ 660:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 661:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         vTaskSuspendAll();
+ 662:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 663:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceEVENT_GROUP_DELETE( xEventGroup );
+ 664:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 665:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             while( listCURRENT_LIST_LENGTH( pxTasksWaitingForBits ) > ( UBaseType_t ) 0 )
+ 666:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 667:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Unblock the task, returning 0 as the event list is being deleted
+ 668:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                  * and cannot therefore have any bits set. */
+ 669:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 configASSERT( pxTasksWaitingForBits->xListEnd.pxNext != ( const ListItem_t * ) &( p
+ 670:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vTaskRemoveFromUnorderedEventList( pxTasksWaitingForBits->xListEnd.pxNext, eventUNB
+ 671:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 672:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 673:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ( void ) xTaskResumeAll();
+ 674:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 675:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( configSUPPORT_DYNAMIC_ALLOCATION == 1 ) && ( configSUPPORT_STATIC_ALLOCATION == 0 )
+ 676:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 677:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* The event group can only have been allocated dynamically - free
+ 678:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * it again. */
+ 679:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             vPortFree( pxEventBits );
+ 680:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 681:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #elif ( ( configSUPPORT_DYNAMIC_ALLOCATION == 1 ) && ( configSUPPORT_STATIC_ALLOCATION == 1
+ 682:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 683:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* The event group could have been allocated statically or
+ 684:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * dynamically, so check before attempting to free the memory. */
+ 685:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( pxEventBits->ucStaticallyAllocated == ( uint8_t ) pdFALSE )
+ 686:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 687:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vPortFree( pxEventBits );
+ 688:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 689:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 690:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 691:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 mtCOVERAGE_TEST_MARKER();
+ 692:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 693:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 694:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #endif /* configSUPPORT_DYNAMIC_ALLOCATION */
+ 695:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 696:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceRETURN_vEventGroupDelete();
+ 697:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 698:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 699:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 700:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #if ( configSUPPORT_STATIC_ALLOCATION == 1 )
+ 701:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xEventGroupGetStaticBuffer( EventGroupHandle_t xEventGroup,
+ 702:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                                StaticEventGroup_t ** ppxEventGroupBuffer )
+ 703:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 704:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             BaseType_t xReturn;
+ 705:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             EventGroup_t * pxEventBits = xEventGroup;
+ 706:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 707:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceENTER_xEventGroupGetStaticBuffer( xEventGroup, ppxEventGroupBuffer );
+ 708:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 709:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( pxEventBits );
+ 710:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( ppxEventGroupBuffer );
+ 711:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 712:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             #if ( configSUPPORT_DYNAMIC_ALLOCATION == 1 )
+ 713:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 14
+
+
+ 714:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Check if the event group was statically allocated. */
+ 715:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 if( pxEventBits->ucStaticallyAllocated == ( uint8_t ) pdTRUE )
+ 716:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 717:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* MISRA Ref 11.3.1 [Misaligned access] */
+ 718:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA
+ 719:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     /* coverity[misra_c_2012_rule_11_3_violation] */
+ 720:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     *ppxEventGroupBuffer = ( StaticEventGroup_t * ) pxEventBits;
+ 721:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xReturn = pdTRUE;
+ 722:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 723:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 else
+ 724:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 725:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xReturn = pdFALSE;
+ 726:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 727:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 728:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             #else /* configSUPPORT_DYNAMIC_ALLOCATION */
+ 729:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 730:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* Event group must have been statically allocated. */
+ 731:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* MISRA Ref 11.3.1 [Misaligned access] */
+ 732:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA.md#
+ 733:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 /* coverity[misra_c_2012_rule_11_3_violation] */
+ 734:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 *ppxEventGroupBuffer = ( StaticEventGroup_t * ) pxEventBits;
+ 735:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xReturn = pdTRUE;
+ 736:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 737:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             #endif /* configSUPPORT_DYNAMIC_ALLOCATION */
+ 738:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 739:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceRETURN_xEventGroupGetStaticBuffer( xReturn );
+ 740:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 741:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             return xReturn;
+ 742:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 743:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #endif /* configSUPPORT_STATIC_ALLOCATION */
+ 744:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 745:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 746:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /* For internal use only - execute a 'set bits' command that was pended from
+ 747:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * an interrupt. */
+ 748:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     void vEventGroupSetBitsCallback( void * pvEventGroup,
+ 749:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                      uint32_t ulBitsToSet )
+ 750:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+ 751:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_vEventGroupSetBitsCallback( pvEventGroup, ulBitsToSet );
+ 752:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 753:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* MISRA Ref 11.5.4 [Callback function parameter] */
+ 754:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA.md#rule-115
+ 755:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* coverity[misra_c_2012_rule_11_5_violation] */
+ 756:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ( void ) xEventGroupSetBits( pvEventGroup, ( EventBits_t ) ulBitsToSet );
+ 757:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 758:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceRETURN_vEventGroupSetBitsCallback();
+ 759:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 760:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 761:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 762:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /* For internal use only - execute a 'clear bits' command that was pended from
+ 763:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****  * an interrupt. */
+ 764:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     void vEventGroupClearBitsCallback( void * pvEventGroup,
+ 765:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                        uint32_t ulBitsToClear )
+ 766:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+ 767:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_vEventGroupClearBitsCallback( pvEventGroup, ulBitsToClear );
+ 768:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 769:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* MISRA Ref 11.5.4 [Callback function parameter] */
+ 770:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA.md#rule-115
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 15
+
+
+ 771:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         /* coverity[misra_c_2012_rule_11_5_violation] */
+ 772:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ( void ) xEventGroupClearBits( pvEventGroup, ( EventBits_t ) ulBitsToClear );
+ 773:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 774:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceRETURN_vEventGroupClearBitsCallback();
+ 775:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 776:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 777:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 778:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     static BaseType_t prvTestWaitCondition( const EventBits_t uxCurrentEventBits,
+ 779:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                             const EventBits_t uxBitsToWaitFor,
+ 780:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                             const BaseType_t xWaitForAllBits )
+ 781:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     {
+  30              		.loc 1 781 5 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+ 782:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xWaitConditionMet = pdFALSE;
+  35              		.loc 1 782 9 view .LVU1
+ 783:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 784:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         if( xWaitForAllBits == pdFALSE )
+  36              		.loc 1 784 9 view .LVU2
+  37              		.loc 1 784 11 is_stmt 0 view .LVU3
+  38 0000 1AB9     		cbnz	r2, .L2
+ 785:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 786:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* Task only has to wait for one bit within uxBitsToWaitFor to be
+ 787:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * set.  Is one already set? */
+ 788:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( ( uxCurrentEventBits & uxBitsToWaitFor ) != ( EventBits_t ) 0 )
+  39              		.loc 1 788 13 is_stmt 1 view .LVU4
+  40              		.loc 1 788 15 is_stmt 0 view .LVU5
+  41 0002 0842     		tst	r0, r1
+  42 0004 05D1     		bne	.L4
+ 782:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  43              		.loc 1 782 20 view .LVU6
+  44 0006 1046     		mov	r0, r2
+  45              	.LVL1:
+ 782:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  46              		.loc 1 782 20 view .LVU7
+  47 0008 7047     		bx	lr
+  48              	.LVL2:
+  49              	.L2:
+ 789:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 790:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xWaitConditionMet = pdTRUE;
+ 791:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 792:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 793:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 794:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 mtCOVERAGE_TEST_MARKER();
+ 795:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 796:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 797:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         else
+ 798:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 799:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* Task has to wait for all the bits in uxBitsToWaitFor to be set.
+ 800:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****              * Are they set already? */
+ 801:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( ( uxCurrentEventBits & uxBitsToWaitFor ) == uxBitsToWaitFor )
+  50              		.loc 1 801 13 is_stmt 1 view .LVU8
+  51              		.loc 1 801 15 is_stmt 0 view .LVU9
+  52 000a 8143     		bics	r1, r1, r0
+  53              	.LVL3:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 16
+
+
+  54              		.loc 1 801 15 view .LVU10
+  55 000c 03D0     		beq	.L5
+ 782:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  56              		.loc 1 782 20 view .LVU11
+  57 000e 0020     		movs	r0, #0
+  58              	.LVL4:
+ 782:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+  59              		.loc 1 782 20 view .LVU12
+  60 0010 7047     		bx	lr
+  61              	.LVL5:
+  62              	.L4:
+ 790:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+  63              		.loc 1 790 35 view .LVU13
+  64 0012 0120     		movs	r0, #1
+  65              	.LVL6:
+ 790:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+  66              		.loc 1 790 35 view .LVU14
+  67 0014 7047     		bx	lr
+  68              	.LVL7:
+  69              	.L5:
+ 802:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 803:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xWaitConditionMet = pdTRUE;
+  70              		.loc 1 803 35 view .LVU15
+  71 0016 0120     		movs	r0, #1
+  72              	.LVL8:
+ 804:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 805:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 806:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 807:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 mtCOVERAGE_TEST_MARKER();
+  73              		.loc 1 807 41 is_stmt 1 view .LVU16
+ 808:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 809:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 810:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 811:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         return xWaitConditionMet;
+  74              		.loc 1 811 9 view .LVU17
+ 812:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+  75              		.loc 1 812 5 is_stmt 0 view .LVU18
+  76 0018 7047     		bx	lr
+  77              		.cfi_endproc
+  78              	.LFE12:
+  80              		.section	.text.xEventGroupCreateStatic,"ax",%progbits
+  81              		.align	1
+  82              		.global	xEventGroupCreateStatic
+  83              		.syntax unified
+  84              		.thumb
+  85              		.thumb_func
+  87              	xEventGroupCreateStatic:
+  88              	.LVL9:
+  89              	.LFB0:
+  87:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             EventGroup_t * pxEventBits;
+  90              		.loc 1 87 9 is_stmt 1 view -0
+  91              		.cfi_startproc
+  92              		@ args = 0, pretend = 0, frame = 8
+  93              		@ frame_needed = 0, uses_anonymous_args = 0
+  87:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             EventGroup_t * pxEventBits;
+  94              		.loc 1 87 9 is_stmt 0 view .LVU20
+  95 0000 10B5     		push	{r4, lr}
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 17
+
+
+  96              	.LCFI0:
+  97              		.cfi_def_cfa_offset 8
+  98              		.cfi_offset 4, -8
+  99              		.cfi_offset 14, -4
+ 100 0002 82B0     		sub	sp, sp, #8
+ 101              	.LCFI1:
+ 102              		.cfi_def_cfa_offset 16
+  88:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 103              		.loc 1 88 13 is_stmt 1 view .LVU21
+  90:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 104              		.loc 1 90 69 view .LVU22
+  93:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 105              		.loc 1 93 13 view .LVU23
+ 106 0004 38B1     		cbz	r0, .L12
+  93:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 107              		.loc 1 93 47 view .LVU24
+ 108              	.LBB2:
+ 100:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 configASSERT( xSize == sizeof( EventGroup_t ) );
+ 109              		.loc 1 100 17 view .LVU25
+ 100:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 configASSERT( xSize == sizeof( EventGroup_t ) );
+ 110              		.loc 1 100 33 is_stmt 0 view .LVU26
+ 111 0006 2023     		movs	r3, #32
+ 112 0008 0193     		str	r3, [sp, #4]
+ 101:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 113              		.loc 1 101 17 is_stmt 1 view .LVU27
+ 114 000a 019B     		ldr	r3, [sp, #4]
+ 115 000c 202B     		cmp	r3, #32
+ 116 000e 05D0     		beq	.L9
+ 101:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 117              		.loc 1 101 17 discriminator 1 view .LVU28
+ 118 0010 FFF7FEFF 		bl	ulSetInterruptMask
+ 119              	.LVL10:
+ 120              	.L10:
+ 101:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 121              		.loc 1 101 17 view .LVU29
+ 122 0014 FEE7     		b	.L10
+ 123              	.LVL11:
+ 124              	.L12:
+ 101:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 125              		.loc 1 101 17 is_stmt 0 view .LVU30
+ 126              	.LBE2:
+  93:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 127              		.loc 1 93 13 is_stmt 1 discriminator 1 view .LVU31
+ 128 0016 FFF7FEFF 		bl	ulSetInterruptMask
+ 129              	.LVL12:
+ 130              	.L8:
+  93:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 131              		.loc 1 93 13 view .LVU32
+ 132 001a FEE7     		b	.L8
+ 133              	.LVL13:
+ 134              	.L9:
+ 135              	.LBB3:
+ 101:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 136              		.loc 1 101 64 view .LVU33
+ 137              	.LBE3:
+ 109:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 138              		.loc 1 109 13 view .LVU34
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 18
+
+
+ 111:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 139              		.loc 1 111 13 view .LVU35
+ 113:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vListInitialise( &( pxEventBits->xTasksWaitingForBits ) );
+ 140              		.loc 1 113 17 view .LVU36
+ 113:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vListInitialise( &( pxEventBits->xTasksWaitingForBits ) );
+ 141              		.loc 1 113 42 is_stmt 0 view .LVU37
+ 142 001c 0446     		mov	r4, r0
+ 143 001e 0023     		movs	r3, #0
+ 144 0020 40F8043B 		str	r3, [r0], #4
+ 145              	.LVL14:
+ 114:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 146              		.loc 1 114 17 is_stmt 1 view .LVU38
+ 147 0024 FFF7FEFF 		bl	vListInitialise
+ 148              	.LVL15:
+ 121:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 149              		.loc 1 121 21 view .LVU39
+ 121:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 150              		.loc 1 121 56 is_stmt 0 view .LVU40
+ 151 0028 0123     		movs	r3, #1
+ 152 002a 2377     		strb	r3, [r4, #28]
+ 125:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 153              		.loc 1 125 55 is_stmt 1 view .LVU41
+ 132:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 154              		.loc 1 132 49 view .LVU42
+ 135:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 155              		.loc 1 135 63 view .LVU43
+ 137:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 156              		.loc 1 137 13 view .LVU44
+ 138:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 157              		.loc 1 138 9 is_stmt 0 view .LVU45
+ 158 002c 2046     		mov	r0, r4
+ 159 002e 02B0     		add	sp, sp, #8
+ 160              	.LCFI2:
+ 161              		.cfi_def_cfa_offset 8
+ 162              		@ sp needed
+ 163 0030 10BD     		pop	{r4, pc}
+ 138:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 164              		.loc 1 138 9 view .LVU46
+ 165              		.cfi_endproc
+ 166              	.LFE0:
+ 168              		.section	.text.xEventGroupCreate,"ax",%progbits
+ 169              		.align	1
+ 170              		.global	xEventGroupCreate
+ 171              		.syntax unified
+ 172              		.thumb
+ 173              		.thumb_func
+ 175              	xEventGroupCreate:
+ 176              	.LFB1:
+ 146:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             EventGroup_t * pxEventBits;
+ 177              		.loc 1 146 9 is_stmt 1 view -0
+ 178              		.cfi_startproc
+ 179              		@ args = 0, pretend = 0, frame = 0
+ 180              		@ frame_needed = 0, uses_anonymous_args = 0
+ 181 0000 10B5     		push	{r4, lr}
+ 182              	.LCFI3:
+ 183              		.cfi_def_cfa_offset 8
+ 184              		.cfi_offset 4, -8
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 19
+
+
+ 185              		.cfi_offset 14, -4
+ 147:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 186              		.loc 1 147 13 view .LVU48
+ 149:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 187              		.loc 1 149 43 view .LVU49
+ 154:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 188              		.loc 1 154 13 view .LVU50
+ 154:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 189              		.loc 1 154 46 is_stmt 0 view .LVU51
+ 190 0002 2020     		movs	r0, #32
+ 191 0004 FFF7FEFF 		bl	pvPortMalloc
+ 192              	.LVL16:
+ 156:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 193              		.loc 1 156 13 is_stmt 1 view .LVU52
+ 156:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 194              		.loc 1 156 15 is_stmt 0 view .LVU53
+ 195 0008 0446     		mov	r4, r0
+ 196 000a 38B1     		cbz	r0, .L13
+ 158:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vListInitialise( &( pxEventBits->xTasksWaitingForBits ) );
+ 197              		.loc 1 158 17 is_stmt 1 view .LVU54
+ 158:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vListInitialise( &( pxEventBits->xTasksWaitingForBits ) );
+ 198              		.loc 1 158 42 is_stmt 0 view .LVU55
+ 199 000c 0023     		movs	r3, #0
+ 200 000e 40F8043B 		str	r3, [r0], #4
+ 201              	.LVL17:
+ 159:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 202              		.loc 1 159 17 is_stmt 1 view .LVU56
+ 203 0012 FFF7FEFF 		bl	vListInitialise
+ 204              	.LVL18:
+ 166:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 205              		.loc 1 166 21 view .LVU57
+ 166:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 206              		.loc 1 166 56 is_stmt 0 view .LVU58
+ 207 0016 4FF00002 		mov	r2, #0
+ 208 001a 2277     		strb	r2, [r4, #28]
+ 170:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 209              		.loc 1 170 55 is_stmt 1 view .LVU59
+ 174:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 210              		.loc 1 174 49 view .LVU60
+ 177:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 211              		.loc 1 177 57 view .LVU61
+ 179:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 212              		.loc 1 179 13 view .LVU62
+ 213              	.L13:
+ 180:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 214              		.loc 1 180 9 is_stmt 0 view .LVU63
+ 215 001c 2046     		mov	r0, r4
+ 216 001e 10BD     		pop	{r4, pc}
+ 180:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 217              		.loc 1 180 9 view .LVU64
+ 218              		.cfi_endproc
+ 219              	.LFE1:
+ 221              		.section	.text.xEventGroupWaitBits,"ax",%progbits
+ 222              		.align	1
+ 223              		.global	xEventGroupWaitBits
+ 224              		.syntax unified
+ 225              		.thumb
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 20
+
+
+ 226              		.thumb_func
+ 228              	xEventGroupWaitBits:
+ 229              	.LVL19:
+ 230              	.LFB3:
+ 317:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 231              		.loc 1 317 5 is_stmt 1 view -0
+ 232              		.cfi_startproc
+ 233              		@ args = 4, pretend = 0, frame = 0
+ 234              		@ frame_needed = 0, uses_anonymous_args = 0
+ 317:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 235              		.loc 1 317 5 is_stmt 0 view .LVU66
+ 236 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 237              	.LCFI4:
+ 238              		.cfi_def_cfa_offset 24
+ 239              		.cfi_offset 4, -24
+ 240              		.cfi_offset 5, -20
+ 241              		.cfi_offset 6, -16
+ 242              		.cfi_offset 7, -12
+ 243              		.cfi_offset 8, -8
+ 244              		.cfi_offset 14, -4
+ 318:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxReturn, uxControlBits = 0;
+ 245              		.loc 1 318 9 is_stmt 1 view .LVU67
+ 246              	.LVL20:
+ 319:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xWaitConditionMet, xAlreadyYielded;
+ 247              		.loc 1 319 9 view .LVU68
+ 320:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xTimeoutOccurred = pdFALSE;
+ 248              		.loc 1 320 9 view .LVU69
+ 321:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 249              		.loc 1 321 9 view .LVU70
+ 323:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 250              		.loc 1 323 116 view .LVU71
+ 327:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToWaitFor & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 251              		.loc 1 327 9 view .LVU72
+ 252 0004 50B1     		cbz	r0, .L36
+ 253 0006 0C46     		mov	r4, r1
+ 254 0008 9046     		mov	r8, r2
+ 255 000a 1F46     		mov	r7, r3
+ 256 000c 0546     		mov	r5, r0
+ 327:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToWaitFor & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 257              		.loc 1 327 36 view .LVU73
+ 328:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 258              		.loc 1 328 9 view .LVU74
+ 259 000e B1F1807F 		cmp	r1, #16777216
+ 260 0012 06D2     		bcs	.L37
+ 328:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 261              		.loc 1 328 81 view .LVU75
+ 329:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 262              		.loc 1 329 9 view .LVU76
+ 263 0014 41B9     		cbnz	r1, .L21
+ 329:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 264              		.loc 1 329 9 discriminator 1 view .LVU77
+ 265 0016 FFF7FEFF 		bl	ulSetInterruptMask
+ 266              	.LVL21:
+ 267              	.L22:
+ 329:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 268              		.loc 1 329 9 view .LVU78
+ 269 001a FEE7     		b	.L22
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 21
+
+
+ 270              	.LVL22:
+ 271              	.L36:
+ 327:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToWaitFor & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 272              		.loc 1 327 9 discriminator 1 view .LVU79
+ 273 001c FFF7FEFF 		bl	ulSetInterruptMask
+ 274              	.LVL23:
+ 275              	.L18:
+ 327:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToWaitFor & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 276              		.loc 1 327 9 view .LVU80
+ 277 0020 FEE7     		b	.L18
+ 278              	.LVL24:
+ 279              	.L37:
+ 328:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 280              		.loc 1 328 9 discriminator 1 view .LVU81
+ 281 0022 FFF7FEFF 		bl	ulSetInterruptMask
+ 282              	.LVL25:
+ 283              	.L20:
+ 328:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 284              		.loc 1 328 9 view .LVU82
+ 285 0026 FEE7     		b	.L20
+ 286              	.LVL26:
+ 287              	.L21:
+ 329:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 288              		.loc 1 329 45 view .LVU83
+ 332:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 289              		.loc 1 332 13 view .LVU84
+ 290 0028 FFF7FEFF 		bl	xTaskGetSchedulerState
+ 291              	.LVL27:
+ 332:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 292              		.loc 1 332 13 is_stmt 0 discriminator 1 view .LVU85
+ 293 002c 08B9     		cbnz	r0, .L23
+ 332:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 294              		.loc 1 332 13 discriminator 3 view .LVU86
+ 295 002e 069B     		ldr	r3, [sp, #24]
+ 296 0030 0BBB     		cbnz	r3, .L38
+ 297              	.L23:
+ 332:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 298              		.loc 1 332 114 is_stmt 1 view .LVU87
+ 336:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 299              		.loc 1 336 9 view .LVU88
+ 300 0032 FFF7FEFF 		bl	vTaskSuspendAll
+ 301              	.LVL28:
+ 302              	.LBB4:
+ 338:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 303              		.loc 1 338 13 view .LVU89
+ 338:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 304              		.loc 1 338 31 is_stmt 0 view .LVU90
+ 305 0036 2B68     		ldr	r3, [r5]
+ 306 0038 1E46     		mov	r6, r3
+ 307              	.LVL29:
+ 341:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 308              		.loc 1 341 13 is_stmt 1 view .LVU91
+ 341:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 309              		.loc 1 341 33 is_stmt 0 view .LVU92
+ 310 003a 3A46     		mov	r2, r7
+ 311 003c 2146     		mov	r1, r4
+ 312 003e 1846     		mov	r0, r3
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 22
+
+
+ 313 0040 FFF7FEFF 		bl	prvTestWaitCondition
+ 314              	.LVL30:
+ 343:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 315              		.loc 1 343 13 is_stmt 1 view .LVU93
+ 343:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 316              		.loc 1 343 15 is_stmt 0 view .LVU94
+ 317 0044 D0B1     		cbz	r0, .L25
+ 347:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xTicksToWait = ( TickType_t ) 0;
+ 318              		.loc 1 347 17 is_stmt 1 view .LVU95
+ 319              	.LVL31:
+ 348:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 320              		.loc 1 348 17 view .LVU96
+ 351:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 321              		.loc 1 351 17 view .LVU97
+ 351:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 322              		.loc 1 351 19 is_stmt 0 view .LVU98
+ 323 0046 4246     		mov	r2, r8
+ 324 0048 62B3     		cbz	r2, .L33
+ 325              	.LVL32:
+ 353:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 326              		.loc 1 353 21 is_stmt 1 view .LVU99
+ 353:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 327              		.loc 1 353 46 is_stmt 0 view .LVU100
+ 328 004a 26EA0403 		bic	r3, r6, r4
+ 329 004e 2B60     		str	r3, [r5]
+ 348:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 330              		.loc 1 348 30 view .LVU101
+ 331 0050 0023     		movs	r3, #0
+ 332 0052 0693     		str	r3, [sp, #24]
+ 333              	.LVL33:
+ 334              	.L26:
+ 401:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 335              		.loc 1 401 81 is_stmt 1 view .LVU102
+ 336              	.LBE4:
+ 404:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 337              		.loc 1 404 9 view .LVU103
+ 404:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 338              		.loc 1 404 27 is_stmt 0 view .LVU104
+ 339 0054 FFF7FEFF 		bl	xTaskResumeAll
+ 340              	.LVL34:
+ 406:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 341              		.loc 1 406 9 is_stmt 1 view .LVU105
+ 406:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 342              		.loc 1 406 11 is_stmt 0 view .LVU106
+ 343 0058 069B     		ldr	r3, [sp, #24]
+ 344 005a 4BB1     		cbz	r3, .L16
+ 408:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 345              		.loc 1 408 13 is_stmt 1 view .LVU107
+ 408:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 346              		.loc 1 408 15 is_stmt 0 view .LVU108
+ 347 005c 28B3     		cbz	r0, .L39
+ 348              	.LVL35:
+ 349              	.L30:
+ 414:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 350              		.loc 1 414 41 is_stmt 1 view .LVU109
+ 421:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 351              		.loc 1 421 13 view .LVU110
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 23
+
+
+ 421:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 352              		.loc 1 421 24 is_stmt 0 view .LVU111
+ 353 005e FFF7FEFF 		bl	uxTaskResetEventItemValue
+ 354              	.LVL36:
+ 355 0062 0646     		mov	r6, r0
+ 356              	.LVL37:
+ 423:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 357              		.loc 1 423 13 is_stmt 1 view .LVU112
+ 423:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 358              		.loc 1 423 15 is_stmt 0 view .LVU113
+ 359 0064 10F0007F 		tst	r0, #33554432
+ 360 0068 22D0     		beq	.L40
+ 361              	.LVL38:
+ 362              	.L31:
+ 455:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 363              		.loc 1 455 13 is_stmt 1 view .LVU114
+ 458:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 364              		.loc 1 458 13 view .LVU115
+ 458:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 365              		.loc 1 458 22 is_stmt 0 view .LVU116
+ 366 006a 26F07F43 		bic	r3, r6, #-16777216
+ 367 006e 1E46     		mov	r6, r3
+ 368              	.LVL39:
+ 461:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 369              		.loc 1 461 9 is_stmt 1 view .LVU117
+ 464:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 370              		.loc 1 464 9 view .LVU118
+ 466:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 371              		.loc 1 466 52 view .LVU119
+ 468:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 372              		.loc 1 468 9 view .LVU120
+ 373              	.L16:
+ 469:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 374              		.loc 1 469 5 is_stmt 0 view .LVU121
+ 375 0070 3046     		mov	r0, r6
+ 376 0072 BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 377              	.LVL40:
+ 378              	.L38:
+ 332:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 379              		.loc 1 332 13 is_stmt 1 discriminator 8 view .LVU122
+ 380 0076 FFF7FEFF 		bl	ulSetInterruptMask
+ 381              	.LVL41:
+ 382              	.L24:
+ 332:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 383              		.loc 1 332 13 view .LVU123
+ 384 007a FEE7     		b	.L24
+ 385              	.LVL42:
+ 386              	.L25:
+ 387              	.LBB5:
+ 360:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 388              		.loc 1 360 18 view .LVU124
+ 360:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 389              		.loc 1 360 20 is_stmt 0 view .LVU125
+ 390 007c 069B     		ldr	r3, [sp, #24]
+ 391 007e 002B     		cmp	r3, #0
+ 392 0080 E8D0     		beq	.L26
+ 373:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 24
+
+
+ 393              		.loc 1 373 17 is_stmt 1 view .LVU126
+ 373:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 394              		.loc 1 373 19 is_stmt 0 view .LVU127
+ 395 0082 4346     		mov	r3, r8
+ 396 0084 5BB9     		cbnz	r3, .L34
+ 397              	.LVL43:
+ 373:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 398              		.loc 1 373 19 view .LVU128
+ 399              	.LBE5:
+ 319:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xWaitConditionMet, xAlreadyYielded;
+ 400              		.loc 1 319 31 view .LVU129
+ 401 0086 4146     		mov	r1, r8
+ 402              	.L27:
+ 403              	.LVL44:
+ 404              	.LBB6:
+ 379:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 405              		.loc 1 379 45 is_stmt 1 view .LVU130
+ 382:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 406              		.loc 1 382 17 view .LVU131
+ 382:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 407              		.loc 1 382 19 is_stmt 0 view .LVU132
+ 408 0088 0FB1     		cbz	r7, .L28
+ 384:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 409              		.loc 1 384 21 is_stmt 1 view .LVU133
+ 384:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 410              		.loc 1 384 35 is_stmt 0 view .LVU134
+ 411 008a 41F08061 		orr	r1, r1, #67108864
+ 412              	.LVL45:
+ 413              	.L28:
+ 388:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 414              		.loc 1 388 45 is_stmt 1 view .LVU135
+ 394:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 415              		.loc 1 394 17 view .LVU136
+ 416 008e 069A     		ldr	r2, [sp, #24]
+ 417 0090 2143     		orrs	r1, r1, r4
+ 418              	.LVL46:
+ 394:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 419              		.loc 1 394 17 is_stmt 0 view .LVU137
+ 420 0092 281D     		adds	r0, r5, #4
+ 421              	.LVL47:
+ 394:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 422              		.loc 1 394 17 view .LVU138
+ 423 0094 FFF7FEFF 		bl	vTaskPlaceOnUnorderedEventList
+ 424              	.LVL48:
+ 399:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 425              		.loc 1 399 17 is_stmt 1 view .LVU139
+ 399:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 426              		.loc 1 399 26 is_stmt 0 view .LVU140
+ 427 0098 0023     		movs	r3, #0
+ 428 009a 1E46     		mov	r6, r3
+ 429              	.LVL49:
+ 399:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 430              		.loc 1 399 26 view .LVU141
+ 431 009c DAE7     		b	.L26
+ 432              	.LVL50:
+ 433              	.L34:
+ 375:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 25
+
+
+ 434              		.loc 1 375 35 view .LVU142
+ 435 009e 4FF08071 		mov	r1, #16777216
+ 436 00a2 F1E7     		b	.L27
+ 437              	.LVL51:
+ 438              	.L33:
+ 348:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 439              		.loc 1 348 30 view .LVU143
+ 440 00a4 CDF81880 		str	r8, [sp, #24]
+ 441 00a8 D4E7     		b	.L26
+ 442              	.LVL52:
+ 443              	.L39:
+ 348:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 444              		.loc 1 348 30 view .LVU144
+ 445              	.LBE6:
+ 410:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 446              		.loc 1 410 17 is_stmt 1 view .LVU145
+ 447 00aa FFF7FEFF 		bl	vPortYield
+ 448              	.LVL53:
+ 410:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 449              		.loc 1 410 17 is_stmt 0 view .LVU146
+ 450 00ae D6E7     		b	.L30
+ 451              	.LVL54:
+ 452              	.L40:
+ 425:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 453              		.loc 1 425 17 is_stmt 1 view .LVU147
+ 454 00b0 FFF7FEFF 		bl	vPortEnterCritical
+ 455              	.LVL55:
+ 428:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 456              		.loc 1 428 21 view .LVU148
+ 428:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 457              		.loc 1 428 30 is_stmt 0 view .LVU149
+ 458 00b4 2B68     		ldr	r3, [r5]
+ 459 00b6 1E46     		mov	r6, r3
+ 460              	.LVL56:
+ 432:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 461              		.loc 1 432 21 is_stmt 1 view .LVU150
+ 432:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 462              		.loc 1 432 25 is_stmt 0 view .LVU151
+ 463 00b8 3A46     		mov	r2, r7
+ 464 00ba 2146     		mov	r1, r4
+ 465 00bc 1846     		mov	r0, r3
+ 466 00be FFF7FEFF 		bl	prvTestWaitCondition
+ 467              	.LVL57:
+ 432:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 468              		.loc 1 432 23 discriminator 1 view .LVU152
+ 469 00c2 20B1     		cbz	r0, .L32
+ 434:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         {
+ 470              		.loc 1 434 25 is_stmt 1 view .LVU153
+ 434:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         {
+ 471              		.loc 1 434 27 is_stmt 0 view .LVU154
+ 472 00c4 4246     		mov	r2, r8
+ 473 00c6 12B1     		cbz	r2, .L32
+ 474              	.LVL58:
+ 436:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         }
+ 475              		.loc 1 436 29 is_stmt 1 view .LVU155
+ 436:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         }
+ 476              		.loc 1 436 54 is_stmt 0 view .LVU156
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 26
+
+
+ 477 00c8 26EA0404 		bic	r4, r6, r4
+ 478              	.LVL59:
+ 436:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                         }
+ 479              		.loc 1 436 54 view .LVU157
+ 480 00cc 2C60     		str	r4, [r5]
+ 481              	.LVL60:
+ 482              	.L32:
+ 445:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 483              		.loc 1 445 49 is_stmt 1 view .LVU158
+ 448:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 484              		.loc 1 448 21 view .LVU159
+ 450:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 485              		.loc 1 450 17 view .LVU160
+ 486 00ce FFF7FEFF 		bl	vPortExitCritical
+ 487              	.LVL61:
+ 488 00d2 CAE7     		b	.L31
+ 489              		.cfi_endproc
+ 490              	.LFE3:
+ 492              		.section	.text.xEventGroupClearBits,"ax",%progbits
+ 493              		.align	1
+ 494              		.global	xEventGroupClearBits
+ 495              		.syntax unified
+ 496              		.thumb
+ 497              		.thumb_func
+ 499              	xEventGroupClearBits:
+ 500              	.LVL62:
+ 501              	.LFB4:
+ 474:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 502              		.loc 1 474 5 view -0
+ 503              		.cfi_startproc
+ 504              		@ args = 0, pretend = 0, frame = 0
+ 505              		@ frame_needed = 0, uses_anonymous_args = 0
+ 474:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 506              		.loc 1 474 5 is_stmt 0 view .LVU162
+ 507 0000 38B5     		push	{r3, r4, r5, lr}
+ 508              	.LCFI5:
+ 509              		.cfi_def_cfa_offset 16
+ 510              		.cfi_offset 3, -16
+ 511              		.cfi_offset 4, -12
+ 512              		.cfi_offset 5, -8
+ 513              		.cfi_offset 14, -4
+ 475:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxReturn;
+ 514              		.loc 1 475 9 is_stmt 1 view .LVU163
+ 515              	.LVL63:
+ 476:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 516              		.loc 1 476 9 view .LVU164
+ 478:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 517              		.loc 1 478 70 view .LVU165
+ 482:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToClear & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 518              		.loc 1 482 9 view .LVU166
+ 519 0002 38B1     		cbz	r0, .L47
+ 520 0004 0D46     		mov	r5, r1
+ 521 0006 0446     		mov	r4, r0
+ 482:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToClear & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 522              		.loc 1 482 36 view .LVU167
+ 483:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 523              		.loc 1 483 9 view .LVU168
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 27
+
+
+ 524 0008 B1F1807F 		cmp	r1, #16777216
+ 525 000c 05D3     		bcc	.L44
+ 483:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 526              		.loc 1 483 9 discriminator 1 view .LVU169
+ 527 000e FFF7FEFF 		bl	ulSetInterruptMask
+ 528              	.LVL64:
+ 529              	.L45:
+ 483:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 530              		.loc 1 483 9 view .LVU170
+ 531 0012 FEE7     		b	.L45
+ 532              	.LVL65:
+ 533              	.L47:
+ 482:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToClear & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 534              		.loc 1 482 9 discriminator 1 view .LVU171
+ 535 0014 FFF7FEFF 		bl	ulSetInterruptMask
+ 536              	.LVL66:
+ 537              	.L43:
+ 482:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToClear & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 538              		.loc 1 482 9 view .LVU172
+ 539 0018 FEE7     		b	.L43
+ 540              	.LVL67:
+ 541              	.L44:
+ 483:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 542              		.loc 1 483 79 view .LVU173
+ 485:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 543              		.loc 1 485 9 view .LVU174
+ 544 001a FFF7FEFF 		bl	vPortEnterCritical
+ 545              	.LVL68:
+ 487:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 546              		.loc 1 487 70 view .LVU175
+ 491:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 547              		.loc 1 491 13 view .LVU176
+ 491:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 548              		.loc 1 491 22 is_stmt 0 view .LVU177
+ 549 001e 2246     		mov	r2, r4
+ 550 0020 2468     		ldr	r4, [r4]
+ 551              	.LVL69:
+ 494:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 552              		.loc 1 494 13 is_stmt 1 view .LVU178
+ 494:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 553              		.loc 1 494 38 is_stmt 0 view .LVU179
+ 554 0022 24EA0503 		bic	r3, r4, r5
+ 555 0026 1360     		str	r3, [r2]
+ 496:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 556              		.loc 1 496 9 is_stmt 1 view .LVU180
+ 557 0028 FFF7FEFF 		bl	vPortExitCritical
+ 558              	.LVL70:
+ 498:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 559              		.loc 1 498 53 view .LVU181
+ 500:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 560              		.loc 1 500 9 view .LVU182
+ 501:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 561              		.loc 1 501 5 is_stmt 0 view .LVU183
+ 562 002c 2046     		mov	r0, r4
+ 563 002e 38BD     		pop	{r3, r4, r5, pc}
+ 501:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 564              		.loc 1 501 5 view .LVU184
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 28
+
+
+ 565              		.cfi_endproc
+ 566              	.LFE4:
+ 568              		.section	.text.vEventGroupClearBitsCallback,"ax",%progbits
+ 569              		.align	1
+ 570              		.global	vEventGroupClearBitsCallback
+ 571              		.syntax unified
+ 572              		.thumb
+ 573              		.thumb_func
+ 575              	vEventGroupClearBitsCallback:
+ 576              	.LVL71:
+ 577              	.LFB11:
+ 766:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_vEventGroupClearBitsCallback( pvEventGroup, ulBitsToClear );
+ 578              		.loc 1 766 5 is_stmt 1 view -0
+ 579              		.cfi_startproc
+ 580              		@ args = 0, pretend = 0, frame = 0
+ 581              		@ frame_needed = 0, uses_anonymous_args = 0
+ 766:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_vEventGroupClearBitsCallback( pvEventGroup, ulBitsToClear );
+ 582              		.loc 1 766 5 is_stmt 0 view .LVU186
+ 583 0000 08B5     		push	{r3, lr}
+ 584              	.LCFI6:
+ 585              		.cfi_def_cfa_offset 8
+ 586              		.cfi_offset 3, -8
+ 587              		.cfi_offset 14, -4
+ 767:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 588              		.loc 1 767 79 is_stmt 1 view .LVU187
+ 772:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 589              		.loc 1 772 9 view .LVU188
+ 772:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 590              		.loc 1 772 18 is_stmt 0 view .LVU189
+ 591 0002 FFF7FEFF 		bl	xEventGroupClearBits
+ 592              	.LVL72:
+ 774:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 593              		.loc 1 774 51 is_stmt 1 view .LVU190
+ 775:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 594              		.loc 1 775 5 is_stmt 0 view .LVU191
+ 595 0006 08BD     		pop	{r3, pc}
+ 596              		.cfi_endproc
+ 597              	.LFE11:
+ 599              		.section	.text.xEventGroupClearBitsFromISR,"ax",%progbits
+ 600              		.align	1
+ 601              		.global	xEventGroupClearBitsFromISR
+ 602              		.syntax unified
+ 603              		.thumb
+ 604              		.thumb_func
+ 606              	xEventGroupClearBitsFromISR:
+ 607              	.LVL73:
+ 608              	.LFB5:
+ 508:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             BaseType_t xReturn;
+ 609              		.loc 1 508 9 is_stmt 1 view -0
+ 610              		.cfi_startproc
+ 611              		@ args = 0, pretend = 0, frame = 0
+ 612              		@ frame_needed = 0, uses_anonymous_args = 0
+ 508:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             BaseType_t xReturn;
+ 613              		.loc 1 508 9 is_stmt 0 view .LVU193
+ 614 0000 08B5     		push	{r3, lr}
+ 615              	.LCFI7:
+ 616              		.cfi_def_cfa_offset 8
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 29
+
+
+ 617              		.cfi_offset 3, -8
+ 618              		.cfi_offset 14, -4
+ 619 0002 0A46     		mov	r2, r1
+ 509:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 620              		.loc 1 509 13 is_stmt 1 view .LVU194
+ 511:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 621              		.loc 1 511 81 view .LVU195
+ 513:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             xReturn = xTimerPendFunctionCallFromISR( vEventGroupClearBitsCallback, ( void * ) xEven
+ 622              		.loc 1 513 79 view .LVU196
+ 514:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 623              		.loc 1 514 13 view .LVU197
+ 514:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 624              		.loc 1 514 23 is_stmt 0 view .LVU198
+ 625 0004 0023     		movs	r3, #0
+ 626 0006 0146     		mov	r1, r0
+ 627              	.LVL74:
+ 514:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 628              		.loc 1 514 23 view .LVU199
+ 629 0008 0148     		ldr	r0, .L52
+ 630              	.LVL75:
+ 514:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 631              		.loc 1 514 23 view .LVU200
+ 632 000a FFF7FEFF 		bl	xTimerPendFunctionCallFromISR
+ 633              	.LVL76:
+ 516:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 634              		.loc 1 516 63 is_stmt 1 view .LVU201
+ 518:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 635              		.loc 1 518 13 view .LVU202
+ 519:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 636              		.loc 1 519 9 is_stmt 0 view .LVU203
+ 637 000e 08BD     		pop	{r3, pc}
+ 638              	.L53:
+ 639              		.align	2
+ 640              	.L52:
+ 641 0010 00000000 		.word	vEventGroupClearBitsCallback
+ 642              		.cfi_endproc
+ 643              	.LFE5:
+ 645              		.section	.text.xEventGroupGetBitsFromISR,"ax",%progbits
+ 646              		.align	1
+ 647              		.global	xEventGroupGetBitsFromISR
+ 648              		.syntax unified
+ 649              		.thumb
+ 650              		.thumb_func
+ 652              	xEventGroupGetBitsFromISR:
+ 653              	.LVL77:
+ 654              	.LFB6:
+ 525:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         UBaseType_t uxSavedInterruptStatus;
+ 655              		.loc 1 525 5 is_stmt 1 view -0
+ 656              		.cfi_startproc
+ 657              		@ args = 0, pretend = 0, frame = 0
+ 658              		@ frame_needed = 0, uses_anonymous_args = 0
+ 525:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         UBaseType_t uxSavedInterruptStatus;
+ 659              		.loc 1 525 5 is_stmt 0 view .LVU205
+ 660 0000 10B5     		push	{r4, lr}
+ 661              	.LCFI8:
+ 662              		.cfi_def_cfa_offset 8
+ 663              		.cfi_offset 4, -8
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 30
+
+
+ 664              		.cfi_offset 14, -4
+ 665 0002 0446     		mov	r4, r0
+ 526:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t const * const pxEventBits = xEventGroup;
+ 666              		.loc 1 526 9 is_stmt 1 view .LVU206
+ 527:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxReturn;
+ 667              		.loc 1 527 9 view .LVU207
+ 668              	.LVL78:
+ 528:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 669              		.loc 1 528 9 view .LVU208
+ 530:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 670              		.loc 1 530 60 view .LVU209
+ 535:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 671              		.loc 1 535 9 view .LVU210
+ 535:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 672              		.loc 1 535 34 is_stmt 0 view .LVU211
+ 673 0004 FFF7FEFF 		bl	ulSetInterruptMask
+ 674              	.LVL79:
+ 537:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 675              		.loc 1 537 13 is_stmt 1 view .LVU212
+ 537:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 676              		.loc 1 537 22 is_stmt 0 view .LVU213
+ 677 0008 2368     		ldr	r3, [r4]
+ 678 000a 1C46     		mov	r4, r3
+ 679              	.LVL80:
+ 539:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 680              		.loc 1 539 9 is_stmt 1 view .LVU214
+ 681 000c FFF7FEFF 		bl	vClearInterruptMask
+ 682              	.LVL81:
+ 541:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 683              		.loc 1 541 58 view .LVU215
+ 543:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 684              		.loc 1 543 9 view .LVU216
+ 544:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 685              		.loc 1 544 5 is_stmt 0 view .LVU217
+ 686 0010 2046     		mov	r0, r4
+ 687 0012 10BD     		pop	{r4, pc}
+ 544:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 688              		.loc 1 544 5 view .LVU218
+ 689              		.cfi_endproc
+ 690              	.LFE6:
+ 692              		.section	.text.xEventGroupSetBits,"ax",%progbits
+ 693              		.align	1
+ 694              		.global	xEventGroupSetBits
+ 695              		.syntax unified
+ 696              		.thumb
+ 697              		.thumb_func
+ 699              	xEventGroupSetBits:
+ 700              	.LVL82:
+ 701              	.LFB7:
+ 549:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ListItem_t * pxListItem;
+ 702              		.loc 1 549 5 is_stmt 1 view -0
+ 703              		.cfi_startproc
+ 704              		@ args = 0, pretend = 0, frame = 0
+ 705              		@ frame_needed = 0, uses_anonymous_args = 0
+ 549:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ListItem_t * pxListItem;
+ 706              		.loc 1 549 5 is_stmt 0 view .LVU220
+ 707 0000 F8B5     		push	{r3, r4, r5, r6, r7, lr}
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 31
+
+
+ 708              	.LCFI9:
+ 709              		.cfi_def_cfa_offset 24
+ 710              		.cfi_offset 3, -24
+ 711              		.cfi_offset 4, -20
+ 712              		.cfi_offset 5, -16
+ 713              		.cfi_offset 6, -12
+ 714              		.cfi_offset 7, -8
+ 715              		.cfi_offset 14, -4
+ 550:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ListItem_t * pxNext;
+ 716              		.loc 1 550 9 is_stmt 1 view .LVU221
+ 551:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ListItem_t const * pxListEnd;
+ 717              		.loc 1 551 9 view .LVU222
+ 552:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         List_t const * pxList;
+ 718              		.loc 1 552 9 view .LVU223
+ 553:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxBitsToClear = 0, uxBitsWaitedFor, uxControlBits, uxReturnBits;
+ 719              		.loc 1 553 9 view .LVU224
+ 554:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 720              		.loc 1 554 9 view .LVU225
+ 721              	.LVL83:
+ 555:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xMatchFound = pdFALSE;
+ 722              		.loc 1 555 9 view .LVU226
+ 556:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 723              		.loc 1 556 9 view .LVU227
+ 558:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 724              		.loc 1 558 66 view .LVU228
+ 562:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToSet & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 725              		.loc 1 562 9 view .LVU229
+ 726 0002 38B1     		cbz	r0, .L68
+ 727 0004 0D46     		mov	r5, r1
+ 728 0006 0446     		mov	r4, r0
+ 562:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToSet & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 729              		.loc 1 562 36 view .LVU230
+ 563:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 730              		.loc 1 563 9 view .LVU231
+ 731 0008 B1F1807F 		cmp	r1, #16777216
+ 732 000c 05D3     		bcc	.L59
+ 563:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 733              		.loc 1 563 9 discriminator 1 view .LVU232
+ 734 000e FFF7FEFF 		bl	ulSetInterruptMask
+ 735              	.LVL84:
+ 736              	.L60:
+ 563:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 737              		.loc 1 563 9 view .LVU233
+ 738 0012 FEE7     		b	.L60
+ 739              	.LVL85:
+ 740              	.L68:
+ 562:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToSet & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 741              		.loc 1 562 9 discriminator 1 view .LVU234
+ 742 0014 FFF7FEFF 		bl	ulSetInterruptMask
+ 743              	.LVL86:
+ 744              	.L58:
+ 562:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( ( uxBitsToSet & eventEVENT_BITS_CONTROL_BYTES ) == 0 );
+ 745              		.loc 1 562 9 view .LVU235
+ 746 0018 FEE7     		b	.L58
+ 747              	.LVL87:
+ 748              	.L59:
+ 563:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 32
+
+
+ 749              		.loc 1 563 77 view .LVU236
+ 565:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         pxListEnd = listGET_END_MARKER( pxList );
+ 750              		.loc 1 565 9 view .LVU237
+ 566:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         vTaskSuspendAll();
+ 751              		.loc 1 566 9 view .LVU238
+ 566:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         vTaskSuspendAll();
+ 752              		.loc 1 566 19 is_stmt 0 view .LVU239
+ 753 001a 00F10C06 		add	r6, r0, #12
+ 754              	.LVL88:
+ 567:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 755              		.loc 1 567 9 is_stmt 1 view .LVU240
+ 756 001e FFF7FEFF 		bl	vTaskSuspendAll
+ 757              	.LVL89:
+ 569:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 758              		.loc 1 569 66 view .LVU241
+ 571:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 759              		.loc 1 571 13 view .LVU242
+ 571:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 760              		.loc 1 571 24 is_stmt 0 view .LVU243
+ 761 0022 2069     		ldr	r0, [r4, #16]
+ 762              	.LVL90:
+ 574:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 763              		.loc 1 574 13 is_stmt 1 view .LVU244
+ 574:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 764              		.loc 1 574 24 is_stmt 0 view .LVU245
+ 765 0024 2368     		ldr	r3, [r4]
+ 574:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 766              		.loc 1 574 38 view .LVU246
+ 767 0026 2B43     		orrs	r3, r3, r5
+ 768 0028 2360     		str	r3, [r4]
+ 577:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 769              		.loc 1 577 13 is_stmt 1 view .LVU247
+ 554:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 770              		.loc 1 554 21 is_stmt 0 view .LVU248
+ 771 002a 0027     		movs	r7, #0
+ 577:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 772              		.loc 1 577 18 view .LVU249
+ 773 002c 0AE0     		b	.L61
+ 774              	.LVL91:
+ 775              	.L62:
+ 599:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 776              		.loc 1 599 22 is_stmt 1 view .LVU250
+ 599:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 777              		.loc 1 599 57 is_stmt 0 view .LVU251
+ 778 002e 2168     		ldr	r1, [r4]
+ 599:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 779              		.loc 1 599 24 view .LVU252
+ 780 0030 32EA0101 		bics	r1, r2, r1
+ 781 0034 05D1     		bne	.L64
+ 599:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 782              		.loc 1 599 24 view .LVU253
+ 783 0036 11E0     		b	.L63
+ 784              	.LVL92:
+ 785              	.L65:
+ 618:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 786              		.loc 1 618 49 is_stmt 1 view .LVU254
+ 626:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 33
+
+
+ 787              		.loc 1 626 21 view .LVU255
+ 626:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 788              		.loc 1 626 79 is_stmt 0 view .LVU256
+ 789 0038 2168     		ldr	r1, [r4]
+ 626:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 790              		.loc 1 626 21 view .LVU257
+ 791 003a 41F00071 		orr	r1, r1, #33554432
+ 792 003e FFF7FEFF 		bl	vTaskRemoveFromUnorderedEventList
+ 793              	.LVL93:
+ 794              	.L64:
+ 549:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         ListItem_t * pxListItem;
+ 795              		.loc 1 549 5 view .LVU258
+ 796 0042 2846     		mov	r0, r5
+ 797              	.LVL94:
+ 798              	.L61:
+ 577:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 799              		.loc 1 577 31 is_stmt 1 view .LVU259
+ 800 0044 B042     		cmp	r0, r6
+ 801 0046 0ED0     		beq	.L69
+ 579:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxBitsWaitedFor = listGET_LIST_ITEM_VALUE( pxListItem );
+ 802              		.loc 1 579 17 view .LVU260
+ 579:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxBitsWaitedFor = listGET_LIST_ITEM_VALUE( pxListItem );
+ 803              		.loc 1 579 24 is_stmt 0 view .LVU261
+ 804 0048 4568     		ldr	r5, [r0, #4]
+ 805              	.LVL95:
+ 580:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xMatchFound = pdFALSE;
+ 806              		.loc 1 580 17 is_stmt 1 view .LVU262
+ 580:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xMatchFound = pdFALSE;
+ 807              		.loc 1 580 33 is_stmt 0 view .LVU263
+ 808 004a 0368     		ldr	r3, [r0]
+ 809              	.LVL96:
+ 581:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 810              		.loc 1 581 17 is_stmt 1 view .LVU264
+ 584:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 uxBitsWaitedFor &= ~eventEVENT_BITS_CONTROL_BYTES;
+ 811              		.loc 1 584 17 view .LVU265
+ 585:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 812              		.loc 1 585 17 view .LVU266
+ 585:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 813              		.loc 1 585 33 is_stmt 0 view .LVU267
+ 814 004c 23F07F42 		bic	r2, r3, #-16777216
+ 815              	.LVL97:
+ 587:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 816              		.loc 1 587 17 is_stmt 1 view .LVU268
+ 587:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 817              		.loc 1 587 19 is_stmt 0 view .LVU269
+ 818 0050 13F0806F 		tst	r3, #67108864
+ 819 0054 EBD1     		bne	.L62
+ 590:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 820              		.loc 1 590 21 is_stmt 1 view .LVU270
+ 590:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 821              		.loc 1 590 56 is_stmt 0 view .LVU271
+ 822 0056 2168     		ldr	r1, [r4]
+ 590:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 823              		.loc 1 590 23 view .LVU272
+ 824 0058 1142     		tst	r1, r2
+ 825 005a F2D0     		beq	.L64
+ 826              	.L63:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 34
+
+
+ 827              	.LVL98:
+ 612:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 828              		.loc 1 612 21 is_stmt 1 view .LVU273
+ 612:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 829              		.loc 1 612 23 is_stmt 0 view .LVU274
+ 830 005c 13F0807F 		tst	r3, #16777216
+ 831 0060 EAD0     		beq	.L65
+ 614:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 832              		.loc 1 614 25 is_stmt 1 view .LVU275
+ 614:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 833              		.loc 1 614 39 is_stmt 0 view .LVU276
+ 834 0062 1743     		orrs	r7, r7, r2
+ 835              	.LVL99:
+ 614:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 836              		.loc 1 614 39 view .LVU277
+ 837 0064 E8E7     		b	.L65
+ 838              	.LVL100:
+ 839              	.L69:
+ 637:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 840              		.loc 1 637 13 is_stmt 1 view .LVU278
+ 637:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 841              		.loc 1 637 24 is_stmt 0 view .LVU279
+ 842 0066 2568     		ldr	r5, [r4]
+ 637:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 843              		.loc 1 637 38 view .LVU280
+ 844 0068 25EA0705 		bic	r5, r5, r7
+ 845 006c 2560     		str	r5, [r4]
+ 640:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 846              		.loc 1 640 13 is_stmt 1 view .LVU281
+ 847              	.LVL101:
+ 642:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 848              		.loc 1 642 9 view .LVU282
+ 642:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 849              		.loc 1 642 18 is_stmt 0 view .LVU283
+ 850 006e FFF7FEFF 		bl	xTaskResumeAll
+ 851              	.LVL102:
+ 644:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 852              		.loc 1 644 55 is_stmt 1 view .LVU284
+ 646:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 853              		.loc 1 646 9 view .LVU285
+ 647:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 854              		.loc 1 647 5 is_stmt 0 view .LVU286
+ 855 0072 2846     		mov	r0, r5
+ 856 0074 F8BD     		pop	{r3, r4, r5, r6, r7, pc}
+ 647:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 857              		.loc 1 647 5 view .LVU287
+ 858              		.cfi_endproc
+ 859              	.LFE7:
+ 861              		.section	.text.xEventGroupSync,"ax",%progbits
+ 862              		.align	1
+ 863              		.global	xEventGroupSync
+ 864              		.syntax unified
+ 865              		.thumb
+ 866              		.thumb_func
+ 868              	xEventGroupSync:
+ 869              	.LVL103:
+ 870              	.LFB2:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 35
+
+
+ 189:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxOriginalBitValue, uxReturn;
+ 871              		.loc 1 189 5 is_stmt 1 view -0
+ 872              		.cfi_startproc
+ 873              		@ args = 0, pretend = 0, frame = 0
+ 874              		@ frame_needed = 0, uses_anonymous_args = 0
+ 189:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventBits_t uxOriginalBitValue, uxReturn;
+ 875              		.loc 1 189 5 is_stmt 0 view .LVU289
+ 876 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 877              	.LCFI10:
+ 878              		.cfi_def_cfa_offset 24
+ 879              		.cfi_offset 4, -24
+ 880              		.cfi_offset 5, -20
+ 881              		.cfi_offset 6, -16
+ 882              		.cfi_offset 7, -12
+ 883              		.cfi_offset 8, -8
+ 884              		.cfi_offset 14, -4
+ 190:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 885              		.loc 1 190 9 is_stmt 1 view .LVU290
+ 191:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xAlreadyYielded;
+ 886              		.loc 1 191 9 view .LVU291
+ 887              	.LVL104:
+ 192:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xTimeoutOccurred = pdFALSE;
+ 888              		.loc 1 192 9 view .LVU292
+ 193:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 889              		.loc 1 193 9 view .LVU293
+ 195:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 890              		.loc 1 195 94 view .LVU294
+ 197:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 891              		.loc 1 197 9 view .LVU295
+ 892 0004 B2F1807F 		cmp	r2, #16777216
+ 893 0008 07D2     		bcs	.L85
+ 894 000a 8046     		mov	r8, r0
+ 895 000c 0E46     		mov	r6, r1
+ 896 000e 1446     		mov	r4, r2
+ 897 0010 1F46     		mov	r7, r3
+ 197:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 898              		.loc 1 197 81 view .LVU296
+ 198:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 899              		.loc 1 198 9 view .LVU297
+ 900 0012 2AB9     		cbnz	r2, .L73
+ 198:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 901              		.loc 1 198 9 discriminator 1 view .LVU298
+ 902 0014 FFF7FEFF 		bl	ulSetInterruptMask
+ 903              	.LVL105:
+ 904              	.L74:
+ 198:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 905              		.loc 1 198 9 view .LVU299
+ 906 0018 FEE7     		b	.L74
+ 907              	.LVL106:
+ 908              	.L85:
+ 197:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 909              		.loc 1 197 9 discriminator 1 view .LVU300
+ 910 001a FFF7FEFF 		bl	ulSetInterruptMask
+ 911              	.LVL107:
+ 912              	.L72:
+ 197:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         configASSERT( uxBitsToWaitFor != 0 );
+ 913              		.loc 1 197 9 view .LVU301
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 36
+
+
+ 914 001e FEE7     		b	.L72
+ 915              	.LVL108:
+ 916              	.L73:
+ 198:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         #if ( ( INCLUDE_xTaskGetSchedulerState == 1 ) || ( configUSE_TIMERS == 1 ) )
+ 917              		.loc 1 198 45 view .LVU302
+ 201:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 918              		.loc 1 201 13 view .LVU303
+ 919 0020 FFF7FEFF 		bl	xTaskGetSchedulerState
+ 920              	.LVL109:
+ 201:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 921              		.loc 1 201 13 is_stmt 0 discriminator 1 view .LVU304
+ 922 0024 00B9     		cbnz	r0, .L75
+ 201:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 923              		.loc 1 201 13 discriminator 3 view .LVU305
+ 924 0026 0FBB     		cbnz	r7, .L86
+ 925              	.L75:
+ 201:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 926              		.loc 1 201 114 is_stmt 1 view .LVU306
+ 205:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 927              		.loc 1 205 9 view .LVU307
+ 928 0028 FFF7FEFF 		bl	vTaskSuspendAll
+ 929              	.LVL110:
+ 207:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 930              		.loc 1 207 13 view .LVU308
+ 207:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 931              		.loc 1 207 32 is_stmt 0 view .LVU309
+ 932 002c 4046     		mov	r0, r8
+ 933 002e D8F80050 		ldr	r5, [r8]
+ 934              	.LVL111:
+ 209:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 935              		.loc 1 209 13 is_stmt 1 view .LVU310
+ 209:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 936              		.loc 1 209 22 is_stmt 0 view .LVU311
+ 937 0032 3146     		mov	r1, r6
+ 938 0034 FFF7FEFF 		bl	xEventGroupSetBits
+ 939              	.LVL112:
+ 211:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 940              		.loc 1 211 13 is_stmt 1 view .LVU312
+ 211:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 941              		.loc 1 211 40 is_stmt 0 view .LVU313
+ 942 0038 3346     		mov	r3, r6
+ 943 003a 2B43     		orrs	r3, r3, r5
+ 944 003c 1D46     		mov	r5, r3
+ 945              	.LVL113:
+ 211:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 946              		.loc 1 211 15 view .LVU314
+ 947 003e 34EA0303 		bics	r3, r4, r3
+ 948 0042 16D0     		beq	.L87
+ 224:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 949              		.loc 1 224 17 is_stmt 1 view .LVU315
+ 224:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 950              		.loc 1 224 19 is_stmt 0 view .LVU316
+ 951 0044 F7B9     		cbnz	r7, .L88
+ 243:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xTimeoutOccurred = pdTRUE;
+ 952              		.loc 1 243 21 is_stmt 1 view .LVU317
+ 243:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xTimeoutOccurred = pdTRUE;
+ 953              		.loc 1 243 30 is_stmt 0 view .LVU318
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 37
+
+
+ 954 0046 D8F80030 		ldr	r3, [r8]
+ 955 004a 1D46     		mov	r5, r3
+ 956              	.LVL114:
+ 244:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 957              		.loc 1 244 21 is_stmt 1 view .LVU319
+ 958              	.L78:
+ 248:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 959              		.loc 1 248 9 view .LVU320
+ 248:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 960              		.loc 1 248 27 is_stmt 0 view .LVU321
+ 961 004c FFF7FEFF 		bl	xTaskResumeAll
+ 962              	.LVL115:
+ 250:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 963              		.loc 1 250 9 is_stmt 1 view .LVU322
+ 250:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 964              		.loc 1 250 11 is_stmt 0 view .LVU323
+ 965 0050 4FB1     		cbz	r7, .L70
+ 252:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 966              		.loc 1 252 13 is_stmt 1 view .LVU324
+ 252:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 967              		.loc 1 252 15 is_stmt 0 view .LVU325
+ 968 0052 08B3     		cbz	r0, .L89
+ 969              	.LVL116:
+ 970              	.L81:
+ 258:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 971              		.loc 1 258 41 is_stmt 1 view .LVU326
+ 265:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 972              		.loc 1 265 13 view .LVU327
+ 265:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 973              		.loc 1 265 24 is_stmt 0 view .LVU328
+ 974 0054 FFF7FEFF 		bl	uxTaskResetEventItemValue
+ 975              	.LVL117:
+ 976 0058 0546     		mov	r5, r0
+ 977              	.LVL118:
+ 267:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 978              		.loc 1 267 13 is_stmt 1 view .LVU329
+ 267:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 979              		.loc 1 267 15 is_stmt 0 view .LVU330
+ 980 005a 10F0007F 		tst	r0, #33554432
+ 981 005e 1ED0     		beq	.L90
+ 982              	.LVL119:
+ 983              	.L82:
+ 294:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 984              		.loc 1 294 13 is_stmt 1 view .LVU331
+ 298:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 985              		.loc 1 298 13 view .LVU332
+ 298:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 986              		.loc 1 298 22 is_stmt 0 view .LVU333
+ 987 0060 25F07F43 		bic	r3, r5, #-16777216
+ 988 0064 1D46     		mov	r5, r3
+ 989              	.LVL120:
+ 301:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 990              		.loc 1 301 9 is_stmt 1 view .LVU334
+ 304:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 991              		.loc 1 304 9 view .LVU335
+ 306:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 992              		.loc 1 306 48 view .LVU336
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 38
+
+
+ 308:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 993              		.loc 1 308 9 view .LVU337
+ 994              	.L70:
+ 309:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 995              		.loc 1 309 5 is_stmt 0 view .LVU338
+ 996 0066 2846     		mov	r0, r5
+ 997 0068 BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 998              	.LVL121:
+ 999              	.L86:
+ 201:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 1000              		.loc 1 201 13 is_stmt 1 discriminator 8 view .LVU339
+ 1001 006c FFF7FEFF 		bl	ulSetInterruptMask
+ 1002              	.LVL122:
+ 1003              	.L76:
+ 201:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 1004              		.loc 1 201 13 view .LVU340
+ 1005 0070 FEE7     		b	.L76
+ 1006              	.LVL123:
+ 1007              	.L87:
+ 214:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1008              		.loc 1 214 17 view .LVU341
+ 218:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1009              		.loc 1 218 17 view .LVU342
+ 218:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1010              		.loc 1 218 28 is_stmt 0 view .LVU343
+ 1011 0072 D8F80030 		ldr	r3, [r8]
+ 218:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1012              		.loc 1 218 42 view .LVU344
+ 1013 0076 23EA0403 		bic	r3, r3, r4
+ 1014 007a C8F80030 		str	r3, [r8]
+ 220:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1015              		.loc 1 220 17 is_stmt 1 view .LVU345
+ 1016              	.LVL124:
+ 220:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1017              		.loc 1 220 30 is_stmt 0 view .LVU346
+ 1018 007e 0023     		movs	r3, #0
+ 1019 0080 1F46     		mov	r7, r3
+ 1020 0082 E3E7     		b	.L78
+ 1021              	.LVL125:
+ 1022              	.L88:
+ 226:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1023              		.loc 1 226 93 is_stmt 1 view .LVU347
+ 231:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1024              		.loc 1 231 21 view .LVU348
+ 1025 0084 3A46     		mov	r2, r7
+ 1026 0086 44F0A061 		orr	r1, r4, #83886080
+ 1027 008a 4346     		mov	r3, r8
+ 1028 008c 181D     		adds	r0, r3, #4
+ 1029 008e FFF7FEFF 		bl	vTaskPlaceOnUnorderedEventList
+ 1030              	.LVL126:
+ 237:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 1031              		.loc 1 237 21 view .LVU349
+ 237:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 1032              		.loc 1 237 30 is_stmt 0 view .LVU350
+ 1033 0092 0023     		movs	r3, #0
+ 1034 0094 1D46     		mov	r5, r3
+ 1035 0096 D9E7     		b	.L78
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 39
+
+
+ 1036              	.LVL127:
+ 1037              	.L89:
+ 254:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1038              		.loc 1 254 17 is_stmt 1 view .LVU351
+ 1039 0098 FFF7FEFF 		bl	vPortYield
+ 1040              	.LVL128:
+ 254:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1041              		.loc 1 254 17 is_stmt 0 view .LVU352
+ 1042 009c DAE7     		b	.L81
+ 1043              	.LVL129:
+ 1044              	.L90:
+ 270:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 1045              		.loc 1 270 17 is_stmt 1 view .LVU353
+ 1046 009e FFF7FEFF 		bl	vPortEnterCritical
+ 1047              	.LVL130:
+ 272:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1048              		.loc 1 272 21 view .LVU354
+ 272:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1049              		.loc 1 272 30 is_stmt 0 view .LVU355
+ 1050 00a2 D8F80030 		ldr	r3, [r8]
+ 1051 00a6 1D46     		mov	r5, r3
+ 1052              	.LVL131:
+ 278:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 1053              		.loc 1 278 21 is_stmt 1 view .LVU356
+ 278:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 1054              		.loc 1 278 23 is_stmt 0 view .LVU357
+ 1055 00a8 34EA0303 		bics	r3, r4, r3
+ 1056              	.LVL132:
+ 278:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     {
+ 1057              		.loc 1 278 23 view .LVU358
+ 1058 00ac 02D0     		beq	.L91
+ 1059              	.LVL133:
+ 1060              	.L83:
+ 284:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 1061              		.loc 1 284 49 is_stmt 1 view .LVU359
+ 287:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1062              		.loc 1 287 17 view .LVU360
+ 1063 00ae FFF7FEFF 		bl	vPortExitCritical
+ 1064              	.LVL134:
+ 289:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1065              		.loc 1 289 17 view .LVU361
+ 289:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1066              		.loc 1 289 17 is_stmt 0 view .LVU362
+ 1067 00b2 D5E7     		b	.L82
+ 1068              	.LVL135:
+ 1069              	.L91:
+ 280:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 1070              		.loc 1 280 25 is_stmt 1 view .LVU363
+ 280:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 1071              		.loc 1 280 50 is_stmt 0 view .LVU364
+ 1072 00b4 25EA0404 		bic	r4, r5, r4
+ 1073              	.LVL136:
+ 280:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     }
+ 1074              		.loc 1 280 50 view .LVU365
+ 1075 00b8 C8F80040 		str	r4, [r8]
+ 1076 00bc F7E7     		b	.L83
+ 1077              		.cfi_endproc
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 40
+
+
+ 1078              	.LFE2:
+ 1080              		.section	.text.vEventGroupSetBitsCallback,"ax",%progbits
+ 1081              		.align	1
+ 1082              		.global	vEventGroupSetBitsCallback
+ 1083              		.syntax unified
+ 1084              		.thumb
+ 1085              		.thumb_func
+ 1087              	vEventGroupSetBitsCallback:
+ 1088              	.LVL137:
+ 1089              	.LFB10:
+ 750:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_vEventGroupSetBitsCallback( pvEventGroup, ulBitsToSet );
+ 1090              		.loc 1 750 5 is_stmt 1 view -0
+ 1091              		.cfi_startproc
+ 1092              		@ args = 0, pretend = 0, frame = 0
+ 1093              		@ frame_needed = 0, uses_anonymous_args = 0
+ 750:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         traceENTER_vEventGroupSetBitsCallback( pvEventGroup, ulBitsToSet );
+ 1094              		.loc 1 750 5 is_stmt 0 view .LVU367
+ 1095 0000 08B5     		push	{r3, lr}
+ 1096              	.LCFI11:
+ 1097              		.cfi_def_cfa_offset 8
+ 1098              		.cfi_offset 3, -8
+ 1099              		.cfi_offset 14, -4
+ 751:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1100              		.loc 1 751 75 is_stmt 1 view .LVU368
+ 756:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1101              		.loc 1 756 9 view .LVU369
+ 756:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1102              		.loc 1 756 18 is_stmt 0 view .LVU370
+ 1103 0002 FFF7FEFF 		bl	xEventGroupSetBits
+ 1104              	.LVL138:
+ 758:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 1105              		.loc 1 758 49 is_stmt 1 view .LVU371
+ 759:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 1106              		.loc 1 759 5 is_stmt 0 view .LVU372
+ 1107 0006 08BD     		pop	{r3, pc}
+ 1108              		.cfi_endproc
+ 1109              	.LFE10:
+ 1111              		.section	.text.vEventGroupDelete,"ax",%progbits
+ 1112              		.align	1
+ 1113              		.global	vEventGroupDelete
+ 1114              		.syntax unified
+ 1115              		.thumb
+ 1116              		.thumb_func
+ 1118              	vEventGroupDelete:
+ 1119              	.LVL139:
+ 1120              	.LFB8:
+ 651:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 1121              		.loc 1 651 5 is_stmt 1 view -0
+ 1122              		.cfi_startproc
+ 1123              		@ args = 0, pretend = 0, frame = 0
+ 1124              		@ frame_needed = 0, uses_anonymous_args = 0
+ 651:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         EventGroup_t * pxEventBits = xEventGroup;
+ 1125              		.loc 1 651 5 is_stmt 0 view .LVU374
+ 1126 0000 10B5     		push	{r4, lr}
+ 1127              	.LCFI12:
+ 1128              		.cfi_def_cfa_offset 8
+ 1129              		.cfi_offset 4, -8
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 41
+
+
+ 1130              		.cfi_offset 14, -4
+ 652:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         const List_t * pxTasksWaitingForBits;
+ 1131              		.loc 1 652 9 is_stmt 1 view .LVU375
+ 1132              	.LVL140:
+ 653:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1133              		.loc 1 653 9 view .LVU376
+ 655:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1134              		.loc 1 655 52 view .LVU377
+ 657:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1135              		.loc 1 657 9 view .LVU378
+ 1136 0002 70B1     		cbz	r0, .L103
+ 1137 0004 0446     		mov	r4, r0
+ 657:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1138              		.loc 1 657 36 view .LVU379
+ 659:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1139              		.loc 1 659 9 view .LVU380
+ 1140              	.LVL141:
+ 661:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 1141              		.loc 1 661 9 view .LVU381
+ 1142 0006 FFF7FEFF 		bl	vTaskSuspendAll
+ 1143              	.LVL142:
+ 663:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1144              		.loc 1 663 51 view .LVU382
+ 665:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 1145              		.loc 1 665 13 view .LVU383
+ 1146              	.L97:
+ 665:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 1147              		.loc 1 665 69 view .LVU384
+ 665:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 1148              		.loc 1 665 20 is_stmt 0 view .LVU385
+ 1149 000a 6368     		ldr	r3, [r4, #4]
+ 665:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 1150              		.loc 1 665 69 view .LVU386
+ 1151 000c 7BB1     		cbz	r3, .L104
+ 669:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vTaskRemoveFromUnorderedEventList( pxTasksWaitingForBits->xListEnd.pxNext, eventUNB
+ 1152              		.loc 1 669 17 is_stmt 1 view .LVU387
+ 1153 000e 2069     		ldr	r0, [r4, #16]
+ 1154 0010 04F10C03 		add	r3, r4, #12
+ 1155 0014 9842     		cmp	r0, r3
+ 1156 0016 07D0     		beq	.L105
+ 669:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vTaskRemoveFromUnorderedEventList( pxTasksWaitingForBits->xListEnd.pxNext, eventUNB
+ 1157              		.loc 1 669 134 view .LVU388
+ 670:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1158              		.loc 1 670 17 view .LVU389
+ 1159 0018 4FF00071 		mov	r1, #33554432
+ 1160 001c FFF7FEFF 		bl	vTaskRemoveFromUnorderedEventList
+ 1161              	.LVL143:
+ 1162 0020 F3E7     		b	.L97
+ 1163              	.LVL144:
+ 1164              	.L103:
+ 657:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1165              		.loc 1 657 9 discriminator 1 view .LVU390
+ 1166 0022 FFF7FEFF 		bl	ulSetInterruptMask
+ 1167              	.LVL145:
+ 1168              	.L96:
+ 657:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1169              		.loc 1 657 9 view .LVU391
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 42
+
+
+ 1170 0026 FEE7     		b	.L96
+ 1171              	.LVL146:
+ 1172              	.L105:
+ 669:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vTaskRemoveFromUnorderedEventList( pxTasksWaitingForBits->xListEnd.pxNext, eventUNB
+ 1173              		.loc 1 669 17 discriminator 1 view .LVU392
+ 1174 0028 FFF7FEFF 		bl	ulSetInterruptMask
+ 1175              	.LVL147:
+ 1176              	.L99:
+ 669:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 vTaskRemoveFromUnorderedEventList( pxTasksWaitingForBits->xListEnd.pxNext, eventUNB
+ 1177              		.loc 1 669 17 view .LVU393
+ 1178 002c FEE7     		b	.L99
+ 1179              	.L104:
+ 673:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1180              		.loc 1 673 9 view .LVU394
+ 673:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1181              		.loc 1 673 18 is_stmt 0 view .LVU395
+ 1182 002e FFF7FEFF 		bl	xTaskResumeAll
+ 1183              	.LVL148:
+ 685:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 1184              		.loc 1 685 13 is_stmt 1 view .LVU396
+ 685:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 1185              		.loc 1 685 28 is_stmt 0 view .LVU397
+ 1186 0032 237F     		ldrb	r3, [r4, #28]	@ zero_extendqisi2
+ 685:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 1187              		.loc 1 685 15 view .LVU398
+ 1188 0034 03B1     		cbz	r3, .L106
+ 1189              	.L94:
+ 697:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 1190              		.loc 1 697 5 view .LVU399
+ 1191 0036 10BD     		pop	{r4, pc}
+ 1192              	.LVL149:
+ 1193              	.L106:
+ 687:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1194              		.loc 1 687 17 is_stmt 1 view .LVU400
+ 1195 0038 2046     		mov	r0, r4
+ 1196 003a FFF7FEFF 		bl	vPortFree
+ 1197              	.LVL150:
+ 691:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 1198              		.loc 1 691 41 view .LVU401
+ 696:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     }
+ 1199              		.loc 1 696 40 view .LVU402
+ 697:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 1200              		.loc 1 697 5 is_stmt 0 view .LVU403
+ 1201 003e FAE7     		b	.L94
+ 1202              		.cfi_endproc
+ 1203              	.LFE8:
+ 1205              		.section	.text.xEventGroupGetStaticBuffer,"ax",%progbits
+ 1206              		.align	1
+ 1207              		.global	xEventGroupGetStaticBuffer
+ 1208              		.syntax unified
+ 1209              		.thumb
+ 1210              		.thumb_func
+ 1212              	xEventGroupGetStaticBuffer:
+ 1213              	.LVL151:
+ 1214              	.LFB9:
+ 703:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             BaseType_t xReturn;
+ 1215              		.loc 1 703 9 is_stmt 1 view -0
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 43
+
+
+ 1216              		.cfi_startproc
+ 1217              		@ args = 0, pretend = 0, frame = 0
+ 1218              		@ frame_needed = 0, uses_anonymous_args = 0
+ 703:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             BaseType_t xReturn;
+ 1219              		.loc 1 703 9 is_stmt 0 view .LVU405
+ 1220 0000 08B5     		push	{r3, lr}
+ 1221              	.LCFI13:
+ 1222              		.cfi_def_cfa_offset 8
+ 1223              		.cfi_offset 3, -8
+ 1224              		.cfi_offset 14, -4
+ 704:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             EventGroup_t * pxEventBits = xEventGroup;
+ 1225              		.loc 1 704 13 is_stmt 1 view .LVU406
+ 705:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1226              		.loc 1 705 13 view .LVU407
+ 1227              	.LVL152:
+ 707:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1228              		.loc 1 707 86 view .LVU408
+ 709:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( ppxEventGroupBuffer );
+ 1229              		.loc 1 709 13 view .LVU409
+ 1230 0002 28B1     		cbz	r0, .L115
+ 709:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( ppxEventGroupBuffer );
+ 1231              		.loc 1 709 40 view .LVU410
+ 710:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1232              		.loc 1 710 13 view .LVU411
+ 1233 0004 39B1     		cbz	r1, .L116
+ 710:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1234              		.loc 1 710 48 view .LVU412
+ 715:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 1235              		.loc 1 715 17 view .LVU413
+ 715:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 1236              		.loc 1 715 32 is_stmt 0 view .LVU414
+ 1237 0006 027F     		ldrb	r2, [r0, #28]	@ zero_extendqisi2
+ 715:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 {
+ 1238              		.loc 1 715 19 view .LVU415
+ 1239 0008 012A     		cmp	r2, #1
+ 1240 000a 07D0     		beq	.L117
+ 725:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 1241              		.loc 1 725 29 view .LVU416
+ 1242 000c 0020     		movs	r0, #0
+ 1243              	.LVL153:
+ 739:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1244              		.loc 1 739 62 is_stmt 1 view .LVU417
+ 741:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 1245              		.loc 1 741 13 view .LVU418
+ 1246              	.L107:
+ 742:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #endif /* configSUPPORT_STATIC_ALLOCATION */
+ 1247              		.loc 1 742 9 is_stmt 0 view .LVU419
+ 1248 000e 08BD     		pop	{r3, pc}
+ 1249              	.LVL154:
+ 1250              	.L115:
+ 709:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( ppxEventGroupBuffer );
+ 1251              		.loc 1 709 13 is_stmt 1 discriminator 1 view .LVU420
+ 1252 0010 FFF7FEFF 		bl	ulSetInterruptMask
+ 1253              	.LVL155:
+ 1254              	.L109:
+ 709:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             configASSERT( ppxEventGroupBuffer );
+ 1255              		.loc 1 709 13 view .LVU421
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 44
+
+
+ 1256 0014 FEE7     		b	.L109
+ 1257              	.LVL156:
+ 1258              	.L116:
+ 710:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1259              		.loc 1 710 13 discriminator 1 view .LVU422
+ 1260 0016 FFF7FEFF 		bl	ulSetInterruptMask
+ 1261              	.LVL157:
+ 1262              	.L111:
+ 710:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 1263              		.loc 1 710 13 view .LVU423
+ 1264 001a FEE7     		b	.L111
+ 1265              	.LVL158:
+ 1266              	.L117:
+ 720:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xReturn = pdTRUE;
+ 1267              		.loc 1 720 21 view .LVU424
+ 720:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                     xReturn = pdTRUE;
+ 1268              		.loc 1 720 42 is_stmt 0 view .LVU425
+ 1269 001c 0860     		str	r0, [r1]
+ 721:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 1270              		.loc 1 721 21 is_stmt 1 view .LVU426
+ 1271              	.LVL159:
+ 721:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 1272              		.loc 1 721 29 is_stmt 0 view .LVU427
+ 1273 001e 0120     		movs	r0, #1
+ 1274              	.LVL160:
+ 721:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 }
+ 1275              		.loc 1 721 29 view .LVU428
+ 1276 0020 F5E7     		b	.L107
+ 1277              		.cfi_endproc
+ 1278              	.LFE9:
+ 1280              		.section	.text.xEventGroupSetBitsFromISR,"ax",%progbits
+ 1281              		.align	1
+ 1282              		.global	xEventGroupSetBitsFromISR
+ 1283              		.syntax unified
+ 1284              		.thumb
+ 1285              		.thumb_func
+ 1287              	xEventGroupSetBitsFromISR:
+ 1288              	.LVL161:
+ 1289              	.LFB13:
+ 813:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 814:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 815:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #if ( ( configUSE_TRACE_FACILITY == 1 ) && ( INCLUDE_xTimerPendFunctionCall == 1 ) && ( configU
+ 816:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 817:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         BaseType_t xEventGroupSetBitsFromISR( EventGroupHandle_t xEventGroup,
+ 818:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                               const EventBits_t uxBitsToSet,
+ 819:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                               BaseType_t * pxHigherPriorityTaskWoken )
+ 820:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 1290              		.loc 1 820 9 is_stmt 1 view -0
+ 1291              		.cfi_startproc
+ 1292              		@ args = 0, pretend = 0, frame = 0
+ 1293              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1294              		.loc 1 820 9 is_stmt 0 view .LVU430
+ 1295 0000 08B5     		push	{r3, lr}
+ 1296              	.LCFI14:
+ 1297              		.cfi_def_cfa_offset 8
+ 1298              		.cfi_offset 3, -8
+ 1299              		.cfi_offset 14, -4
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 45
+
+
+ 1300 0002 1346     		mov	r3, r2
+ 821:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             BaseType_t xReturn;
+ 1301              		.loc 1 821 13 is_stmt 1 view .LVU431
+ 822:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 823:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceENTER_xEventGroupSetBitsFromISR( xEventGroup, uxBitsToSet, pxHigherPriorityTaskWok
+ 1302              		.loc 1 823 104 view .LVU432
+ 824:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 825:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceEVENT_GROUP_SET_BITS_FROM_ISR( xEventGroup, uxBitsToSet );
+ 1303              		.loc 1 825 75 view .LVU433
+ 826:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             xReturn = xTimerPendFunctionCallFromISR( vEventGroupSetBitsCallback, ( void * ) xEventG
+ 1304              		.loc 1 826 13 view .LVU434
+ 1305              		.loc 1 826 23 is_stmt 0 view .LVU435
+ 1306 0004 0A46     		mov	r2, r1
+ 1307              	.LVL162:
+ 1308              		.loc 1 826 23 view .LVU436
+ 1309 0006 0146     		mov	r1, r0
+ 1310              	.LVL163:
+ 1311              		.loc 1 826 23 view .LVU437
+ 1312 0008 0148     		ldr	r0, .L120
+ 1313              	.LVL164:
+ 1314              		.loc 1 826 23 view .LVU438
+ 1315 000a FFF7FEFF 		bl	xTimerPendFunctionCallFromISR
+ 1316              	.LVL165:
+ 827:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 828:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceRETURN_xEventGroupSetBitsFromISR( xReturn );
+ 1317              		.loc 1 828 61 is_stmt 1 view .LVU439
+ 829:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 830:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             return xReturn;
+ 1318              		.loc 1 830 13 view .LVU440
+ 831:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 1319              		.loc 1 831 9 is_stmt 0 view .LVU441
+ 1320 000e 08BD     		pop	{r3, pc}
+ 1321              	.L121:
+ 1322              		.align	2
+ 1323              	.L120:
+ 1324 0010 00000000 		.word	vEventGroupSetBitsCallback
+ 1325              		.cfi_endproc
+ 1326              	.LFE13:
+ 1328              		.section	.text.uxEventGroupGetNumber,"ax",%progbits
+ 1329              		.align	1
+ 1330              		.global	uxEventGroupGetNumber
+ 1331              		.syntax unified
+ 1332              		.thumb
+ 1333              		.thumb_func
+ 1335              	uxEventGroupGetNumber:
+ 1336              	.LVL166:
+ 1337              	.LFB14:
+ 832:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 833:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #endif /* if ( ( configUSE_TRACE_FACILITY == 1 ) && ( INCLUDE_xTimerPendFunctionCall == 1 ) && 
+ 834:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 835:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 836:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #if ( configUSE_TRACE_FACILITY == 1 )
+ 837:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 838:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         UBaseType_t uxEventGroupGetNumber( void * xEventGroup )
+ 839:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 1338              		.loc 1 839 9 is_stmt 1 view -0
+ 1339              		.cfi_startproc
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 46
+
+
+ 1340              		@ args = 0, pretend = 0, frame = 0
+ 1341              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1342              		@ link register save eliminated.
+ 840:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             UBaseType_t xReturn;
+ 1343              		.loc 1 840 13 view .LVU443
+ 841:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 842:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* MISRA Ref 11.5.2 [Opaque pointer] */
+ 843:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA.md#rule
+ 844:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* coverity[misra_c_2012_rule_11_5_violation] */
+ 845:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             EventGroup_t const * pxEventBits = ( EventGroup_t * ) xEventGroup;
+ 1344              		.loc 1 845 13 view .LVU444
+ 846:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 847:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceENTER_uxEventGroupGetNumber( xEventGroup );
+ 1345              		.loc 1 847 60 view .LVU445
+ 848:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 849:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             if( xEventGroup == NULL )
+ 1346              		.loc 1 849 13 view .LVU446
+ 1347              		.loc 1 849 15 is_stmt 0 view .LVU447
+ 1348 0000 00B1     		cbz	r0, .L122
+ 850:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 851:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xReturn = 0;
+ 852:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 853:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             else
+ 854:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             {
+ 855:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                 xReturn = pxEventBits->uxEventGroupNumber;
+ 1349              		.loc 1 855 17 is_stmt 1 view .LVU448
+ 1350              		.loc 1 855 25 is_stmt 0 view .LVU449
+ 1351 0002 8069     		ldr	r0, [r0, #24]
+ 1352              	.LVL167:
+ 1353              	.L122:
+ 856:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             }
+ 857:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 858:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceRETURN_uxEventGroupGetNumber( xReturn );
+ 859:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 860:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             return xReturn;
+ 861:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 1354              		.loc 1 861 9 view .LVU450
+ 1355 0004 7047     		bx	lr
+ 1356              		.cfi_endproc
+ 1357              	.LFE14:
+ 1359              		.section	.text.vEventGroupSetNumber,"ax",%progbits
+ 1360              		.align	1
+ 1361              		.global	vEventGroupSetNumber
+ 1362              		.syntax unified
+ 1363              		.thumb
+ 1364              		.thumb_func
+ 1366              	vEventGroupSetNumber:
+ 1367              	.LVL168:
+ 1368              	.LFB15:
+ 862:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 863:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #endif /* configUSE_TRACE_FACILITY */
+ 864:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** /*-----------------------------------------------------------*/
+ 865:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 866:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****     #if ( configUSE_TRACE_FACILITY == 1 )
+ 867:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 868:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         void vEventGroupSetNumber( void * xEventGroup,
+ 869:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****                                    UBaseType_t uxEventGroupNumber )
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 47
+
+
+ 870:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         {
+ 1369              		.loc 1 870 9 is_stmt 1 view -0
+ 1370              		.cfi_startproc
+ 1371              		@ args = 0, pretend = 0, frame = 0
+ 1372              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1373              		@ link register save eliminated.
+ 871:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceENTER_vEventGroupSetNumber( xEventGroup, uxEventGroupNumber );
+ 1374              		.loc 1 871 79 view .LVU452
+ 872:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 873:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* MISRA Ref 11.5.2 [Opaque pointer] */
+ 874:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* More details at: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/MISRA.md#rule
+ 875:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             /* coverity[misra_c_2012_rule_11_5_violation] */
+ 876:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             ( ( EventGroup_t * ) xEventGroup )->uxEventGroupNumber = uxEventGroupNumber;
+ 1375              		.loc 1 876 13 view .LVU453
+ 1376              		.loc 1 876 68 is_stmt 0 view .LVU454
+ 1377 0000 8161     		str	r1, [r0, #24]
+ 877:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c **** 
+ 878:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****             traceRETURN_vEventGroupSetNumber();
+ 1378              		.loc 1 878 47 is_stmt 1 view .LVU455
+ 879:Middlewares/Third_Party/FreeRTOS/Source/event_groups.c ****         }
+ 1379              		.loc 1 879 9 is_stmt 0 view .LVU456
+ 1380 0002 7047     		bx	lr
+ 1381              		.cfi_endproc
+ 1382              	.LFE15:
+ 1384              		.text
+ 1385              	.Letext0:
+ 1386              		.file 2 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/lib/gcc/arm-none-eabi/15.3.1/includ
+ 1387              		.file 3 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/machine/_defa
+ 1388              		.file 4 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
+ 1389              		.file 5 "Middlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM33_NTZ/non_secure/portmacrocom
+ 1390              		.file 6 "Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h"
+ 1391              		.file 7 "Middlewares/Third_Party/FreeRTOS/Source/include/list.h"
+ 1392              		.file 8 "Middlewares/Third_Party/FreeRTOS/Source/include/timers.h"
+ 1393              		.file 9 "Middlewares/Third_Party/FreeRTOS/Source/include/event_groups.h"
+ 1394              		.file 10 "Middlewares/Third_Party/FreeRTOS/Source/include/portable.h"
+ 1395              		.file 11 "Middlewares/Third_Party/FreeRTOS/Source/include/task.h"
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s 			page 48
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 event_groups.c
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:22     .text.prvTestWaitCondition:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:27     .text.prvTestWaitCondition:00000000 prvTestWaitCondition
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:81     .text.xEventGroupCreateStatic:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:87     .text.xEventGroupCreateStatic:00000000 xEventGroupCreateStatic
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:169    .text.xEventGroupCreate:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:175    .text.xEventGroupCreate:00000000 xEventGroupCreate
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:222    .text.xEventGroupWaitBits:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:228    .text.xEventGroupWaitBits:00000000 xEventGroupWaitBits
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:493    .text.xEventGroupClearBits:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:499    .text.xEventGroupClearBits:00000000 xEventGroupClearBits
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:569    .text.vEventGroupClearBitsCallback:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:575    .text.vEventGroupClearBitsCallback:00000000 vEventGroupClearBitsCallback
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:600    .text.xEventGroupClearBitsFromISR:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:606    .text.xEventGroupClearBitsFromISR:00000000 xEventGroupClearBitsFromISR
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:641    .text.xEventGroupClearBitsFromISR:00000010 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:646    .text.xEventGroupGetBitsFromISR:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:652    .text.xEventGroupGetBitsFromISR:00000000 xEventGroupGetBitsFromISR
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:693    .text.xEventGroupSetBits:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:699    .text.xEventGroupSetBits:00000000 xEventGroupSetBits
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:862    .text.xEventGroupSync:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:868    .text.xEventGroupSync:00000000 xEventGroupSync
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1081   .text.vEventGroupSetBitsCallback:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1087   .text.vEventGroupSetBitsCallback:00000000 vEventGroupSetBitsCallback
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1112   .text.vEventGroupDelete:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1118   .text.vEventGroupDelete:00000000 vEventGroupDelete
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1206   .text.xEventGroupGetStaticBuffer:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1212   .text.xEventGroupGetStaticBuffer:00000000 xEventGroupGetStaticBuffer
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1281   .text.xEventGroupSetBitsFromISR:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1287   .text.xEventGroupSetBitsFromISR:00000000 xEventGroupSetBitsFromISR
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1324   .text.xEventGroupSetBitsFromISR:00000010 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1329   .text.uxEventGroupGetNumber:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1335   .text.uxEventGroupGetNumber:00000000 uxEventGroupGetNumber
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1360   .text.vEventGroupSetNumber:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//cceEJk8h.s:1366   .text.vEventGroupSetNumber:00000000 vEventGroupSetNumber
+
+UNDEFINED SYMBOLS
+ulSetInterruptMask
+vListInitialise
+pvPortMalloc
+xTaskGetSchedulerState
+vTaskSuspendAll
+xTaskResumeAll
+uxTaskResetEventItemValue
+vTaskPlaceOnUnorderedEventList
+vPortYield
+vPortEnterCritical
+vPortExitCritical
+xTimerPendFunctionCallFromISR
+vClearInterruptMask
+vTaskRemoveFromUnorderedEventList
+vPortFree

@@ -59,6 +59,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define LD1_Pin GPIO_PIN_7
+#define LD1_GPIO_Port GPIOA
 #define MOTORA_IN2_Pin GPIO_PIN_6
 #define MOTORA_IN2_GPIO_Port GPIOA
 #define MOTORA_IN1_Pin GPIO_PIN_5
@@ -67,12 +69,12 @@ void Error_Handler(void);
 #define MOTORB_IN2_GPIO_Port GPIOC
 #define MOTORB_IN1_Pin GPIO_PIN_7
 #define MOTORB_IN1_GPIO_Port GPIOB
-#define ENC_2_Pin GPIO_PIN_6
-#define ENC_2_GPIO_Port GPIOB
-#define ENC_2_EXTI_IRQn EXTI6_IRQn
-#define ENC_1_Pin GPIO_PIN_5
-#define ENC_1_GPIO_Port GPIOB
-#define ENC_1_EXTI_IRQn EXTI5_IRQn
+#define ENCOB_Pin GPIO_PIN_6
+#define ENCOB_GPIO_Port GPIOB
+#define ENCOB_EXTI_IRQn EXTI6_IRQn
+#define ENCOA_Pin GPIO_PIN_5
+#define ENCOA_GPIO_Port GPIOB
+#define ENCOA_EXTI_IRQn EXTI5_IRQn
 #define TCRT_CH1_Pin GPIO_PIN_11
 #define TCRT_CH1_GPIO_Port GPIOA
 #define VL_RIGHT_Pin GPIO_PIN_2

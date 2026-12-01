@@ -1,0 +1,479 @@
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 1
+
+
+   1              		.cpu cortex-m33
+   2              		.arch armv8-m.main
+   3              		.fpu fpv5-sp-d16
+   4              		.arch_extension dsp
+   5              		.eabi_attribute 27, 1
+   6              		.eabi_attribute 28, 1
+   7              		.eabi_attribute 20, 1
+   8              		.eabi_attribute 21, 1
+   9              		.eabi_attribute 23, 3
+  10              		.eabi_attribute 24, 1
+  11              		.eabi_attribute 25, 1
+  12              		.eabi_attribute 26, 1
+  13              		.eabi_attribute 30, 1
+  14              		.eabi_attribute 34, 1
+  15              		.eabi_attribute 18, 4
+  16              		.file	"stm32wbaxx_hal_timebase_tim.c"
+  17              		.text
+  18              	.Ltext0:
+  19              		.cfi_sections	.debug_frame
+  20              		.file 1 "Core/Src/stm32wbaxx_hal_timebase_tim.c"
+  21              		.section	.text.HAL_InitTick,"ax",%progbits
+  22              		.align	1
+  23              		.global	HAL_InitTick
+  24              		.syntax unified
+  25              		.thumb
+  26              		.thumb_func
+  28              	HAL_InitTick:
+  29              	.LVL0:
+  30              	.LFB467:
+   1:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* USER CODE BEGIN Header */
+   2:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /**
+   3:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   ******************************************************************************
+   4:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @file    stm32wbaxx_hal_timebase_tim.c
+   5:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @brief   HAL time base based on the hardware TIM.
+   6:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   ******************************************************************************
+   7:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @attention
+   8:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   *
+   9:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * Copyright (c) 2026 STMicroelectronics.
+  10:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * All rights reserved.
+  11:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   *
+  12:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  13:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * in the root directory of this software component.
+  14:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  15:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   *
+  16:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   ******************************************************************************
+  17:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   */
+  18:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* USER CODE END Header */
+  19:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  20:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* Includes ------------------------------------------------------------------*/
+  21:Core/Src/stm32wbaxx_hal_timebase_tim.c **** #include "stm32wbaxx_hal.h"
+  22:Core/Src/stm32wbaxx_hal_timebase_tim.c **** #include "stm32wbaxx_hal_tim.h"
+  23:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  24:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* Private typedef -----------------------------------------------------------*/
+  25:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* Private define ------------------------------------------------------------*/
+  26:Core/Src/stm32wbaxx_hal_timebase_tim.c **** #define TIM_CNT_FREQ 1000000U /* Timer frequency counter : 1 MHz */
+  27:Core/Src/stm32wbaxx_hal_timebase_tim.c **** #define TIM_FREQ     1000U    /* Timer frequency : 1 kHz => to have 1 ms interrupt */
+  28:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* Private macro -------------------------------------------------------------*/
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 2
+
+
+  29:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* Private variables ---------------------------------------------------------*/
+  30:Core/Src/stm32wbaxx_hal_timebase_tim.c **** TIM_HandleTypeDef        htim2;
+  31:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* Private function prototypes -----------------------------------------------*/
+  32:Core/Src/stm32wbaxx_hal_timebase_tim.c **** void TIM2_IRQHandler(void);
+  33:Core/Src/stm32wbaxx_hal_timebase_tim.c **** #if (USE_HAL_TIM_REGISTER_CALLBACKS == 1U)
+  34:Core/Src/stm32wbaxx_hal_timebase_tim.c **** void TimeBase_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim);
+  35:Core/Src/stm32wbaxx_hal_timebase_tim.c **** #endif
+  36:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /* Private functions ---------------------------------------------------------*/
+  37:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  38:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /**
+  39:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @brief  This function configures the TIM2 as a time base source.
+  40:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   *         The time source is configured  to have 1ms time base with a dedicated
+  41:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   *         Tick interrupt priority.
+  42:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @note   This function is called  automatically at the beginning of program after
+  43:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   *         reset by HAL_Init() or at any time when clock is configured, by HAL_RCC_ClockConfig().
+  44:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @param  TickPriority: Tick interrupt priority.
+  45:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @retval HAL status
+  46:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   */
+  47:Core/Src/stm32wbaxx_hal_timebase_tim.c **** HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority)
+  48:Core/Src/stm32wbaxx_hal_timebase_tim.c **** {
+  31              		.loc 1 48 1 view -0
+  32              		.cfi_startproc
+  33              		@ args = 0, pretend = 0, frame = 40
+  34              		@ frame_needed = 0, uses_anonymous_args = 0
+  35              		.loc 1 48 1 is_stmt 0 view .LVU1
+  36 0000 30B5     		push	{r4, r5, lr}
+  37              	.LCFI0:
+  38              		.cfi_def_cfa_offset 12
+  39              		.cfi_offset 4, -12
+  40              		.cfi_offset 5, -8
+  41              		.cfi_offset 14, -4
+  42 0002 8BB0     		sub	sp, sp, #44
+  43              	.LCFI1:
+  44              		.cfi_def_cfa_offset 56
+  45 0004 0446     		mov	r4, r0
+  49:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   RCC_ClkInitTypeDef    clkconfig;
+  46              		.loc 1 49 3 is_stmt 1 view .LVU2
+  50:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   uint32_t              uwTimclock, uwAPB1Prescaler;
+  47              		.loc 1 50 3 view .LVU3
+  51:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   uint32_t              uwPrescalerValue;
+  48              		.loc 1 51 3 view .LVU4
+  52:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   uint32_t              pFLatency;
+  49              		.loc 1 52 3 view .LVU5
+  53:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  54:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   HAL_StatusTypeDef     Status;
+  50              		.loc 1 54 3 view .LVU6
+  55:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  56:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Enable TIM2 clock */
+  57:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   __HAL_RCC_TIM2_CLK_ENABLE();
+  51              		.loc 1 57 3 view .LVU7
+  52              	.LBB2:
+  53              		.loc 1 57 3 view .LVU8
+  54              		.loc 1 57 3 view .LVU9
+  55 0006 234B     		ldr	r3, .L9
+  56 0008 D3F89C20 		ldr	r2, [r3, #156]
+  57 000c 42F00102 		orr	r2, r2, #1
+  58 0010 C3F89C20 		str	r2, [r3, #156]
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 3
+
+
+  59              		.loc 1 57 3 view .LVU10
+  60 0014 D3F89C30 		ldr	r3, [r3, #156]
+  61 0018 03F00103 		and	r3, r3, #1
+  62 001c 0093     		str	r3, [sp]
+  63              		.loc 1 57 3 view .LVU11
+  64 001e 009B     		ldr	r3, [sp]
+  65              	.LBE2:
+  66              		.loc 1 57 3 view .LVU12
+  58:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  59:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Get clock configuration */
+  60:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   HAL_RCC_GetClockConfig(&clkconfig, &pFLatency);
+  67              		.loc 1 60 3 view .LVU13
+  68 0020 01A9     		add	r1, sp, #4
+  69 0022 02A8     		add	r0, sp, #8
+  70              	.LVL1:
+  71              		.loc 1 60 3 is_stmt 0 view .LVU14
+  72 0024 FFF7FEFF 		bl	HAL_RCC_GetClockConfig
+  73              	.LVL2:
+  61:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  62:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Get APB1 prescaler */
+  63:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   uwAPB1Prescaler = clkconfig.APB1CLKDivider;
+  74              		.loc 1 63 3 is_stmt 1 view .LVU15
+  75              		.loc 1 63 19 is_stmt 0 view .LVU16
+  76 0028 059B     		ldr	r3, [sp, #20]
+  77              	.LVL3:
+  64:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Compute TIM2 clock */
+  65:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   if (uwAPB1Prescaler == RCC_HCLK_DIV1)
+  78              		.loc 1 65 3 is_stmt 1 view .LVU17
+  79              		.loc 1 65 6 is_stmt 0 view .LVU18
+  80 002a E3B9     		cbnz	r3, .L2
+  66:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   {
+  67:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     uwTimclock = HAL_RCC_GetPCLK1Freq();
+  81              		.loc 1 67 5 is_stmt 1 view .LVU19
+  82              		.loc 1 67 18 is_stmt 0 view .LVU20
+  83 002c FFF7FEFF 		bl	HAL_RCC_GetPCLK1Freq
+  84              	.LVL4:
+  85              		.loc 1 67 18 view .LVU21
+  86 0030 0346     		mov	r3, r0
+  87              	.LVL5:
+  88              	.L3:
+  68:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   }
+  69:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   else
+  70:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   {
+  71:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     uwTimclock = 2UL * HAL_RCC_GetPCLK1Freq();
+  72:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   }
+  73:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  74:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Compute the prescaler value to have TIM2 counter clock equal to TIM_CNT_FREQ */
+  75:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   uwPrescalerValue = (uint32_t) ((uwTimclock / TIM_CNT_FREQ) - 1U);
+  89              		.loc 1 75 3 is_stmt 1 view .LVU22
+  90              		.loc 1 75 46 is_stmt 0 view .LVU23
+  91 0032 194A     		ldr	r2, .L9+4
+  92 0034 A2FB0323 		umull	r2, r3, r2, r3
+  93              	.LVL6:
+  94              		.loc 1 75 46 view .LVU24
+  95 0038 9B0C     		lsrs	r3, r3, #18
+  96              		.loc 1 75 20 view .LVU25
+  97 003a 013B     		subs	r3, r3, #1
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 4
+
+
+  98              	.LVL7:
+  76:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  77:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Initialize TIM2 */
+  78:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   htim2.Instance = TIM2;
+  99              		.loc 1 78 3 is_stmt 1 view .LVU26
+ 100              		.loc 1 78 18 is_stmt 0 view .LVU27
+ 101 003c 1748     		ldr	r0, .L9+8
+ 102 003e 4FF08042 		mov	r2, #1073741824
+ 103 0042 0260     		str	r2, [r0]
+  79:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  80:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Initialize TIMx peripheral as follow:
+  81:Core/Src/stm32wbaxx_hal_timebase_tim.c ****    * Period = [(TIM_CNT_FREQ/TIM_FREQ) - 1]. to have a (1/TIM_FREQ) s time base.
+  82:Core/Src/stm32wbaxx_hal_timebase_tim.c ****    * Prescaler = (uwTimclock/TIM_CNT_FREQ - 1) to have a TIM_CNT_FREQ counter clock.
+  83:Core/Src/stm32wbaxx_hal_timebase_tim.c ****    * ClockDivision = 0
+  84:Core/Src/stm32wbaxx_hal_timebase_tim.c ****    * Counter direction = Up
+  85:Core/Src/stm32wbaxx_hal_timebase_tim.c ****    */
+  86:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   htim2.Init.Period = (TIM_CNT_FREQ / TIM_FREQ) - 1U;
+ 104              		.loc 1 86 3 is_stmt 1 view .LVU28
+ 105              		.loc 1 86 21 is_stmt 0 view .LVU29
+ 106 0044 40F2E732 		movw	r2, #999
+ 107 0048 C260     		str	r2, [r0, #12]
+  87:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   htim2.Init.Prescaler = uwPrescalerValue;
+ 108              		.loc 1 87 3 is_stmt 1 view .LVU30
+ 109              		.loc 1 87 24 is_stmt 0 view .LVU31
+ 110 004a 4360     		str	r3, [r0, #4]
+  88:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   htim2.Init.ClockDivision = 0;
+ 111              		.loc 1 88 3 is_stmt 1 view .LVU32
+ 112              		.loc 1 88 28 is_stmt 0 view .LVU33
+ 113 004c 0023     		movs	r3, #0
+ 114              	.LVL8:
+ 115              		.loc 1 88 28 view .LVU34
+ 116 004e 0361     		str	r3, [r0, #16]
+  89:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+ 117              		.loc 1 89 3 is_stmt 1 view .LVU35
+ 118              		.loc 1 89 26 is_stmt 0 view .LVU36
+ 119 0050 8360     		str	r3, [r0, #8]
+  90:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+  91:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   Status = HAL_TIM_Base_Init(&htim2);
+ 120              		.loc 1 91 3 is_stmt 1 view .LVU37
+ 121              		.loc 1 91 12 is_stmt 0 view .LVU38
+ 122 0052 FFF7FEFF 		bl	HAL_TIM_Base_Init
+ 123              	.LVL9:
+  92:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   if (Status == HAL_OK)
+ 124              		.loc 1 92 3 is_stmt 1 view .LVU39
+ 125              		.loc 1 92 6 is_stmt 0 view .LVU40
+ 126 0056 0546     		mov	r5, r0
+ 127 0058 48B1     		cbz	r0, .L7
+ 128              	.LVL10:
+ 129              	.L4:
+  93:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   {
+  94:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     /* Start the TIM time Base generation in interrupt mode */
+  95:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     Status = HAL_TIM_Base_Start_IT(&htim2);
+  96:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     if (Status == HAL_OK)
+  97:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     {
+  98:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       if (TickPriority < (1UL << __NVIC_PRIO_BITS))
+  99:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       {
+ 100:Core/Src/stm32wbaxx_hal_timebase_tim.c ****         /* Enable the TIM2 global Interrupt */
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 5
+
+
+ 101:Core/Src/stm32wbaxx_hal_timebase_tim.c ****         HAL_NVIC_SetPriority(TIM2_IRQn, TickPriority, 0U);
+ 102:Core/Src/stm32wbaxx_hal_timebase_tim.c ****         uwTickPrio = TickPriority;
+ 103:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       }
+ 104:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       else
+ 105:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       {
+ 106:Core/Src/stm32wbaxx_hal_timebase_tim.c ****         Status = HAL_ERROR;
+ 107:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       }
+ 108:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     }
+ 109:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   }
+ 110:Core/Src/stm32wbaxx_hal_timebase_tim.c **** #if (USE_HAL_TIM_REGISTER_CALLBACKS == 1U)
+ 111:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   HAL_TIM_RegisterCallback(&htim2, HAL_TIM_PERIOD_ELAPSED_CB_ID, TimeBase_TIM_PeriodElapsedCallback
+ 112:Core/Src/stm32wbaxx_hal_timebase_tim.c **** #endif
+ 113:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Enable the TIM2 global Interrupt */
+ 114:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   HAL_NVIC_EnableIRQ(TIM2_IRQn);
+ 130              		.loc 1 114 3 is_stmt 1 view .LVU41
+ 131 005a 2920     		movs	r0, #41
+ 132 005c FFF7FEFF 		bl	HAL_NVIC_EnableIRQ
+ 133              	.LVL11:
+ 115:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+ 116:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Return function Status */
+ 117:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   return Status;
+ 134              		.loc 1 117 3 view .LVU42
+ 118:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+ 119:Core/Src/stm32wbaxx_hal_timebase_tim.c **** }
+ 135              		.loc 1 119 1 is_stmt 0 view .LVU43
+ 136 0060 2846     		mov	r0, r5
+ 137 0062 0BB0     		add	sp, sp, #44
+ 138              	.LCFI2:
+ 139              		.cfi_remember_state
+ 140              		.cfi_def_cfa_offset 12
+ 141              		@ sp needed
+ 142 0064 30BD     		pop	{r4, r5, pc}
+ 143              	.LVL12:
+ 144              	.L2:
+ 145              	.LCFI3:
+ 146              		.cfi_restore_state
+  71:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   }
+ 147              		.loc 1 71 5 is_stmt 1 view .LVU44
+  71:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   }
+ 148              		.loc 1 71 24 is_stmt 0 view .LVU45
+ 149 0066 FFF7FEFF 		bl	HAL_RCC_GetPCLK1Freq
+ 150              	.LVL13:
+  71:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   }
+ 151              		.loc 1 71 16 discriminator 1 view .LVU46
+ 152 006a 4300     		lsls	r3, r0, #1
+ 153 006c E1E7     		b	.L3
+ 154              	.LVL14:
+ 155              	.L7:
+  95:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     if (Status == HAL_OK)
+ 156              		.loc 1 95 5 is_stmt 1 view .LVU47
+  95:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     if (Status == HAL_OK)
+ 157              		.loc 1 95 14 is_stmt 0 view .LVU48
+ 158 006e 0B48     		ldr	r0, .L9+8
+ 159              	.LVL15:
+  95:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     if (Status == HAL_OK)
+ 160              		.loc 1 95 14 view .LVU49
+ 161 0070 FFF7FEFF 		bl	HAL_TIM_Base_Start_IT
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 6
+
+
+ 162              	.LVL16:
+  96:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     {
+ 163              		.loc 1 96 5 is_stmt 1 view .LVU50
+  96:Core/Src/stm32wbaxx_hal_timebase_tim.c ****     {
+ 164              		.loc 1 96 8 is_stmt 0 view .LVU51
+ 165 0074 0546     		mov	r5, r0
+ 166 0076 0028     		cmp	r0, #0
+ 167 0078 EFD1     		bne	.L4
+  98:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       {
+ 168              		.loc 1 98 7 is_stmt 1 view .LVU52
+  98:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       {
+ 169              		.loc 1 98 10 is_stmt 0 view .LVU53
+ 170 007a 0F2C     		cmp	r4, #15
+ 171 007c 02D9     		bls	.L8
+ 106:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       }
+ 172              		.loc 1 106 16 view .LVU54
+ 173 007e 0123     		movs	r3, #1
+ 174 0080 1D46     		mov	r5, r3
+ 175 0082 EAE7     		b	.L4
+ 176              	.L8:
+ 101:Core/Src/stm32wbaxx_hal_timebase_tim.c ****         uwTickPrio = TickPriority;
+ 177              		.loc 1 101 9 is_stmt 1 view .LVU55
+ 178 0084 0246     		mov	r2, r0
+ 179 0086 2146     		mov	r1, r4
+ 180 0088 2920     		movs	r0, #41
+ 181              	.LVL17:
+ 101:Core/Src/stm32wbaxx_hal_timebase_tim.c ****         uwTickPrio = TickPriority;
+ 182              		.loc 1 101 9 is_stmt 0 view .LVU56
+ 183 008a FFF7FEFF 		bl	HAL_NVIC_SetPriority
+ 184              	.LVL18:
+ 102:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       }
+ 185              		.loc 1 102 9 is_stmt 1 view .LVU57
+ 102:Core/Src/stm32wbaxx_hal_timebase_tim.c ****       }
+ 186              		.loc 1 102 20 is_stmt 0 view .LVU58
+ 187 008e 044B     		ldr	r3, .L9+12
+ 188 0090 1C60     		str	r4, [r3]
+ 189 0092 E2E7     		b	.L4
+ 190              	.L10:
+ 191              		.align	2
+ 192              	.L9:
+ 193 0094 000C0246 		.word	1174539264
+ 194 0098 83DE1B43 		.word	1125899907
+ 195 009c 00000000 		.word	htim2
+ 196 00a0 00000000 		.word	uwTickPrio
+ 197              		.cfi_endproc
+ 198              	.LFE467:
+ 200              		.section	.text.HAL_SuspendTick,"ax",%progbits
+ 201              		.align	1
+ 202              		.global	HAL_SuspendTick
+ 203              		.syntax unified
+ 204              		.thumb
+ 205              		.thumb_func
+ 207              	HAL_SuspendTick:
+ 208              	.LFB468:
+ 120:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+ 121:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /**
+ 122:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @brief  Suspend Tick increment.
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 7
+
+
+ 123:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @note   Disable the tick increment by disabling TIM2 update interrupt.
+ 124:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @param  None
+ 125:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @retval None
+ 126:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   */
+ 127:Core/Src/stm32wbaxx_hal_timebase_tim.c **** void HAL_SuspendTick(void)
+ 128:Core/Src/stm32wbaxx_hal_timebase_tim.c **** {
+ 209              		.loc 1 128 1 is_stmt 1 view -0
+ 210              		.cfi_startproc
+ 211              		@ args = 0, pretend = 0, frame = 0
+ 212              		@ frame_needed = 0, uses_anonymous_args = 0
+ 213              		@ link register save eliminated.
+ 129:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Disable TIM2 update Interrupt */
+ 130:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   __HAL_TIM_DISABLE_IT(&htim2, TIM_IT_UPDATE);
+ 214              		.loc 1 130 3 view .LVU60
+ 215 0000 034B     		ldr	r3, .L12
+ 216 0002 1A68     		ldr	r2, [r3]
+ 217 0004 D368     		ldr	r3, [r2, #12]
+ 218 0006 23F00103 		bic	r3, r3, #1
+ 219 000a D360     		str	r3, [r2, #12]
+ 131:Core/Src/stm32wbaxx_hal_timebase_tim.c **** }
+ 220              		.loc 1 131 1 is_stmt 0 view .LVU61
+ 221 000c 7047     		bx	lr
+ 222              	.L13:
+ 223 000e 00BF     		.align	2
+ 224              	.L12:
+ 225 0010 00000000 		.word	htim2
+ 226              		.cfi_endproc
+ 227              	.LFE468:
+ 229              		.section	.text.HAL_ResumeTick,"ax",%progbits
+ 230              		.align	1
+ 231              		.global	HAL_ResumeTick
+ 232              		.syntax unified
+ 233              		.thumb
+ 234              		.thumb_func
+ 236              	HAL_ResumeTick:
+ 237              	.LFB469:
+ 132:Core/Src/stm32wbaxx_hal_timebase_tim.c **** 
+ 133:Core/Src/stm32wbaxx_hal_timebase_tim.c **** /**
+ 134:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @brief  Resume Tick increment.
+ 135:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @note   Enable the tick increment by Enabling TIM2 update interrupt.
+ 136:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @param  None
+ 137:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   * @retval None
+ 138:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   */
+ 139:Core/Src/stm32wbaxx_hal_timebase_tim.c **** void HAL_ResumeTick(void)
+ 140:Core/Src/stm32wbaxx_hal_timebase_tim.c **** {
+ 238              		.loc 1 140 1 is_stmt 1 view -0
+ 239              		.cfi_startproc
+ 240              		@ args = 0, pretend = 0, frame = 0
+ 241              		@ frame_needed = 0, uses_anonymous_args = 0
+ 242              		@ link register save eliminated.
+ 141:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   /* Enable TIM2 Update interrupt */
+ 142:Core/Src/stm32wbaxx_hal_timebase_tim.c ****   __HAL_TIM_ENABLE_IT(&htim2, TIM_IT_UPDATE);
+ 243              		.loc 1 142 3 view .LVU63
+ 244 0000 034B     		ldr	r3, .L15
+ 245 0002 1A68     		ldr	r2, [r3]
+ 246 0004 D368     		ldr	r3, [r2, #12]
+ 247 0006 43F00103 		orr	r3, r3, #1
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 8
+
+
+ 248 000a D360     		str	r3, [r2, #12]
+ 143:Core/Src/stm32wbaxx_hal_timebase_tim.c **** }
+ 249              		.loc 1 143 1 is_stmt 0 view .LVU64
+ 250 000c 7047     		bx	lr
+ 251              	.L16:
+ 252 000e 00BF     		.align	2
+ 253              	.L15:
+ 254 0010 00000000 		.word	htim2
+ 255              		.cfi_endproc
+ 256              	.LFE469:
+ 258              		.global	htim2
+ 259              		.section	.bss.htim2,"aw",%nobits
+ 260              		.align	2
+ 263              	htim2:
+ 264 0000 00000000 		.space	76
+ 264      00000000 
+ 264      00000000 
+ 264      00000000 
+ 264      00000000 
+ 265              		.text
+ 266              	.Letext0:
+ 267              		.file 2 "Drivers/CMSIS/Device/ST/STM32WBAxx/Include/stm32wba55xx.h"
+ 268              		.file 3 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/machine/_defa
+ 269              		.file 4 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
+ 270              		.file 5 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_def.h"
+ 271              		.file 6 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_dma.h"
+ 272              		.file 7 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_dma_ex.h"
+ 273              		.file 8 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_rcc.h"
+ 274              		.file 9 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_tim.h"
+ 275              		.file 10 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal.h"
+ 276              		.file 11 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_cortex.h"
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s 			page 9
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 stm32wbaxx_hal_timebase_tim.c
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:22     .text.HAL_InitTick:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:28     .text.HAL_InitTick:00000000 HAL_InitTick
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:193    .text.HAL_InitTick:00000094 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:263    .bss.htim2:00000000 htim2
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:201    .text.HAL_SuspendTick:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:207    .text.HAL_SuspendTick:00000000 HAL_SuspendTick
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:225    .text.HAL_SuspendTick:00000010 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:230    .text.HAL_ResumeTick:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:236    .text.HAL_ResumeTick:00000000 HAL_ResumeTick
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:254    .text.HAL_ResumeTick:00000010 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccNOpebr.s:260    .bss.htim2:00000000 $d
+
+UNDEFINED SYMBOLS
+HAL_RCC_GetClockConfig
+HAL_RCC_GetPCLK1Freq
+HAL_TIM_Base_Init
+HAL_NVIC_EnableIRQ
+HAL_TIM_Base_Start_IT
+HAL_NVIC_SetPriority
+uwTickPrio

@@ -1,0 +1,1421 @@
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 1
+
+
+   1              		.cpu cortex-m33
+   2              		.arch armv8-m.main
+   3              		.fpu fpv5-sp-d16
+   4              		.arch_extension dsp
+   5              		.eabi_attribute 27, 1
+   6              		.eabi_attribute 28, 1
+   7              		.eabi_attribute 20, 1
+   8              		.eabi_attribute 21, 1
+   9              		.eabi_attribute 23, 3
+  10              		.eabi_attribute 24, 1
+  11              		.eabi_attribute 25, 1
+  12              		.eabi_attribute 26, 1
+  13              		.eabi_attribute 30, 1
+  14              		.eabi_attribute 34, 1
+  15              		.eabi_attribute 18, 4
+  16              		.file	"motor.c"
+  17              		.text
+  18              	.Ltext0:
+  19              		.cfi_sections	.debug_frame
+  20              		.file 1 "Core/Src/motor.c"
+  21              		.section	.text.ffPWM,"ax",%progbits
+  22              		.align	1
+  23              		.global	ffPWM
+  24              		.syntax unified
+  25              		.thumb
+  26              		.thumb_func
+  28              	ffPWM:
+  29              	.LVL0:
+  30              	.LFB468:
+   1:Core/Src/motor.c **** /*
+   2:Core/Src/motor.c ****  * motor.c
+   3:Core/Src/motor.c ****  *
+   4:Core/Src/motor.c ****  *  Created on: 22 nov 2026
+   5:Core/Src/motor.c ****  *      Author: juanb
+   6:Core/Src/motor.c ****  */
+   7:Core/Src/motor.c **** 
+   8:Core/Src/motor.c **** #include "motor.h"
+   9:Core/Src/motor.c **** 
+  10:Core/Src/motor.c **** 
+  11:Core/Src/motor.c **** const float RPM_TABLE[] = {85.0f, 104.7f, 116.2f, 129.9f};
+  12:Core/Src/motor.c **** const float PWM_TABLE[] = {80.0f, 100.0f, 120.0f, 150.0f};
+  13:Core/Src/motor.c **** 
+  14:Core/Src/motor.c **** void Motor_Init(Motor_Handler_t *m, const Motor_Config_t *cfg) {
+  15:Core/Src/motor.c ****     if (m == NULL || cfg == NULL || cfg->timer == NULL || cfg->encoder == NULL)
+  16:Core/Src/motor.c ****         return;
+  17:Core/Src/motor.c **** 
+  18:Core/Src/motor.c ****     memset(m, 0, sizeof(*m));
+  19:Core/Src/motor.c ****     m->IN1_Port = cfg->in1_port;  
+  20:Core/Src/motor.c ****     m->IN1_Pin = cfg->in1_pin;
+  21:Core/Src/motor.c ****     m->IN2_Port = cfg->in2_port;  
+  22:Core/Src/motor.c ****     m->IN2_Pin = cfg->in2_pin;
+  23:Core/Src/motor.c ****     m->pwm_ch = cfg->pwm_ch;
+  24:Core/Src/motor.c ****     m->timer = cfg->timer;
+  25:Core/Src/motor.c ****     m->encoder = cfg->encoder;
+  26:Core/Src/motor.c ****     m->Kp = cfg->kp;  
+  27:Core/Src/motor.c ****     m->Ki = cfg->ki;
+  28:Core/Src/motor.c **** 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 2
+
+
+  29:Core/Src/motor.c ****     __HAL_TIM_SET_COMPARE(m->timer, m->pwm_ch, 0);
+  30:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+  31:Core/Src/motor.c ****     Motor_SetDirection(m, MOTOR_BRAKE);
+  32:Core/Src/motor.c **** }
+  33:Core/Src/motor.c **** 
+  34:Core/Src/motor.c **** float ffPWM (float rpm) {
+  31              		.loc 1 34 25 view -0
+  32              		.cfi_startproc
+  33              		@ args = 0, pretend = 0, frame = 0
+  34              		@ frame_needed = 0, uses_anonymous_args = 0
+  35              		@ link register save eliminated.
+  35:Core/Src/motor.c ****     // RPM table starts at 80 rpm
+  36:Core/Src/motor.c ****     if (rpm <= RPM_TABLE[0]) return PWM_TABLE[0];
+  36              		.loc 1 36 5 view .LVU1
+  37              		.loc 1 36 8 is_stmt 0 view .LVU2
+  38 0000 DFED1B7A 		vldr.32	s15, .L12
+  39 0004 B4EEE70A 		vcmpe.f32	s0, s15
+  40 0008 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+  41 000c 2DD9     		bls	.L6
+  42              	.LBB2:
+  37:Core/Src/motor.c ****     for (int k = 0; k < TABLE_SIZE - 1; k++) {
+  43              		.loc 1 37 14 view .LVU3
+  44 000e 0022     		movs	r2, #0
+  45              	.L3:
+  46              	.LVL1:
+  47              		.loc 1 37 23 is_stmt 1 discriminator 1 view .LVU4
+  48 0010 022A     		cmp	r2, #2
+  49 0012 27DC     		bgt	.L10
+  38:Core/Src/motor.c ****         if(rpm <= RPM_TABLE[k + 1]) {
+  50              		.loc 1 38 9 view .LVU5
+  51              		.loc 1 38 31 is_stmt 0 view .LVU6
+  52 0014 511C     		adds	r1, r2, #1
+  53              		.loc 1 38 28 view .LVU7
+  54 0016 174B     		ldr	r3, .L12+4
+  55 0018 03EB8103 		add	r3, r3, r1, lsl #2
+  56 001c 93ED007A 		vldr.32	s14, [r3]
+  57              		.loc 1 38 11 view .LVU8
+  58 0020 B4EEC07A 		vcmpe.f32	s14, s0
+  59 0024 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+  60 0028 01DA     		bge	.L11
+  37:Core/Src/motor.c ****     for (int k = 0; k < TABLE_SIZE - 1; k++) {
+  61              		.loc 1 37 42 discriminator 2 view .LVU9
+  62 002a 0A46     		mov	r2, r1
+  63              	.LVL2:
+  37:Core/Src/motor.c ****     for (int k = 0; k < TABLE_SIZE - 1; k++) {
+  64              		.loc 1 37 42 discriminator 2 view .LVU10
+  65 002c F0E7     		b	.L3
+  66              	.LVL3:
+  67              	.L11:
+  39:Core/Src/motor.c ****             return PWM_TABLE[k] + (rpm - RPM_TABLE[k]) * (PWM_TABLE[k + 1] - PWM_TABLE[k]) / (RPM_T
+  68              		.loc 1 39 13 is_stmt 1 view .LVU11
+  69              		.loc 1 39 29 is_stmt 0 view .LVU12
+  70 002e 124B     		ldr	r3, .L12+8
+  71 0030 03EB8200 		add	r0, r3, r2, lsl #2
+  72 0034 D0ED006A 		vldr.32	s13, [r0]
+  73              		.loc 1 39 51 view .LVU13
+  74 0038 0E48     		ldr	r0, .L12+4
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 3
+
+
+  75 003a 00EB8202 		add	r2, r0, r2, lsl #2
+  76              	.LVL4:
+  77              		.loc 1 39 51 view .LVU14
+  78 003e D2ED005A 		vldr.32	s11, [r2]
+  79              		.loc 1 39 40 view .LVU15
+  80 0042 70EE657A 		vsub.f32	s15, s0, s11
+  81              		.loc 1 39 68 view .LVU16
+  82 0046 03EB8103 		add	r3, r3, r1, lsl #2
+  83 004a 93ED006A 		vldr.32	s12, [r3]
+  84              		.loc 1 39 76 view .LVU17
+  85 004e 36EE666A 		vsub.f32	s12, s12, s13
+  86              		.loc 1 39 56 view .LVU18
+  87 0052 67EE867A 		vmul.f32	s15, s15, s12
+  88              		.loc 1 39 112 view .LVU19
+  89 0056 37EE657A 		vsub.f32	s14, s14, s11
+  90              		.loc 1 39 92 view .LVU20
+  91 005a 87EE876A 		vdiv.f32	s12, s15, s14
+  92              		.loc 1 39 33 view .LVU21
+  93 005e 36EE860A 		vadd.f32	s0, s13, s12
+  94              	.LVL5:
+  95              		.loc 1 39 33 view .LVU22
+  96 0062 7047     		bx	lr
+  97              	.LVL6:
+  98              	.L10:
+  99              		.loc 1 39 33 view .LVU23
+ 100              	.LBE2:
+  40:Core/Src/motor.c ****         }
+  41:Core/Src/motor.c ****     }
+  42:Core/Src/motor.c ****     return PWM_TABLE[3];
+ 101              		.loc 1 42 21 view .LVU24
+ 102 0064 9FED050A 		vldr.32	s0, .L12+12
+ 103              	.LVL7:
+ 104              	.LBB3:
+ 105              		.loc 1 42 21 view .LVU25
+ 106 0068 7047     		bx	lr
+ 107              	.LVL8:
+ 108              	.L6:
+ 109              		.loc 1 42 21 view .LVU26
+ 110              	.LBE3:
+  36:Core/Src/motor.c ****     for (int k = 0; k < TABLE_SIZE - 1; k++) {
+ 111              		.loc 1 36 46 discriminator 1 view .LVU27
+ 112 006a 9FED050A 		vldr.32	s0, .L12+16
+ 113              	.LVL9:
+  43:Core/Src/motor.c **** }
+ 114              		.loc 1 43 1 view .LVU28
+ 115 006e 7047     		bx	lr
+ 116              	.L13:
+ 117              		.align	2
+ 118              	.L12:
+ 119 0070 0000AA42 		.word	1118437376
+ 120 0074 00000000 		.word	RPM_TABLE
+ 121 0078 00000000 		.word	PWM_TABLE
+ 122 007c 00001643 		.word	1125515264
+ 123 0080 0000A042 		.word	1117782016
+ 124              		.cfi_endproc
+ 125              	.LFE468:
+ 127              		.section	.text.constrainf,"ax",%progbits
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 4
+
+
+ 128              		.align	1
+ 129              		.global	constrainf
+ 130              		.syntax unified
+ 131              		.thumb
+ 132              		.thumb_func
+ 134              	constrainf:
+ 135              	.LVL10:
+ 136              	.LFB469:
+  44:Core/Src/motor.c **** 
+  45:Core/Src/motor.c **** float constrainf(float value, float low, float high) {
+ 137              		.loc 1 45 54 is_stmt 1 view -0
+ 138              		.cfi_startproc
+ 139              		@ args = 0, pretend = 0, frame = 0
+ 140              		@ frame_needed = 0, uses_anonymous_args = 0
+ 141              		@ link register save eliminated.
+  46:Core/Src/motor.c ****     if(value < low) {
+ 142              		.loc 1 46 5 view .LVU30
+ 143              		.loc 1 46 7 is_stmt 0 view .LVU31
+ 144 0000 B4EEE00A 		vcmpe.f32	s0, s1
+ 145 0004 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 146 0008 07D4     		bmi	.L17
+  47:Core/Src/motor.c ****         return low;
+  48:Core/Src/motor.c ****     } else if(value > high) {
+ 147              		.loc 1 48 12 is_stmt 1 view .LVU32
+ 148              		.loc 1 48 14 is_stmt 0 view .LVU33
+ 149 000a B4EEC10A 		vcmpe.f32	s0, s2
+ 150 000e F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 151 0012 04DD     		ble	.L14
+  49:Core/Src/motor.c ****         return high;
+ 152              		.loc 1 49 16 view .LVU34
+ 153 0014 B0EE410A 		vmov.f32	s0, s2
+ 154              	.LVL11:
+ 155              		.loc 1 49 16 view .LVU35
+ 156 0018 7047     		bx	lr
+ 157              	.LVL12:
+ 158              	.L17:
+  47:Core/Src/motor.c ****         return low;
+ 159              		.loc 1 47 16 view .LVU36
+ 160 001a B0EE600A 		vmov.f32	s0, s1
+ 161              	.LVL13:
+ 162              	.L14:
+  50:Core/Src/motor.c ****     } else {
+  51:Core/Src/motor.c ****         return value;
+  52:Core/Src/motor.c ****     }
+  53:Core/Src/motor.c **** }
+ 163              		.loc 1 53 1 view .LVU37
+ 164 001e 7047     		bx	lr
+ 165              		.cfi_endproc
+ 166              	.LFE469:
+ 168              		.section	.text.Motor_SetRef,"ax",%progbits
+ 169              		.align	1
+ 170              		.global	Motor_SetRef
+ 171              		.syntax unified
+ 172              		.thumb
+ 173              		.thumb_func
+ 175              	Motor_SetRef:
+ 176              	.LVL14:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 5
+
+
+ 177              	.LFB470:
+  54:Core/Src/motor.c **** 
+  55:Core/Src/motor.c **** void Motor_SetRef(Motor_Handler_t *motor, float rpm) {
+ 178              		.loc 1 55 54 is_stmt 1 view -0
+ 179              		.cfi_startproc
+ 180              		@ args = 0, pretend = 0, frame = 0
+ 181              		@ frame_needed = 0, uses_anonymous_args = 0
+  56:Core/Src/motor.c ****     if(motor == NULL) return;
+ 182              		.loc 1 56 5 view .LVU39
+ 183              		.loc 1 56 7 is_stmt 0 view .LVU40
+ 184 0000 90B1     		cbz	r0, .L26
+  55:Core/Src/motor.c ****     if(motor == NULL) return;
+ 185              		.loc 1 55 54 view .LVU41
+ 186 0002 10B5     		push	{r4, lr}
+ 187              	.LCFI0:
+ 188              		.cfi_def_cfa_offset 8
+ 189              		.cfi_offset 4, -8
+ 190              		.cfi_offset 14, -4
+ 191 0004 0446     		mov	r4, r0
+  57:Core/Src/motor.c ****     motor->refSpeed = (rpm <= 0.0f) ? 0.0f : constrainf(rpm, MIN_RPM, MAX_RPM);
+ 192              		.loc 1 57 5 is_stmt 1 view .LVU42
+ 193              		.loc 1 57 44 is_stmt 0 view .LVU43
+ 194 0006 B5EEC00A 		vcmpe.f32	s0, #0
+ 195 000a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 196 000e 08D9     		bls	.L24
+ 197              		.loc 1 57 46 discriminator 2 view .LVU44
+ 198 0010 9FED061A 		vldr.32	s2, .L29
+ 199 0014 DFED060A 		vldr.32	s1, .L29+4
+ 200 0018 FFF7FEFF 		bl	constrainf
+ 201              	.LVL15:
+ 202              	.L23:
+ 203              		.loc 1 57 21 discriminator 5 view .LVU45
+ 204 001c 84ED0B0A 		vstr.32	s0, [r4, #44]
+  58:Core/Src/motor.c **** }
+ 205              		.loc 1 58 1 view .LVU46
+ 206 0020 10BD     		pop	{r4, pc}
+ 207              	.LVL16:
+ 208              	.L24:
+  57:Core/Src/motor.c ****     motor->refSpeed = (rpm <= 0.0f) ? 0.0f : constrainf(rpm, MIN_RPM, MAX_RPM);
+ 209              		.loc 1 57 44 discriminator 1 view .LVU47
+ 210 0022 9FED040A 		vldr.32	s0, .L29+8
+ 211              	.LVL17:
+  57:Core/Src/motor.c ****     motor->refSpeed = (rpm <= 0.0f) ? 0.0f : constrainf(rpm, MIN_RPM, MAX_RPM);
+ 212              		.loc 1 57 44 discriminator 1 view .LVU48
+ 213 0026 F9E7     		b	.L23
+ 214              	.LVL18:
+ 215              	.L26:
+ 216              	.LCFI1:
+ 217              		.cfi_def_cfa_offset 0
+ 218              		.cfi_restore 4
+ 219              		.cfi_restore 14
+  57:Core/Src/motor.c ****     motor->refSpeed = (rpm <= 0.0f) ? 0.0f : constrainf(rpm, MIN_RPM, MAX_RPM);
+ 220              		.loc 1 57 44 discriminator 1 view .LVU49
+ 221 0028 7047     		bx	lr
+ 222              	.L30:
+ 223 002a 00BF     		.align	2
+ 224              	.L29:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 6
+
+
+ 225 002c 0000F042 		.word	1123024896
+ 226 0030 0000A042 		.word	1117782016
+ 227 0034 00000000 		.word	0
+ 228              		.cfi_endproc
+ 229              	.LFE470:
+ 231              		.section	.text.Motor_SetDirection,"ax",%progbits
+ 232              		.align	1
+ 233              		.global	Motor_SetDirection
+ 234              		.syntax unified
+ 235              		.thumb
+ 236              		.thumb_func
+ 238              	Motor_SetDirection:
+ 239              	.LVL19:
+ 240              	.LFB471:
+  59:Core/Src/motor.c **** 
+  60:Core/Src/motor.c **** void Motor_SetDirection( Motor_Handler_t *motor, Motor_Direction_t direction) {
+ 241              		.loc 1 60 79 is_stmt 1 view -0
+ 242              		.cfi_startproc
+ 243              		@ args = 0, pretend = 0, frame = 0
+ 244              		@ frame_needed = 0, uses_anonymous_args = 0
+ 245              		@ link register save eliminated.
+  61:Core/Src/motor.c ****     if (motor == NULL) return;
+ 246              		.loc 1 61 5 view .LVU51
+ 247              		.loc 1 61 8 is_stmt 0 view .LVU52
+ 248 0000 00B1     		cbz	r0, .L31
+  62:Core/Src/motor.c **** 
+  63:Core/Src/motor.c ****     motor->direction = direction;
+ 249              		.loc 1 63 5 is_stmt 1 view .LVU53
+ 250              		.loc 1 63 22 is_stmt 0 view .LVU54
+ 251 0002 0173     		strb	r1, [r0, #12]
+ 252              	.L31:
+  64:Core/Src/motor.c **** }
+ 253              		.loc 1 64 1 view .LVU55
+ 254 0004 7047     		bx	lr
+ 255              		.cfi_endproc
+ 256              	.LFE471:
+ 258              		.section	.text.Motor_Init,"ax",%progbits
+ 259              		.align	1
+ 260              		.global	Motor_Init
+ 261              		.syntax unified
+ 262              		.thumb
+ 263              		.thumb_func
+ 265              	Motor_Init:
+ 266              	.LVL20:
+ 267              	.LFB467:
+  14:Core/Src/motor.c ****     if (m == NULL || cfg == NULL || cfg->timer == NULL || cfg->encoder == NULL)
+ 268              		.loc 1 14 64 is_stmt 1 view -0
+ 269              		.cfi_startproc
+ 270              		@ args = 0, pretend = 0, frame = 0
+ 271              		@ frame_needed = 0, uses_anonymous_args = 0
+  15:Core/Src/motor.c ****         return;
+ 272              		.loc 1 15 5 view .LVU57
+  15:Core/Src/motor.c ****         return;
+ 273              		.loc 1 15 8 is_stmt 0 view .LVU58
+ 274 0000 0028     		cmp	r0, #0
+ 275 0002 46D0     		beq	.L42
+  14:Core/Src/motor.c ****     if (m == NULL || cfg == NULL || cfg->timer == NULL || cfg->encoder == NULL)
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 7
+
+
+ 276              		.loc 1 14 64 view .LVU59
+ 277 0004 38B5     		push	{r3, r4, r5, lr}
+ 278              	.LCFI2:
+ 279              		.cfi_def_cfa_offset 16
+ 280              		.cfi_offset 3, -16
+ 281              		.cfi_offset 4, -12
+ 282              		.cfi_offset 5, -8
+ 283              		.cfi_offset 14, -4
+ 284 0006 0C46     		mov	r4, r1
+ 285 0008 0546     		mov	r5, r0
+  15:Core/Src/motor.c ****         return;
+ 286              		.loc 1 15 19 discriminator 1 view .LVU60
+ 287 000a 29B3     		cbz	r1, .L33
+  15:Core/Src/motor.c ****         return;
+ 288              		.loc 1 15 40 discriminator 2 view .LVU61
+ 289 000c 4B69     		ldr	r3, [r1, #20]
+  15:Core/Src/motor.c ****         return;
+ 290              		.loc 1 15 34 discriminator 2 view .LVU62
+ 291 000e 1BB3     		cbz	r3, .L33
+  15:Core/Src/motor.c ****         return;
+ 292              		.loc 1 15 62 discriminator 3 view .LVU63
+ 293 0010 8B69     		ldr	r3, [r1, #24]
+  15:Core/Src/motor.c ****         return;
+ 294              		.loc 1 15 56 discriminator 3 view .LVU64
+ 295 0012 0BB3     		cbz	r3, .L33
+  18:Core/Src/motor.c ****     m->IN1_Port = cfg->in1_port;  
+ 296              		.loc 1 18 5 is_stmt 1 view .LVU65
+ 297 0014 3C22     		movs	r2, #60
+ 298 0016 0021     		movs	r1, #0
+ 299              	.LVL21:
+  18:Core/Src/motor.c ****     m->IN1_Port = cfg->in1_port;  
+ 300              		.loc 1 18 5 is_stmt 0 view .LVU66
+ 301 0018 FFF7FEFF 		bl	memset
+ 302              	.LVL22:
+  19:Core/Src/motor.c ****     m->IN1_Pin = cfg->in1_pin;
+ 303              		.loc 1 19 5 is_stmt 1 view .LVU67
+  19:Core/Src/motor.c ****     m->IN1_Pin = cfg->in1_pin;
+ 304              		.loc 1 19 22 is_stmt 0 view .LVU68
+ 305 001c 2368     		ldr	r3, [r4]
+  19:Core/Src/motor.c ****     m->IN1_Pin = cfg->in1_pin;
+ 306              		.loc 1 19 17 view .LVU69
+ 307 001e 2B60     		str	r3, [r5]
+  20:Core/Src/motor.c ****     m->IN2_Port = cfg->in2_port;  
+ 308              		.loc 1 20 5 is_stmt 1 view .LVU70
+  20:Core/Src/motor.c ****     m->IN2_Port = cfg->in2_port;  
+ 309              		.loc 1 20 21 is_stmt 0 view .LVU71
+ 310 0020 A388     		ldrh	r3, [r4, #4]
+  20:Core/Src/motor.c ****     m->IN2_Port = cfg->in2_port;  
+ 311              		.loc 1 20 16 view .LVU72
+ 312 0022 2B81     		strh	r3, [r5, #8]	@ movhi
+  21:Core/Src/motor.c ****     m->IN2_Pin = cfg->in2_pin;
+ 313              		.loc 1 21 5 is_stmt 1 view .LVU73
+  21:Core/Src/motor.c ****     m->IN2_Pin = cfg->in2_pin;
+ 314              		.loc 1 21 22 is_stmt 0 view .LVU74
+ 315 0024 A368     		ldr	r3, [r4, #8]
+  21:Core/Src/motor.c ****     m->IN2_Pin = cfg->in2_pin;
+ 316              		.loc 1 21 17 view .LVU75
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 8
+
+
+ 317 0026 6B60     		str	r3, [r5, #4]
+  22:Core/Src/motor.c ****     m->pwm_ch = cfg->pwm_ch;
+ 318              		.loc 1 22 5 is_stmt 1 view .LVU76
+  22:Core/Src/motor.c ****     m->pwm_ch = cfg->pwm_ch;
+ 319              		.loc 1 22 21 is_stmt 0 view .LVU77
+ 320 0028 A389     		ldrh	r3, [r4, #12]
+  22:Core/Src/motor.c ****     m->pwm_ch = cfg->pwm_ch;
+ 321              		.loc 1 22 16 view .LVU78
+ 322 002a 6B81     		strh	r3, [r5, #10]	@ movhi
+  23:Core/Src/motor.c ****     m->timer = cfg->timer;
+ 323              		.loc 1 23 5 is_stmt 1 view .LVU79
+  23:Core/Src/motor.c ****     m->timer = cfg->timer;
+ 324              		.loc 1 23 20 is_stmt 0 view .LVU80
+ 325 002c 2369     		ldr	r3, [r4, #16]
+  23:Core/Src/motor.c ****     m->timer = cfg->timer;
+ 326              		.loc 1 23 15 view .LVU81
+ 327 002e 2B61     		str	r3, [r5, #16]
+  24:Core/Src/motor.c ****     m->encoder = cfg->encoder;
+ 328              		.loc 1 24 5 is_stmt 1 view .LVU82
+  24:Core/Src/motor.c ****     m->encoder = cfg->encoder;
+ 329              		.loc 1 24 19 is_stmt 0 view .LVU83
+ 330 0030 6269     		ldr	r2, [r4, #20]
+  24:Core/Src/motor.c ****     m->encoder = cfg->encoder;
+ 331              		.loc 1 24 14 view .LVU84
+ 332 0032 AA61     		str	r2, [r5, #24]
+  25:Core/Src/motor.c ****     m->Kp = cfg->kp;  
+ 333              		.loc 1 25 5 is_stmt 1 view .LVU85
+  25:Core/Src/motor.c ****     m->Kp = cfg->kp;  
+ 334              		.loc 1 25 21 is_stmt 0 view .LVU86
+ 335 0034 A169     		ldr	r1, [r4, #24]
+  25:Core/Src/motor.c ****     m->Kp = cfg->kp;  
+ 336              		.loc 1 25 16 view .LVU87
+ 337 0036 6961     		str	r1, [r5, #20]
+  26:Core/Src/motor.c ****     m->Ki = cfg->ki;
+ 338              		.loc 1 26 5 is_stmt 1 view .LVU88
+  26:Core/Src/motor.c ****     m->Ki = cfg->ki;
+ 339              		.loc 1 26 16 is_stmt 0 view .LVU89
+ 340 0038 E169     		ldr	r1, [r4, #28]	@ float
+  26:Core/Src/motor.c ****     m->Ki = cfg->ki;
+ 341              		.loc 1 26 11 view .LVU90
+ 342 003a E961     		str	r1, [r5, #28]	@ float
+  27:Core/Src/motor.c **** 
+ 343              		.loc 1 27 5 is_stmt 1 view .LVU91
+  27:Core/Src/motor.c **** 
+ 344              		.loc 1 27 16 is_stmt 0 view .LVU92
+ 345 003c 216A     		ldr	r1, [r4, #32]	@ float
+  27:Core/Src/motor.c **** 
+ 346              		.loc 1 27 11 view .LVU93
+ 347 003e 2962     		str	r1, [r5, #32]	@ float
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 348              		.loc 1 29 5 is_stmt 1 view .LVU94
+ 349 0040 5BB9     		cbnz	r3, .L35
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 350              		.loc 1 29 5 is_stmt 0 discriminator 1 view .LVU95
+ 351 0042 1368     		ldr	r3, [r2]
+ 352 0044 0022     		movs	r2, #0
+ 353 0046 5A63     		str	r2, [r3, #52]
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 9
+
+
+ 354              	.L36:
+  30:Core/Src/motor.c ****     Motor_SetDirection(m, MOTOR_BRAKE);
+ 355              		.loc 1 30 5 is_stmt 1 view .LVU96
+ 356 0048 2969     		ldr	r1, [r5, #16]
+ 357 004a A869     		ldr	r0, [r5, #24]
+ 358 004c FFF7FEFF 		bl	HAL_TIM_PWM_Start
+ 359              	.LVL23:
+  31:Core/Src/motor.c **** }
+ 360              		.loc 1 31 5 view .LVU97
+ 361 0050 0221     		movs	r1, #2
+ 362 0052 2846     		mov	r0, r5
+ 363 0054 FFF7FEFF 		bl	Motor_SetDirection
+ 364              	.LVL24:
+ 365              	.L33:
+  32:Core/Src/motor.c **** 
+ 366              		.loc 1 32 1 is_stmt 0 view .LVU98
+ 367 0058 38BD     		pop	{r3, r4, r5, pc}
+ 368              	.LVL25:
+ 369              	.L35:
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 370              		.loc 1 29 5 discriminator 2 view .LVU99
+ 371 005a 042B     		cmp	r3, #4
+ 372 005c 09D0     		beq	.L45
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 373              		.loc 1 29 5 discriminator 4 view .LVU100
+ 374 005e 082B     		cmp	r3, #8
+ 375 0060 0BD0     		beq	.L46
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 376              		.loc 1 29 5 discriminator 6 view .LVU101
+ 377 0062 0C2B     		cmp	r3, #12
+ 378 0064 0DD0     		beq	.L47
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 379              		.loc 1 29 5 discriminator 8 view .LVU102
+ 380 0066 102B     		cmp	r3, #16
+ 381 0068 0FD0     		beq	.L48
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 382              		.loc 1 29 5 discriminator 10 view .LVU103
+ 383 006a 1368     		ldr	r3, [r2]
+ 384 006c 0022     		movs	r2, #0
+ 385 006e DA64     		str	r2, [r3, #76]
+ 386 0070 EAE7     		b	.L36
+ 387              	.L45:
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 388              		.loc 1 29 5 discriminator 3 view .LVU104
+ 389 0072 1368     		ldr	r3, [r2]
+ 390 0074 0022     		movs	r2, #0
+ 391 0076 9A63     		str	r2, [r3, #56]
+ 392 0078 E6E7     		b	.L36
+ 393              	.L46:
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 394              		.loc 1 29 5 discriminator 5 view .LVU105
+ 395 007a 1368     		ldr	r3, [r2]
+ 396 007c 0022     		movs	r2, #0
+ 397 007e DA63     		str	r2, [r3, #60]
+ 398 0080 E2E7     		b	.L36
+ 399              	.L47:
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 10
+
+
+ 400              		.loc 1 29 5 discriminator 7 view .LVU106
+ 401 0082 1368     		ldr	r3, [r2]
+ 402 0084 0022     		movs	r2, #0
+ 403 0086 1A64     		str	r2, [r3, #64]
+ 404 0088 DEE7     		b	.L36
+ 405              	.L48:
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 406              		.loc 1 29 5 discriminator 9 view .LVU107
+ 407 008a 1368     		ldr	r3, [r2]
+ 408 008c 0022     		movs	r2, #0
+ 409 008e 9A64     		str	r2, [r3, #72]
+ 410 0090 DAE7     		b	.L36
+ 411              	.LVL26:
+ 412              	.L42:
+ 413              	.LCFI3:
+ 414              		.cfi_def_cfa_offset 0
+ 415              		.cfi_restore 3
+ 416              		.cfi_restore 4
+ 417              		.cfi_restore 5
+ 418              		.cfi_restore 14
+  29:Core/Src/motor.c ****     HAL_TIM_PWM_Start(m->timer, m->pwm_ch);
+ 419              		.loc 1 29 5 discriminator 9 view .LVU108
+ 420 0092 7047     		bx	lr
+ 421              		.cfi_endproc
+ 422              	.LFE467:
+ 424              		.section	.text.Motor_SetVelocity,"ax",%progbits
+ 425              		.align	1
+ 426              		.global	Motor_SetVelocity
+ 427              		.syntax unified
+ 428              		.thumb
+ 429              		.thumb_func
+ 431              	Motor_SetVelocity:
+ 432              	.LVL27:
+ 433              	.LFB472:
+  65:Core/Src/motor.c **** 
+  66:Core/Src/motor.c **** void Motor_SetVelocity(Motor_Handler_t *motor, float rpm) {
+ 434              		.loc 1 66 59 is_stmt 1 view -0
+ 435              		.cfi_startproc
+ 436              		@ args = 0, pretend = 0, frame = 0
+ 437              		@ frame_needed = 0, uses_anonymous_args = 0
+  67:Core/Src/motor.c ****     if (motor == NULL) return;
+ 438              		.loc 1 67 5 view .LVU110
+ 439              		.loc 1 67 8 is_stmt 0 view .LVU111
+ 440 0000 40B3     		cbz	r0, .L60
+  66:Core/Src/motor.c ****     if (motor == NULL) return;
+ 441              		.loc 1 66 59 view .LVU112
+ 442 0002 10B5     		push	{r4, lr}
+ 443              	.LCFI4:
+ 444              		.cfi_def_cfa_offset 8
+ 445              		.cfi_offset 4, -8
+ 446              		.cfi_offset 14, -4
+ 447 0004 0446     		mov	r4, r0
+  68:Core/Src/motor.c **** 
+  69:Core/Src/motor.c ****     if (rpm < 0.0f) {
+ 448              		.loc 1 69 5 is_stmt 1 view .LVU113
+ 449              		.loc 1 69 8 is_stmt 0 view .LVU114
+ 450 0006 B5EEC00A 		vcmpe.f32	s0, #0
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 11
+
+
+ 451 000a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 452 000e 0FD4     		bmi	.L63
+  70:Core/Src/motor.c ****         motor->direction = MOTOR_BACKWARD;
+  71:Core/Src/motor.c ****         motor->refSpeed = constrainf(-rpm, MIN_RPM, MAX_RPM);
+  72:Core/Src/motor.c ****     }
+  73:Core/Src/motor.c ****     else if (rpm > 0.0f) {
+ 453              		.loc 1 73 10 is_stmt 1 view .LVU115
+ 454              		.loc 1 73 13 is_stmt 0 view .LVU116
+ 455 0010 B5EEC00A 		vcmpe.f32	s0, #0
+ 456 0014 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 457 0018 17DD     		ble	.L58
+  74:Core/Src/motor.c ****         motor->direction = MOTOR_FORWARD;
+ 458              		.loc 1 74 9 is_stmt 1 view .LVU117
+ 459              		.loc 1 74 26 is_stmt 0 view .LVU118
+ 460 001a 0023     		movs	r3, #0
+ 461 001c 0373     		strb	r3, [r0, #12]
+  75:Core/Src/motor.c ****         motor->refSpeed = constrainf(rpm, MIN_RPM, MAX_RPM);
+ 462              		.loc 1 75 9 is_stmt 1 view .LVU119
+ 463              		.loc 1 75 27 is_stmt 0 view .LVU120
+ 464 001e 9FED0E1A 		vldr.32	s2, .L64
+ 465 0022 DFED0E0A 		vldr.32	s1, .L64+4
+ 466 0026 FFF7FEFF 		bl	constrainf
+ 467              	.LVL28:
+ 468              		.loc 1 75 25 discriminator 1 view .LVU121
+ 469 002a 84ED0B0A 		vstr.32	s0, [r4, #44]
+ 470 002e 0BE0     		b	.L49
+ 471              	.LVL29:
+ 472              	.L63:
+  70:Core/Src/motor.c ****         motor->direction = MOTOR_BACKWARD;
+ 473              		.loc 1 70 9 is_stmt 1 view .LVU122
+  70:Core/Src/motor.c ****         motor->direction = MOTOR_BACKWARD;
+ 474              		.loc 1 70 26 is_stmt 0 view .LVU123
+ 475 0030 0123     		movs	r3, #1
+ 476 0032 0373     		strb	r3, [r0, #12]
+  71:Core/Src/motor.c ****     }
+ 477              		.loc 1 71 9 is_stmt 1 view .LVU124
+  71:Core/Src/motor.c ****     }
+ 478              		.loc 1 71 27 is_stmt 0 view .LVU125
+ 479 0034 9FED081A 		vldr.32	s2, .L64
+ 480 0038 DFED080A 		vldr.32	s1, .L64+4
+ 481 003c B1EE400A 		vneg.f32	s0, s0
+ 482              	.LVL30:
+  71:Core/Src/motor.c ****     }
+ 483              		.loc 1 71 27 view .LVU126
+ 484 0040 FFF7FEFF 		bl	constrainf
+ 485              	.LVL31:
+  71:Core/Src/motor.c ****     }
+ 486              		.loc 1 71 25 discriminator 1 view .LVU127
+ 487 0044 84ED0B0A 		vstr.32	s0, [r4, #44]
+ 488              	.L49:
+  76:Core/Src/motor.c ****     }
+  77:Core/Src/motor.c ****     else {
+  78:Core/Src/motor.c ****         motor->refSpeed = 0.0f;
+  79:Core/Src/motor.c ****         motor->direction = MOTOR_BRAKE;
+  80:Core/Src/motor.c ****     }
+  81:Core/Src/motor.c **** }
+ 489              		.loc 1 81 1 view .LVU128
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 12
+
+
+ 490 0048 10BD     		pop	{r4, pc}
+ 491              	.LVL32:
+ 492              	.L58:
+  78:Core/Src/motor.c ****         motor->direction = MOTOR_BRAKE;
+ 493              		.loc 1 78 9 is_stmt 1 view .LVU129
+  78:Core/Src/motor.c ****         motor->direction = MOTOR_BRAKE;
+ 494              		.loc 1 78 25 is_stmt 0 view .LVU130
+ 495 004a 0023     		movs	r3, #0
+ 496 004c C362     		str	r3, [r0, #44]	@ float
+  79:Core/Src/motor.c ****     }
+ 497              		.loc 1 79 9 is_stmt 1 view .LVU131
+  79:Core/Src/motor.c ****     }
+ 498              		.loc 1 79 26 is_stmt 0 view .LVU132
+ 499 004e 0223     		movs	r3, #2
+ 500 0050 0373     		strb	r3, [r0, #12]
+ 501 0052 F9E7     		b	.L49
+ 502              	.L60:
+ 503              	.LCFI5:
+ 504              		.cfi_def_cfa_offset 0
+ 505              		.cfi_restore 4
+ 506              		.cfi_restore 14
+  79:Core/Src/motor.c ****     }
+ 507              		.loc 1 79 26 view .LVU133
+ 508 0054 7047     		bx	lr
+ 509              	.L65:
+ 510 0056 00BF     		.align	2
+ 511              	.L64:
+ 512 0058 0000F042 		.word	1123024896
+ 513 005c 0000A042 		.word	1117782016
+ 514              		.cfi_endproc
+ 515              	.LFE472:
+ 517              		.section	.text.Motor_ApplyDir,"ax",%progbits
+ 518              		.align	1
+ 519              		.global	Motor_ApplyDir
+ 520              		.syntax unified
+ 521              		.thumb
+ 522              		.thumb_func
+ 524              	Motor_ApplyDir:
+ 525              	.LVL33:
+ 526              	.LFB473:
+  82:Core/Src/motor.c **** 
+  83:Core/Src/motor.c **** void Motor_ApplyDir(Motor_Handler_t *motor) {
+ 527              		.loc 1 83 45 is_stmt 1 view -0
+ 528              		.cfi_startproc
+ 529              		@ args = 0, pretend = 0, frame = 0
+ 530              		@ frame_needed = 0, uses_anonymous_args = 0
+  84:Core/Src/motor.c ****     if(motor == NULL) return;
+ 531              		.loc 1 84 5 view .LVU135
+ 532              		.loc 1 84 7 is_stmt 0 view .LVU136
+ 533 0000 40B3     		cbz	r0, .L71
+  83:Core/Src/motor.c ****     if(motor == NULL) return;
+ 534              		.loc 1 83 45 view .LVU137
+ 535 0002 10B5     		push	{r4, lr}
+ 536              	.LCFI6:
+ 537              		.cfi_def_cfa_offset 8
+ 538              		.cfi_offset 4, -8
+ 539              		.cfi_offset 14, -4
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 13
+
+
+ 540 0004 0446     		mov	r4, r0
+  85:Core/Src/motor.c **** 
+  86:Core/Src/motor.c ****     switch (motor->direction) {
+ 541              		.loc 1 86 5 is_stmt 1 view .LVU138
+ 542              		.loc 1 86 18 is_stmt 0 view .LVU139
+ 543 0006 037B     		ldrb	r3, [r0, #12]	@ zero_extendqisi2
+ 544              		.loc 1 86 5 view .LVU140
+ 545 0008 012B     		cmp	r3, #1
+ 546 000a 0DD0     		beq	.L68
+ 547 000c 022B     		cmp	r3, #2
+ 548 000e 16D0     		beq	.L69
+ 549 0010 4BB9     		cbnz	r3, .L66
+  87:Core/Src/motor.c **** 		case MOTOR_FORWARD:
+  88:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN1_Port, motor->IN1_Pin, GPIO_PIN_SET);
+ 550              		.loc 1 88 13 is_stmt 1 view .LVU141
+ 551 0012 0122     		movs	r2, #1
+ 552 0014 0189     		ldrh	r1, [r0, #8]
+ 553 0016 0068     		ldr	r0, [r0]
+ 554              	.LVL34:
+ 555              		.loc 1 88 13 is_stmt 0 view .LVU142
+ 556 0018 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 557              	.LVL35:
+  89:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN2_Port, motor->IN2_Pin, GPIO_PIN_RESET);
+ 558              		.loc 1 89 13 is_stmt 1 view .LVU143
+ 559 001c 0022     		movs	r2, #0
+ 560 001e 6189     		ldrh	r1, [r4, #10]
+ 561 0020 6068     		ldr	r0, [r4, #4]
+ 562 0022 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 563              	.LVL36:
+  90:Core/Src/motor.c ****             break;
+ 564              		.loc 1 90 13 view .LVU144
+ 565              	.L66:
+  91:Core/Src/motor.c **** 
+  92:Core/Src/motor.c **** 		case MOTOR_BACKWARD:
+  93:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN1_Port, motor->IN1_Pin, GPIO_PIN_RESET);
+  94:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN2_Port, motor->IN2_Pin, GPIO_PIN_SET);
+  95:Core/Src/motor.c **** 			break;
+  96:Core/Src/motor.c **** 
+  97:Core/Src/motor.c **** 		case MOTOR_BRAKE:
+  98:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN1_Port, motor->IN1_Pin, GPIO_PIN_SET);
+  99:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN2_Port, motor->IN2_Pin, GPIO_PIN_SET);
+ 100:Core/Src/motor.c **** 
+ 101:Core/Src/motor.c **** 			break;
+ 102:Core/Src/motor.c **** 		default:
+ 103:Core/Src/motor.c **** 			break;
+ 104:Core/Src/motor.c **** 	}
+ 105:Core/Src/motor.c **** }
+ 566              		.loc 1 105 1 is_stmt 0 view .LVU145
+ 567 0026 10BD     		pop	{r4, pc}
+ 568              	.LVL37:
+ 569              	.L68:
+  93:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN2_Port, motor->IN2_Pin, GPIO_PIN_SET);
+ 570              		.loc 1 93 13 is_stmt 1 view .LVU146
+ 571 0028 0022     		movs	r2, #0
+ 572 002a 0189     		ldrh	r1, [r0, #8]
+ 573 002c 0068     		ldr	r0, [r0]
+ 574              	.LVL38:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 14
+
+
+  93:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN2_Port, motor->IN2_Pin, GPIO_PIN_SET);
+ 575              		.loc 1 93 13 is_stmt 0 view .LVU147
+ 576 002e FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 577              	.LVL39:
+  94:Core/Src/motor.c **** 			break;
+ 578              		.loc 1 94 13 is_stmt 1 view .LVU148
+ 579 0032 0122     		movs	r2, #1
+ 580 0034 6189     		ldrh	r1, [r4, #10]
+ 581 0036 6068     		ldr	r0, [r4, #4]
+ 582 0038 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 583              	.LVL40:
+  95:Core/Src/motor.c **** 
+ 584              		.loc 1 95 4 view .LVU149
+ 585 003c F3E7     		b	.L66
+ 586              	.LVL41:
+ 587              	.L69:
+  98:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN2_Port, motor->IN2_Pin, GPIO_PIN_SET);
+ 588              		.loc 1 98 13 view .LVU150
+ 589 003e 0122     		movs	r2, #1
+ 590 0040 0189     		ldrh	r1, [r0, #8]
+ 591 0042 0068     		ldr	r0, [r0]
+ 592              	.LVL42:
+  98:Core/Src/motor.c ****             HAL_GPIO_WritePin(motor->IN2_Port, motor->IN2_Pin, GPIO_PIN_SET);
+ 593              		.loc 1 98 13 is_stmt 0 view .LVU151
+ 594 0044 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 595              	.LVL43:
+  99:Core/Src/motor.c **** 
+ 596              		.loc 1 99 13 is_stmt 1 view .LVU152
+ 597 0048 0122     		movs	r2, #1
+ 598 004a 6189     		ldrh	r1, [r4, #10]
+ 599 004c 6068     		ldr	r0, [r4, #4]
+ 600 004e FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 601              	.LVL44:
+ 101:Core/Src/motor.c **** 		default:
+ 602              		.loc 1 101 4 view .LVU153
+ 603 0052 E8E7     		b	.L66
+ 604              	.LVL45:
+ 605              	.L71:
+ 606              	.LCFI7:
+ 607              		.cfi_def_cfa_offset 0
+ 608              		.cfi_restore 4
+ 609              		.cfi_restore 14
+ 101:Core/Src/motor.c **** 		default:
+ 610              		.loc 1 101 4 is_stmt 0 view .LVU154
+ 611 0054 7047     		bx	lr
+ 612              		.cfi_endproc
+ 613              	.LFE473:
+ 615              		.section	.text.Motor_Step,"ax",%progbits
+ 616              		.align	1
+ 617              		.global	Motor_Step
+ 618              		.syntax unified
+ 619              		.thumb
+ 620              		.thumb_func
+ 622              	Motor_Step:
+ 623              	.LVL46:
+ 624              	.LFB474:
+ 106:Core/Src/motor.c **** 
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 15
+
+
+ 107:Core/Src/motor.c **** void Motor_Step(Motor_Handler_t *motor, float dt, uint32_t now_ms) {
+ 625              		.loc 1 107 68 is_stmt 1 view -0
+ 626              		.cfi_startproc
+ 627              		@ args = 0, pretend = 0, frame = 0
+ 628              		@ frame_needed = 0, uses_anonymous_args = 0
+ 108:Core/Src/motor.c ****     if(motor == NULL) return;
+ 629              		.loc 1 108 5 view .LVU156
+ 630              		.loc 1 108 7 is_stmt 0 view .LVU157
+ 631 0000 0028     		cmp	r0, #0
+ 632 0002 00F01281 		beq	.L100
+ 107:Core/Src/motor.c ****     if(motor == NULL) return;
+ 633              		.loc 1 107 68 view .LVU158
+ 634 0006 38B5     		push	{r3, r4, r5, lr}
+ 635              	.LCFI8:
+ 636              		.cfi_def_cfa_offset 16
+ 637              		.cfi_offset 3, -16
+ 638              		.cfi_offset 4, -12
+ 639              		.cfi_offset 5, -8
+ 640              		.cfi_offset 14, -4
+ 641 0008 2DED048B 		vpush.64	{d8, d9}
+ 642              	.LCFI9:
+ 643              		.cfi_def_cfa_offset 32
+ 644              		.cfi_offset 80, -32
+ 645              		.cfi_offset 81, -28
+ 646              		.cfi_offset 82, -24
+ 647              		.cfi_offset 83, -20
+ 648 000c F0EE408A 		vmov.f32	s17, s0
+ 649 0010 0D46     		mov	r5, r1
+ 650 0012 0446     		mov	r4, r0
+ 109:Core/Src/motor.c **** 
+ 110:Core/Src/motor.c ****     motor->rpm = Encoder_GetRPM(motor->encoder);
+ 651              		.loc 1 110 5 is_stmt 1 view .LVU159
+ 652              		.loc 1 110 18 is_stmt 0 view .LVU160
+ 653 0014 4069     		ldr	r0, [r0, #20]
+ 654              	.LVL47:
+ 655              		.loc 1 110 18 view .LVU161
+ 656 0016 FFF7FEFF 		bl	Encoder_GetRPM
+ 657              	.LVL48:
+ 658              		.loc 1 110 18 view .LVU162
+ 659 001a B0EE409A 		vmov.f32	s18, s0
+ 660              		.loc 1 110 16 discriminator 1 view .LVU163
+ 661 001e 84ED0D0A 		vstr.32	s0, [r4, #52]
+ 111:Core/Src/motor.c **** 
+ 112:Core/Src/motor.c ****     // Set reference
+ 113:Core/Src/motor.c ****     float ref = motor->refSpeed;
+ 662              		.loc 1 113 5 is_stmt 1 view .LVU164
+ 663              		.loc 1 113 11 is_stmt 0 view .LVU165
+ 664 0022 94ED0B0A 		vldr.32	s0, [r4, #44]
+ 665              	.LVL49:
+ 114:Core/Src/motor.c **** 
+ 115:Core/Src/motor.c ****     if(ref == 0.0f) {
+ 666              		.loc 1 115 5 is_stmt 1 view .LVU166
+ 667              		.loc 1 115 7 is_stmt 0 view .LVU167
+ 668 0026 B5EE400A 		vcmp.f32	s0, #0
+ 669 002a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 670 002e 5CD1     		bne	.L76
+ 116:Core/Src/motor.c ****         motor->speed = 0.0f;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 16
+
+
+ 671              		.loc 1 116 9 is_stmt 1 view .LVU168
+ 672              		.loc 1 116 22 is_stmt 0 view .LVU169
+ 673 0030 0023     		movs	r3, #0
+ 674 0032 A362     		str	r3, [r4, #40]	@ float
+ 675              	.LVL50:
+ 676              	.L77:
+ 117:Core/Src/motor.c ****     } else if(motor->speed == 0.0f) {
+ 118:Core/Src/motor.c ****         motor->speed = ref;
+ 119:Core/Src/motor.c ****         motor->startTime = now_ms;
+ 120:Core/Src/motor.c ****         motor->integral = 0.0f;
+ 121:Core/Src/motor.c ****     } else {
+ 122:Core/Src/motor.c ****         // Ramp, avoid abrupt changes
+ 123:Core/Src/motor.c ****         motor->speed += constrainf(ref - motor->speed, -RAMP * dt, RAMP * dt);
+ 124:Core/Src/motor.c ****     }
+ 125:Core/Src/motor.c **** 
+ 126:Core/Src/motor.c ****     // FeedForard + PI
+ 127:Core/Src/motor.c ****     float u = 0.0f;
+ 677              		.loc 1 127 5 is_stmt 1 view .LVU170
+ 128:Core/Src/motor.c ****     if(motor->speed > 0.0f) {
+ 678              		.loc 1 128 5 view .LVU171
+ 679              		.loc 1 128 13 is_stmt 0 view .LVU172
+ 680 0034 94ED0A8A 		vldr.32	s16, [r4, #40]
+ 681              		.loc 1 128 7 view .LVU173
+ 682 0038 B5EEC08A 		vcmpe.f32	s16, #0
+ 683 003c F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 684 0040 40F38F80 		ble	.L98
+ 685              	.LBB4:
+ 129:Core/Src/motor.c **** 
+ 130:Core/Src/motor.c ****         // Feedforward for FF_TIME_MS
+ 131:Core/Src/motor.c ****         float ff = ffPWM(motor->speed);
+ 686              		.loc 1 131 9 is_stmt 1 view .LVU174
+ 687              		.loc 1 131 20 is_stmt 0 view .LVU175
+ 688 0044 B0EE480A 		vmov.f32	s0, s16
+ 689 0048 FFF7FEFF 		bl	ffPWM
+ 690              	.LVL51:
+ 132:Core/Src/motor.c ****         if(now_ms - motor->startTime < FF_TIME_MS) {
+ 691              		.loc 1 132 9 is_stmt 1 view .LVU176
+ 692              		.loc 1 132 26 is_stmt 0 view .LVU177
+ 693 004c 236B     		ldr	r3, [r4, #48]
+ 694              		.loc 1 132 19 view .LVU178
+ 695 004e E91A     		subs	r1, r5, r3
+ 696              		.loc 1 132 11 view .LVU179
+ 697 0050 F929     		cmp	r1, #249
+ 698 0052 27D9     		bls	.L81
+ 699              	.LBB5:
+ 133:Core/Src/motor.c ****             u = ff;
+ 134:Core/Src/motor.c ****         } else {
+ 135:Core/Src/motor.c ****             // PI
+ 136:Core/Src/motor.c ****             float e = motor->speed - motor->rpm;
+ 700              		.loc 1 136 13 is_stmt 1 view .LVU180
+ 701              		.loc 1 136 19 is_stmt 0 view .LVU181
+ 702 0054 38EE497A 		vsub.f32	s14, s16, s18
+ 703              	.LVL52:
+ 137:Core/Src/motor.c ****             float u_pi = ff + motor->Kp * e + motor->integral;
+ 704              		.loc 1 137 13 is_stmt 1 view .LVU182
+ 705              		.loc 1 137 36 is_stmt 0 view .LVU183
+ 706 0058 D4ED077A 		vldr.32	s15, [r4, #28]
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 17
+
+
+ 707              		.loc 1 137 41 view .LVU184
+ 708 005c 67EE877A 		vmul.f32	s15, s15, s14
+ 709              		.loc 1 137 29 view .LVU185
+ 710 0060 77EE807A 		vadd.f32	s15, s15, s0
+ 711 0064 F0EE676A 		vmov.f32	s13, s15
+ 712 0068 F0EE679A 		vmov.f32	s19, s15
+ 713              		.loc 1 137 52 view .LVU186
+ 714 006c D4ED097A 		vldr.32	s15, [r4, #36]
+ 715              		.loc 1 137 19 view .LVU187
+ 716 0070 76EEA76A 		vadd.f32	s13, s13, s15
+ 717              	.LVL53:
+ 138:Core/Src/motor.c ****             uint8_t saturation = (u_pi > MAX_PWM && e > 0) || (u_pi < MIN_PWM && e < 0);
+ 718              		.loc 1 138 13 is_stmt 1 view .LVU188
+ 719              		.loc 1 138 60 is_stmt 0 view .LVU189
+ 720 0074 9FED6D6A 		vldr.32	s12, .L107
+ 721 0078 F4EEC66A 		vcmpe.f32	s13, s12
+ 722 007c F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 723 0080 4FDD     		ble	.L82
+ 724              		.loc 1 138 50 discriminator 1 view .LVU190
+ 725 0082 B5EEC07A 		vcmpe.f32	s14, #0
+ 726 0086 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 727 008a 4ADD     		ble	.L82
+ 728              	.LVL54:
+ 729              	.L84:
+ 139:Core/Src/motor.c ****             
+ 140:Core/Src/motor.c ****             if(!saturation && motor->rpm > 0.5f * motor->speed) {
+ 141:Core/Src/motor.c ****             	motor->integral += motor->Ki * e * dt;
+ 142:Core/Src/motor.c ****             }
+ 143:Core/Src/motor.c ****             
+ 144:Core/Src/motor.c ****             motor->integral = constrainf(motor->integral, -60.0f, 60.0f);
+ 730              		.loc 1 144 13 is_stmt 1 view .LVU191
+ 731              		.loc 1 144 31 is_stmt 0 view .LVU192
+ 732 008c 9FED681A 		vldr.32	s2, .L107+4
+ 733 0090 DFED680A 		vldr.32	s1, .L107+8
+ 734 0094 94ED090A 		vldr.32	s0, [r4, #36]
+ 735              	.LVL55:
+ 736              		.loc 1 144 31 view .LVU193
+ 737 0098 FFF7FEFF 		bl	constrainf
+ 738              	.LVL56:
+ 739              		.loc 1 144 29 discriminator 1 view .LVU194
+ 740 009c 84ED090A 		vstr.32	s0, [r4, #36]
+ 145:Core/Src/motor.c ****             u = ff + motor->Kp * e + motor->integral;
+ 741              		.loc 1 145 13 is_stmt 1 view .LVU195
+ 742              		.loc 1 145 15 is_stmt 0 view .LVU196
+ 743 00a0 39EE800A 		vadd.f32	s0, s19, s0
+ 744              	.LVL57:
+ 745              	.L81:
+ 746              		.loc 1 145 15 view .LVU197
+ 747              	.LBE5:
+ 146:Core/Src/motor.c ****         }
+ 147:Core/Src/motor.c **** 
+ 148:Core/Src/motor.c ****         u = constrainf(u, MIN_PWM, MAX_PWM);
+ 748              		.loc 1 148 9 is_stmt 1 view .LVU198
+ 749              		.loc 1 148 13 is_stmt 0 view .LVU199
+ 750 00a4 9FED611A 		vldr.32	s2, .L107
+ 751 00a8 F3EE040A 		vmov.f32	s1, #2.0e+1
+ 752 00ac FFF7FEFF 		bl	constrainf
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 18
+
+
+ 753              	.LVL58:
+ 754              		.loc 1 148 13 view .LVU200
+ 755 00b0 B0EE408A 		vmov.f32	s16, s0
+ 756              	.LVL59:
+ 757              	.L88:
+ 758              		.loc 1 148 13 view .LVU201
+ 759              	.LBE4:
+ 149:Core/Src/motor.c ****     } else {
+ 150:Core/Src/motor.c ****         motor->integral = 0.0f;
+ 151:Core/Src/motor.c ****     }
+ 152:Core/Src/motor.c **** 
+ 153:Core/Src/motor.c ****     motor->u = u;
+ 760              		.loc 1 153 5 is_stmt 1 view .LVU202
+ 761              		.loc 1 153 14 is_stmt 0 view .LVU203
+ 762 00b4 84ED0E8A 		vstr.32	s16, [r4, #56]
+ 154:Core/Src/motor.c **** 
+ 155:Core/Src/motor.c ****     Motor_ApplyDir(motor);
+ 763              		.loc 1 155 5 is_stmt 1 view .LVU204
+ 764 00b8 2046     		mov	r0, r4
+ 765 00ba FFF7FEFF 		bl	Motor_ApplyDir
+ 766              	.LVL60:
+ 156:Core/Src/motor.c ****     __HAL_TIM_SET_COMPARE(motor->timer, motor->pwm_ch, (uint32_t)(u * TIM_PERIOD / 255.0f + 0.5f));
+ 767              		.loc 1 156 5 view .LVU205
+ 768 00be 2369     		ldr	r3, [r4, #16]
+ 769 00c0 002B     		cmp	r3, #0
+ 770 00c2 55D1     		bne	.L89
+ 771              		.loc 1 156 5 is_stmt 0 discriminator 1 view .LVU206
+ 772 00c4 9FED5C7A 		vldr.32	s14, .L107+12
+ 773 00c8 28EE070A 		vmul.f32	s0, s16, s14
+ 774 00cc C0EE077A 		vdiv.f32	s15, s0, s14
+ 775 00d0 B6EE007A 		vmov.f32	s14, #5.0e-1
+ 776 00d4 77EE877A 		vadd.f32	s15, s15, s14
+ 777 00d8 A369     		ldr	r3, [r4, #24]
+ 778 00da 1B68     		ldr	r3, [r3]
+ 779 00dc FCEEE77A 		vcvt.u32.f32	s15, s15
+ 780 00e0 C3ED0D7A 		vstr.32	s15, [r3, #52]	@ int
+ 781              	.L74:
+ 157:Core/Src/motor.c **** }
+ 782              		.loc 1 157 1 view .LVU207
+ 783 00e4 BDEC048B 		vldm	sp!, {d8-d9}
+ 784              	.LCFI10:
+ 785              		.cfi_remember_state
+ 786              		.cfi_restore 82
+ 787              		.cfi_restore 83
+ 788              		.cfi_restore 80
+ 789              		.cfi_restore 81
+ 790              		.cfi_def_cfa_offset 16
+ 791              	.LVL61:
+ 792              		.loc 1 157 1 view .LVU208
+ 793 00e8 38BD     		pop	{r3, r4, r5, pc}
+ 794              	.LVL62:
+ 795              	.L76:
+ 796              	.LCFI11:
+ 797              		.cfi_restore_state
+ 117:Core/Src/motor.c ****         motor->speed = ref;
+ 798              		.loc 1 117 12 is_stmt 1 view .LVU209
+ 117:Core/Src/motor.c ****         motor->speed = ref;
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 19
+
+
+ 799              		.loc 1 117 20 is_stmt 0 view .LVU210
+ 800 00ea 94ED0A8A 		vldr.32	s16, [r4, #40]
+ 117:Core/Src/motor.c ****         motor->speed = ref;
+ 801              		.loc 1 117 14 view .LVU211
+ 802 00ee B5EE408A 		vcmp.f32	s16, #0
+ 803 00f2 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 804 00f6 05D1     		bne	.L78
+ 118:Core/Src/motor.c ****         motor->startTime = now_ms;
+ 805              		.loc 1 118 9 is_stmt 1 view .LVU212
+ 118:Core/Src/motor.c ****         motor->startTime = now_ms;
+ 806              		.loc 1 118 22 is_stmt 0 view .LVU213
+ 807 00f8 84ED0A0A 		vstr.32	s0, [r4, #40]
+ 119:Core/Src/motor.c ****         motor->integral = 0.0f;
+ 808              		.loc 1 119 9 is_stmt 1 view .LVU214
+ 119:Core/Src/motor.c ****         motor->integral = 0.0f;
+ 809              		.loc 1 119 26 is_stmt 0 view .LVU215
+ 810 00fc 2563     		str	r5, [r4, #48]
+ 120:Core/Src/motor.c ****     } else {
+ 811              		.loc 1 120 9 is_stmt 1 view .LVU216
+ 120:Core/Src/motor.c ****     } else {
+ 812              		.loc 1 120 25 is_stmt 0 view .LVU217
+ 813 00fe 0023     		movs	r3, #0
+ 814 0100 6362     		str	r3, [r4, #36]	@ float
+ 815 0102 97E7     		b	.L77
+ 816              	.L78:
+ 123:Core/Src/motor.c ****     }
+ 817              		.loc 1 123 9 is_stmt 1 view .LVU218
+ 123:Core/Src/motor.c ****     }
+ 818              		.loc 1 123 25 is_stmt 0 view .LVU219
+ 819 0104 DFED4D0A 		vldr.32	s1, .L107+16
+ 820 0108 68EEA00A 		vmul.f32	s1, s17, s1
+ 821 010c B1EE601A 		vneg.f32	s2, s1
+ 822 0110 30EE480A 		vsub.f32	s0, s0, s16
+ 823              	.LVL63:
+ 123:Core/Src/motor.c ****     }
+ 824              		.loc 1 123 25 view .LVU220
+ 825 0114 FFF7FEFF 		bl	constrainf
+ 826              	.LVL64:
+ 123:Core/Src/motor.c ****     }
+ 827              		.loc 1 123 22 discriminator 1 view .LVU221
+ 828 0118 38EE008A 		vadd.f32	s16, s16, s0
+ 829 011c 84ED0A8A 		vstr.32	s16, [r4, #40]
+ 830 0120 88E7     		b	.L77
+ 831              	.LVL65:
+ 832              	.L82:
+ 833              	.LBB7:
+ 834              	.LBB6:
+ 138:Core/Src/motor.c ****             
+ 835              		.loc 1 138 60 discriminator 4 view .LVU222
+ 836 0122 B3EE046A 		vmov.f32	s12, #2.0e+1
+ 837 0126 F4EEC66A 		vcmpe.f32	s13, s12
+ 838 012a F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 839 012e 04D5     		bpl	.L85
+ 138:Core/Src/motor.c ****             
+ 840              		.loc 1 138 79 discriminator 5 view .LVU223
+ 841 0130 B5EEC07A 		vcmpe.f32	s14, #0
+ 842 0134 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 20
+
+
+ 843 0138 A8D4     		bmi	.L84
+ 844              	.L85:
+ 845              	.LVL66:
+ 140:Core/Src/motor.c ****             	motor->integral += motor->Ki * e * dt;
+ 846              		.loc 1 140 13 is_stmt 1 view .LVU224
+ 140:Core/Src/motor.c ****             	motor->integral += motor->Ki * e * dt;
+ 847              		.loc 1 140 49 is_stmt 0 discriminator 1 view .LVU225
+ 848 013a F6EE006A 		vmov.f32	s13, #5.0e-1
+ 849              	.LVL67:
+ 140:Core/Src/motor.c ****             	motor->integral += motor->Ki * e * dt;
+ 850              		.loc 1 140 49 discriminator 1 view .LVU226
+ 851 013e 28EE268A 		vmul.f32	s16, s16, s13
+ 140:Core/Src/motor.c ****             	motor->integral += motor->Ki * e * dt;
+ 852              		.loc 1 140 28 discriminator 1 view .LVU227
+ 853 0142 B4EEC89A 		vcmpe.f32	s18, s16
+ 854 0146 F1EE10FA 		vmrs	APSR_nzcv, FPSCR
+ 855 014a 9FDD     		ble	.L84
+ 141:Core/Src/motor.c ****             }
+ 856              		.loc 1 141 14 is_stmt 1 view .LVU228
+ 141:Core/Src/motor.c ****             }
+ 857              		.loc 1 141 38 is_stmt 0 view .LVU229
+ 858 014c D4ED086A 		vldr.32	s13, [r4, #32]
+ 141:Core/Src/motor.c ****             }
+ 859              		.loc 1 141 43 view .LVU230
+ 860 0150 26EE877A 		vmul.f32	s14, s13, s14
+ 861              	.LVL68:
+ 141:Core/Src/motor.c ****             }
+ 862              		.loc 1 141 47 view .LVU231
+ 863 0154 27EE287A 		vmul.f32	s14, s14, s17
+ 141:Core/Src/motor.c ****             }
+ 864              		.loc 1 141 30 view .LVU232
+ 865 0158 77EE877A 		vadd.f32	s15, s15, s14
+ 866              	.LVL69:
+ 141:Core/Src/motor.c ****             }
+ 867              		.loc 1 141 30 view .LVU233
+ 868 015c C4ED097A 		vstr.32	s15, [r4, #36]
+ 869              	.LVL70:
+ 141:Core/Src/motor.c ****             }
+ 870              		.loc 1 141 30 view .LVU234
+ 871 0160 94E7     		b	.L84
+ 872              	.LVL71:
+ 873              	.L98:
+ 141:Core/Src/motor.c ****             }
+ 874              		.loc 1 141 30 view .LVU235
+ 875              	.LBE6:
+ 876              	.LBE7:
+ 150:Core/Src/motor.c ****     }
+ 877              		.loc 1 150 9 is_stmt 1 view .LVU236
+ 150:Core/Src/motor.c ****     }
+ 878              		.loc 1 150 25 is_stmt 0 view .LVU237
+ 879 0162 9FED370A 		vldr.32	s0, .L107+20
+ 880 0166 84ED090A 		vstr.32	s0, [r4, #36]
+ 127:Core/Src/motor.c ****     if(motor->speed > 0.0f) {
+ 881              		.loc 1 127 11 view .LVU238
+ 882 016a B0EE408A 		vmov.f32	s16, s0
+ 883 016e A1E7     		b	.L88
+ 884              	.LVL72:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 21
+
+
+ 885              	.L89:
+ 156:Core/Src/motor.c **** }
+ 886              		.loc 1 156 5 discriminator 2 view .LVU239
+ 887 0170 042B     		cmp	r3, #4
+ 888 0172 16D0     		beq	.L103
+ 156:Core/Src/motor.c **** }
+ 889              		.loc 1 156 5 discriminator 4 view .LVU240
+ 890 0174 082B     		cmp	r3, #8
+ 891 0176 25D0     		beq	.L104
+ 156:Core/Src/motor.c **** }
+ 892              		.loc 1 156 5 discriminator 6 view .LVU241
+ 893 0178 0C2B     		cmp	r3, #12
+ 894 017a 34D0     		beq	.L105
+ 156:Core/Src/motor.c **** }
+ 895              		.loc 1 156 5 discriminator 8 view .LVU242
+ 896 017c 102B     		cmp	r3, #16
+ 897 017e 43D0     		beq	.L106
+ 156:Core/Src/motor.c **** }
+ 898              		.loc 1 156 5 discriminator 10 view .LVU243
+ 899 0180 9FED2D7A 		vldr.32	s14, .L107+12
+ 900 0184 28EE070A 		vmul.f32	s0, s16, s14
+ 901 0188 C0EE077A 		vdiv.f32	s15, s0, s14
+ 902 018c B6EE007A 		vmov.f32	s14, #5.0e-1
+ 903 0190 77EE877A 		vadd.f32	s15, s15, s14
+ 904 0194 A369     		ldr	r3, [r4, #24]
+ 905 0196 1B68     		ldr	r3, [r3]
+ 906 0198 FCEEE77A 		vcvt.u32.f32	s15, s15
+ 907 019c C3ED137A 		vstr.32	s15, [r3, #76]	@ int
+ 908 01a0 A0E7     		b	.L74
+ 909              	.L103:
+ 156:Core/Src/motor.c **** }
+ 910              		.loc 1 156 5 discriminator 3 view .LVU244
+ 911 01a2 9FED257A 		vldr.32	s14, .L107+12
+ 912 01a6 28EE070A 		vmul.f32	s0, s16, s14
+ 913 01aa C0EE077A 		vdiv.f32	s15, s0, s14
+ 914 01ae B6EE007A 		vmov.f32	s14, #5.0e-1
+ 915 01b2 77EE877A 		vadd.f32	s15, s15, s14
+ 916 01b6 A369     		ldr	r3, [r4, #24]
+ 917 01b8 1B68     		ldr	r3, [r3]
+ 918 01ba FCEEE77A 		vcvt.u32.f32	s15, s15
+ 919 01be C3ED0E7A 		vstr.32	s15, [r3, #56]	@ int
+ 920 01c2 8FE7     		b	.L74
+ 921              	.L104:
+ 156:Core/Src/motor.c **** }
+ 922              		.loc 1 156 5 discriminator 5 view .LVU245
+ 923 01c4 9FED1C7A 		vldr.32	s14, .L107+12
+ 924 01c8 28EE070A 		vmul.f32	s0, s16, s14
+ 925 01cc C0EE077A 		vdiv.f32	s15, s0, s14
+ 926 01d0 B6EE007A 		vmov.f32	s14, #5.0e-1
+ 927 01d4 77EE877A 		vadd.f32	s15, s15, s14
+ 928 01d8 A369     		ldr	r3, [r4, #24]
+ 929 01da 1B68     		ldr	r3, [r3]
+ 930 01dc FCEEE77A 		vcvt.u32.f32	s15, s15
+ 931 01e0 C3ED0F7A 		vstr.32	s15, [r3, #60]	@ int
+ 932 01e4 7EE7     		b	.L74
+ 933              	.L105:
+ 156:Core/Src/motor.c **** }
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 22
+
+
+ 934              		.loc 1 156 5 discriminator 7 view .LVU246
+ 935 01e6 9FED147A 		vldr.32	s14, .L107+12
+ 936 01ea 28EE070A 		vmul.f32	s0, s16, s14
+ 937 01ee C0EE077A 		vdiv.f32	s15, s0, s14
+ 938 01f2 B6EE007A 		vmov.f32	s14, #5.0e-1
+ 939 01f6 77EE877A 		vadd.f32	s15, s15, s14
+ 940 01fa A369     		ldr	r3, [r4, #24]
+ 941 01fc 1B68     		ldr	r3, [r3]
+ 942 01fe FCEEE77A 		vcvt.u32.f32	s15, s15
+ 943 0202 C3ED107A 		vstr.32	s15, [r3, #64]	@ int
+ 944 0206 6DE7     		b	.L74
+ 945              	.L106:
+ 156:Core/Src/motor.c **** }
+ 946              		.loc 1 156 5 discriminator 9 view .LVU247
+ 947 0208 9FED0B7A 		vldr.32	s14, .L107+12
+ 948 020c 28EE070A 		vmul.f32	s0, s16, s14
+ 949 0210 C0EE077A 		vdiv.f32	s15, s0, s14
+ 950 0214 B6EE007A 		vmov.f32	s14, #5.0e-1
+ 951 0218 77EE877A 		vadd.f32	s15, s15, s14
+ 952 021c A369     		ldr	r3, [r4, #24]
+ 953 021e 1B68     		ldr	r3, [r3]
+ 954 0220 FCEEE77A 		vcvt.u32.f32	s15, s15
+ 955 0224 C3ED127A 		vstr.32	s15, [r3, #72]	@ int
+ 956 0228 5CE7     		b	.L74
+ 957              	.LVL73:
+ 958              	.L100:
+ 959              	.LCFI12:
+ 960              		.cfi_def_cfa_offset 0
+ 961              		.cfi_restore 3
+ 962              		.cfi_restore 4
+ 963              		.cfi_restore 5
+ 964              		.cfi_restore 14
+ 965              		.cfi_restore 80
+ 966              		.cfi_restore 81
+ 967              		.cfi_restore 82
+ 968              		.cfi_restore 83
+ 156:Core/Src/motor.c **** }
+ 969              		.loc 1 156 5 discriminator 9 view .LVU248
+ 970 022a 7047     		bx	lr
+ 971              	.L108:
+ 972              		.align	2
+ 973              	.L107:
+ 974 022c 00007043 		.word	1131413504
+ 975 0230 00007042 		.word	1114636288
+ 976 0234 000070C2 		.word	-1032847360
+ 977 0238 00007F43 		.word	1132396544
+ 978 023c 0000C8C2 		.word	-1027080192
+ 979 0240 00000000 		.word	0
+ 980              		.cfi_endproc
+ 981              	.LFE474:
+ 983              		.section	.text.Motor_SetGains,"ax",%progbits
+ 984              		.align	1
+ 985              		.global	Motor_SetGains
+ 986              		.syntax unified
+ 987              		.thumb
+ 988              		.thumb_func
+ 990              	Motor_SetGains:
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 23
+
+
+ 991              	.LVL74:
+ 992              	.LFB475:
+ 158:Core/Src/motor.c **** 
+ 159:Core/Src/motor.c **** void Motor_SetGains(Motor_Handler_t *motor, float Kp, float Ki) {
+ 993              		.loc 1 159 65 is_stmt 1 view -0
+ 994              		.cfi_startproc
+ 995              		@ args = 0, pretend = 0, frame = 0
+ 996              		@ frame_needed = 0, uses_anonymous_args = 0
+ 997              		@ link register save eliminated.
+ 160:Core/Src/motor.c ****     if(motor == NULL) return;
+ 998              		.loc 1 160 5 view .LVU250
+ 999              		.loc 1 160 7 is_stmt 0 view .LVU251
+ 1000 0000 18B1     		cbz	r0, .L109
+ 161:Core/Src/motor.c **** 
+ 162:Core/Src/motor.c ****     motor->Kp = Kp;
+ 1001              		.loc 1 162 5 is_stmt 1 view .LVU252
+ 1002              		.loc 1 162 15 is_stmt 0 view .LVU253
+ 1003 0002 80ED070A 		vstr.32	s0, [r0, #28]
+ 163:Core/Src/motor.c ****     motor->Ki = Ki;
+ 1004              		.loc 1 163 5 is_stmt 1 view .LVU254
+ 1005              		.loc 1 163 15 is_stmt 0 view .LVU255
+ 1006 0006 C0ED080A 		vstr.32	s1, [r0, #32]
+ 1007              	.L109:
+ 164:Core/Src/motor.c **** }
+ 1008              		.loc 1 164 1 view .LVU256
+ 1009 000a 7047     		bx	lr
+ 1010              		.cfi_endproc
+ 1011              	.LFE475:
+ 1013              		.global	PWM_TABLE
+ 1014              		.section	.rodata.PWM_TABLE,"a"
+ 1015              		.align	2
+ 1018              	PWM_TABLE:
+ 1019 0000 0000A042 		.word	1117782016
+ 1020 0004 0000C842 		.word	1120403456
+ 1021 0008 0000F042 		.word	1123024896
+ 1022 000c 00001643 		.word	1125515264
+ 1023              		.global	RPM_TABLE
+ 1024              		.section	.rodata.RPM_TABLE,"a"
+ 1025              		.align	2
+ 1028              	RPM_TABLE:
+ 1029 0000 0000AA42 		.word	1118437376
+ 1030 0004 6666D142 		.word	1121019494
+ 1031 0008 6666E842 		.word	1122526822
+ 1032 000c 66E60143 		.word	1124197990
+ 1033              		.text
+ 1034              	.Letext0:
+ 1035              		.file 2 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/machine/_defa
+ 1036              		.file 3 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/sys/_stdint.h
+ 1037              		.file 4 "Drivers/CMSIS/Device/ST/STM32WBAxx/Include/stm32wba55xx.h"
+ 1038              		.file 5 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_def.h"
+ 1039              		.file 6 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_dma.h"
+ 1040              		.file 7 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_dma_ex.h"
+ 1041              		.file 8 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_gpio.h"
+ 1042              		.file 9 "Drivers/STM32WBAxx_HAL_Driver/Inc/stm32wbaxx_hal_tim.h"
+ 1043              		.file 10 "Core/Inc/encoder.h"
+ 1044              		.file 11 "Core/Inc/motor.h"
+ 1045              		.file 12 "/Applications/ArmGNUToolchain/15.3.rel2/arm-none-eabi/arm-none-eabi/include/string.h"
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 24
+
+
+ 1046              		.file 13 "<built-in>"
+ARM GAS  /var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s 			page 25
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 motor.c
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:22     .text.ffPWM:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:28     .text.ffPWM:00000000 ffPWM
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:119    .text.ffPWM:00000070 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:1028   .rodata.RPM_TABLE:00000000 RPM_TABLE
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:1018   .rodata.PWM_TABLE:00000000 PWM_TABLE
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:128    .text.constrainf:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:134    .text.constrainf:00000000 constrainf
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:169    .text.Motor_SetRef:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:175    .text.Motor_SetRef:00000000 Motor_SetRef
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:225    .text.Motor_SetRef:0000002c $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:232    .text.Motor_SetDirection:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:238    .text.Motor_SetDirection:00000000 Motor_SetDirection
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:259    .text.Motor_Init:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:265    .text.Motor_Init:00000000 Motor_Init
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:425    .text.Motor_SetVelocity:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:431    .text.Motor_SetVelocity:00000000 Motor_SetVelocity
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:512    .text.Motor_SetVelocity:00000058 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:518    .text.Motor_ApplyDir:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:524    .text.Motor_ApplyDir:00000000 Motor_ApplyDir
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:616    .text.Motor_Step:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:622    .text.Motor_Step:00000000 Motor_Step
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:974    .text.Motor_Step:0000022c $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:984    .text.Motor_SetGains:00000000 $t
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:990    .text.Motor_SetGains:00000000 Motor_SetGains
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:1015   .rodata.PWM_TABLE:00000000 $d
+/var/folders/6_/mnj421qx6nd18fm9tlntp3_c0000gn/T//ccyC0TIX.s:1025   .rodata.RPM_TABLE:00000000 $d
+
+UNDEFINED SYMBOLS
+memset
+HAL_TIM_PWM_Start
+HAL_GPIO_WritePin
+Encoder_GetRPM
