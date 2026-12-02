@@ -45,6 +45,11 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
+/* 1: prueba UART con la PCB sola; 0: arranque completo del robot. */
+#ifndef THALOS_UART1_TEST_ONLY
+#define THALOS_UART1_TEST_ONLY 1
+#endif
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -101,6 +106,33 @@ static void MX_TIM3_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+#if THALOS_UART1_TEST_ONLY
+static void UART1_Test_Run(void)
+{
+  uint32_t message = 1U;
+  char line[64];
+
+  /* Se ejecuta antes de sensores, motores y FreeRTOS. */
+  for (;;)
+  {
+    const int length = snprintf(line, sizeof(line),
+                                "THALOS | PCB | UART1 | mensaje=%lu\r\n",
+                                (unsigned long)message);
+
+    if (length > 0 && (size_t)length < sizeof(line))
+    {
+      if (HAL_UART_Transmit(&huart1, (const uint8_t *)line,
+                            (uint16_t)length, 100U) == HAL_OK)
+      {
+        message++;
+      }
+    }
+
+    HAL_Delay(1000U);
+  }
+}
+#endif
+
 /* USER CODE END 0 */
 
 /**
@@ -138,6 +170,10 @@ int main(void)
   MX_USART2_UART_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
+
+#if THALOS_UART1_TEST_ONLY
+  UART1_Test_Run();
+#endif
 
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
   DWT->CYCCNT = 0;
