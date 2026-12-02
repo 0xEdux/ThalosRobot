@@ -161,7 +161,7 @@ const osThreadAttr_t telemetryTask_attributes = {
 osThreadId_t process1TrackingHandle;
 const osThreadAttr_t process1Tracking_attributes = {
   .name = "process1Tracking",
-  .priority = (osPriority_t) osPriorityBelowNormal1,
+  .priority = (osPriority_t) osPriorityNormal1,
   .stack_size = 256 * 4
 };
 /* Definitions for process2Tracking */

@@ -24,7 +24,7 @@
 #define FF_TIME_MS  250
 
 #define RAMP      100.0f
-#define TIM_PERIOD    255.0f     /* = htim2.Init.Period */
+#define TIM_PERIOD    65535.0f     /* = htim2.Init.Period */
 
 
 #define TABLE_SIZE 4
