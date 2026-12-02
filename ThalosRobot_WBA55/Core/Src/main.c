@@ -627,12 +627,6 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : TCRT_CH1_Pin */
-  GPIO_InitStruct.Pin = TCRT_CH1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(TCRT_CH1_GPIO_Port, &GPIO_InitStruct);
-
   /*Configure GPIO pin : TCRT_CH2_Pin */
   GPIO_InitStruct.Pin = TCRT_CH2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
@@ -667,6 +661,22 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c) {
+  I2CBus_OnRxCpltCb(&i2bus, hi2c);
+}
+
+void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c) {
+  I2CBus_OnTxCpltCb(&i2bus, hi2c);
+}
+
+void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c) {
+  I2CBus_OnErrorCb(&i2bus, hi2c);
+}
+
+void HAL_I2C_AbortCpltCallback(I2C_HandleTypeDef *hi2c) {
+  I2CBus_OnAbortCpltCb(&i2bus, hi2c);
+}
+
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
   Encoder_OnExti(&encoderA, GPIO_Pin);
   Encoder_OnExti(&encoderB, GPIO_Pin);

@@ -54,7 +54,7 @@ extern "C" {
 /* USER CODE BEGIN EM */
 
 /* USER CODE END EM */
-extern osThreadId_t defaultTaskHandle;
+extern osThreadId_t imuTaskHandle;
 extern osThreadId_t motionTaskHandle;
 extern osThreadId_t heartbeatTaskHandle;
 extern osThreadId_t telemetryTaskHandle;
@@ -86,7 +86,7 @@ extern osSemaphoreId_t amgIntSemHandle;
 
 /* USER CODE END FunctionPrototypes */
 
-void StartDefaultTask(void *argument);
+void StartImuTask(void *argument);
 void StartMotionTask(void *argument);
 void StartHeatbeatTask(void *argument);
 void StartTelemetryTask(void *argument);

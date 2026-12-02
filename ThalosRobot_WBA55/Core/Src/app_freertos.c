@@ -26,6 +26,7 @@
 #include "LD2450.h"
 #include "encoder.h"
 #include "motor.h"
+#include "IMP92.h"
 #include "main.h"
 #include "VL6180X.h"
 #include "AMG88X.h"
@@ -125,16 +126,19 @@ extern MAX17048_Handle_t sensor_battery;
 
 extern I2CBus_t i2bus;
 
+MPU_Gyro_t imu_gyro;
+I2CStatus_t imu_status = I2C_ERR_BUS;
+
 Fused_Target_t targets[MAX_FUSED];
 
 
 /* USER CODE END Variables */
-/* Definitions for defaultTask */
-osThreadId_t defaultTaskHandle;
-const osThreadAttr_t defaultTask_attributes = {
-  .name = "defaultTask",
-  .priority = (osPriority_t) osPriorityNormal,
-  .stack_size = 128 * 4
+/* Definitions for imuTask */
+osThreadId_t imuTaskHandle;
+const osThreadAttr_t imuTask_attributes = {
+  .name = "imuTask",
+  .priority = (osPriority_t) osPriorityHigh,
+  .stack_size = 512 * 4
 };
 /* Definitions for motionTask */
 osThreadId_t motionTaskHandle;
@@ -406,8 +410,8 @@ void MX_FREERTOS_Init(void) {
   cfg1 = (RadarTaskCfg_t){ &radar1, 1, &hlpuart1, trackingQueueHandle, ldRxSem1Handle };
   cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart2, trackingQueueHandle, ldRxSem2Handle };
   /* USER CODE END RTOS_QUEUES */
-  /* creation of defaultTask */
-  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+  /* creation of imuTask */
+  imuTaskHandle = osThreadNew(StartImuTask, NULL, &imuTask_attributes);
 
   /* creation of motionTask */
   motionTaskHandle = osThreadNew(StartMotionTask, NULL, &motionTask_attributes);
@@ -462,22 +466,38 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE END RTOS_EVENTS */
 
 }
-/* USER CODE BEGIN Header_StartDefaultTask */
+/* USER CODE BEGIN Header_StartImuTask */
 /**
-* @brief Function implementing the defaultTask thread.
+* @brief Function implementing the imuTask thread.
 * @param argument: Not used
 * @retval None
 */
-/* USER CODE END Header_StartDefaultTask */
-void StartDefaultTask(void *argument)
+/* USER CODE END Header_StartImuTask */
+void StartImuTask(void *argument)
 {
-  /* USER CODE BEGIN defaultTask */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
+  /* USER CODE BEGIN imuTask */
+  MPU_Handle_t imu = {0};
+  MPU_Gyro_t gyro;
+  const uint32_t period = (10U * osKernelGetTickFreq() + 999U) / 1000U;
+
+  imu_status = MPU_Init(&imu, &i2bus, MPU_I2C_ADDRESS);
+  if (imu_status != I2C_OK) {
+    osThreadExit();
   }
-  /* USER CODE END defaultTask */
+
+  uint32_t tick = osKernelGetTickCount();
+  for (;;) {
+    tick += period;
+    if (osDelayUntil(tick) != osOK) {
+      tick = osKernelGetTickCount();
+    }
+
+    imu_status = MPU_ReadGyro(&imu, &gyro);
+    if (imu_status == I2C_OK) {
+      imu_gyro = gyro;
+    }
+  }
+  /* USER CODE END imuTask */
 }
 
 /* USER CODE BEGIN Header_StartMotionTask */
