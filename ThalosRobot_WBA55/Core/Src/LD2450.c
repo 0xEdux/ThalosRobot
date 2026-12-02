@@ -108,12 +108,18 @@ HAL_StatusTypeDef LD2450_Process(LD2450_Handle_t *radar) {
   }
 
 
-  while (radar->tail != radar->head) {
-    uint8_t value = radar->dmaBuf[radar->tail];
-    radar->tail = (radar->tail + 1) % LD2450_DMA_BUF_SIZE;
-
-    // Verify the data frame
+  while (radar->tail < radar->head) {
+    uint8_t value = radar->dmaBuf[radar->tail++];
     LD2450_Feed(radar, value);
+  }
+
+  if (radar->huart->RxState == HAL_UART_STATE_READY) {
+    radar->head = 0;
+    radar->tail = 0;
+    if (HAL_UARTEx_ReceiveToIdle_DMA(radar->huart, radar->dmaBuf, LD2450_DMA_BUF_SIZE) != HAL_OK) {
+      radar->initialized = 0;
+      return HAL_ERROR;
+    }
   }
 
   return HAL_OK;
@@ -160,7 +166,7 @@ HAL_StatusTypeDef LD2450_RxEventCb(LD2450_Handle_t *radar, UART_HandleTypeDef *h
   }
 
   if(huart == radar->huart) {
-      radar->head = size % LD2450_DMA_BUF_SIZE;
+      radar->head = size;
       osSemaphoreRelease(radar->rxSemHandle);
       return HAL_OK;
   }
