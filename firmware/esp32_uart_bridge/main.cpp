@@ -27,7 +27,7 @@ constexpr int kUnusedTxPin = 7;  // Este puente solo recibe del STM32.
 constexpr uint32_t kQueuePackets = 64;
 constexpr size_t kBatchPackets = 16;
 constexpr uint32_t kPublishIntervalMs = 100;
-constexpr uint32_t kHeartbeatIntervalMs = 2000;
+constexpr uint32_t kHeartbeatIntervalMs = 10000;
 constexpr int64_t kMinimumClockMs = 1700000000000LL;
 
 HardwareSerial StmSerial(1);
@@ -40,6 +40,7 @@ portMUX_TYPE statsMux = portMUX_INITIALIZER_UNLOCKED;
 struct Statistics {
   uint32_t receivedBytes = 0;
   uint32_t publishedBytes = 0;
+  uint32_t firebaseConfirmations = 0;
   uint32_t droppedBytes = 0;
   uint32_t uartErrors = 0;
   uint32_t lastSequence = 0;
@@ -52,6 +53,44 @@ Statistics readStatistics() {
   const Statistics snapshot = statistics;
   portEXIT_CRITICAL(&statsMux);
   return snapshot;
+}
+
+// LED RGB integrado (GPIO8): amarillo buscando WiFi, azul conectado y
+// verde al confirmar un envio de datos o un latido en Firebase. Solo loop escribe al LED.
+void updateStatusLed(uint32_t now) {
+  static uint32_t lastUpdateMs = 0;
+  static uint32_t lastFirebaseConfirmations = 0;
+  static uint32_t lastSuccessPulseMs = 0;
+  static bool successPulse = false;
+  static uint8_t previousColor = 255;
+  if (uint32_t(now - lastUpdateMs) < 20) return;
+  lastUpdateMs = now;
+
+  const uint32_t confirmations = readStatistics().firebaseConfirmations;
+  if (confirmations != lastFirebaseConfirmations) {
+    lastFirebaseConfirmations = confirmations;
+    // Limita los destellos para que sigan siendo visibles con trafico continuo.
+    if (uint32_t(now - lastSuccessPulseMs) >= 300) {
+      lastSuccessPulseMs = now;
+      successPulse = true;
+    }
+  }
+  if (successPulse && uint32_t(now - lastSuccessPulseMs) >= 120) successPulse = false;
+
+  uint8_t color = 0;  // Apagado entre destellos.
+  if (WiFi.status() != WL_CONNECTED) {
+    successPulse = false;
+    if (now % 1000 < 120) color = 1;  // Amarillo: buscando red.
+  } else if (successPulse) {
+    color = 3;  // Verde: Firebase confirmo un envio.
+  } else if (now % 1000 < 120) {
+    color = 2;  // Azul: WiFi conectado.
+  }
+  if (color == previousColor) return;
+  previousColor = color;
+  constexpr uint8_t brightness = 24;
+  rgbLedWrite(RGB_BUILTIN, color == 1 ? brightness : 0,
+              color == 1 || color == 3 ? brightness : 0, color == 2 ? brightness : 0);
 }
 
 int64_t unixMilliseconds() {
@@ -95,6 +134,8 @@ void uploadTask(void*) {
   size_t batchCount = 0;
   uint32_t lastAttempt = 0;
   uint32_t lastHeartbeat = 0;
+  uint32_t heartbeatSequence = 0;
+  bool heartbeatConfirmed = false;
   uint32_t lastWifiTry = millis();
   uint32_t lastLog = 0;
   uint32_t retryDelay = kPublishIntervalMs;
@@ -140,7 +181,8 @@ void uploadTask(void*) {
       while (batchCount < kBatchPackets &&
              xQueueReceive(packets, &batch[batchCount], 0) == pdTRUE) ++batchCount;
     }
-    if (batchCount == 0 && uint32_t(now - lastHeartbeat) < kHeartbeatIntervalMs) continue;
+    const bool heartbeatDue = !heartbeatConfirmed || uint32_t(now - lastHeartbeat) >= kHeartbeatIntervalMs;
+    if (batchCount == 0 && !heartbeatDue) continue;
     lastAttempt = now;
     if (session.needsAuthentication()) client.stop();
     if (!session.ready()) {
@@ -153,8 +195,18 @@ void uploadTask(void*) {
     JsonDocument patch;
     auto status = patch["status"].to<JsonObject>();
     status["lastSeenAt"][".sv"] = "timestamp";
-    status["firmware"] = "thalos-c6-uart-wifi/1.0";
+    status["firmware"] = "thalos-c6-uart-wifi/1.1";
     status["wifiRssiDbm"] = WiFi.RSSI();
+
+    // Se envia tambien sin datos del STM32. El reloj de este latido solo avanza
+    // al confirmarlo Firebase; los envios UART no posponen el siguiente latido.
+    if (heartbeatDue) {
+      auto heartbeat = patch["uart/heartbeat"].to<JsonObject>();
+      heartbeat["session"] = bootSession;
+      heartbeat["sequence"] = heartbeatSequence + 1;
+      heartbeat["updatedAt"][".sv"] = "timestamp";
+      heartbeat["message"] = "ESP32-C6 comunicada con Firebase";
+    }
 
     uint32_t sendingBytes = 0;
     for (size_t i = 0; i < batchCount; ++i) {
@@ -196,12 +248,22 @@ void uploadTask(void*) {
     if (code == HTTP_CODE_OK || code == HTTP_CODE_NO_CONTENT) {
       portENTER_CRITICAL(&statsMux);
       statistics.publishedBytes += sendingBytes;
+      ++statistics.firebaseConfirmations;
       portEXIT_CRITICAL(&statsMux);
       batchCount = 0;
-      lastHeartbeat = millis();
+      const uint32_t confirmedAt = millis();
+      if (heartbeatDue) {
+        heartbeatConfirmed = true;
+        lastHeartbeat = confirmedAt;
+        ++heartbeatSequence;
+        Console.printf("[ESP] Latido #%lu confirmado por Firebase | RX STM=%lu bytes | enviados=%lu bytes\r\n",
+                       static_cast<unsigned long>(heartbeatSequence),
+                       static_cast<unsigned long>(snapshot.receivedBytes),
+                       static_cast<unsigned long>(snapshot.publishedBytes + sendingBytes));
+      }
       retryDelay = kPublishIntervalMs;
-      if (uint32_t(lastHeartbeat - lastLog) >= 5000) {
-        lastLog = lastHeartbeat;
+      if (uint32_t(confirmedAt - lastLog) >= 5000) {
+        lastLog = confirmedAt;
         Console.printf("[ESP] Firebase OK | enviados=%lu bytes | descartados=%lu | errores UART=%lu\r\n",
                        static_cast<unsigned long>(snapshot.publishedBytes + sendingBytes),
                        static_cast<unsigned long>(snapshot.droppedBytes),
@@ -211,7 +273,13 @@ void uploadTask(void*) {
       const String response = code > 0 ? http.getString() : String();
       if (code == 401 && (response.indexOf("expired") >= 0 || response.indexOf("Invalid auth") >= 0))
         session.expireToken();
-      Console.printf("[ESP] Firebase: envio pendiente (HTTP %d); revisar red/reglas.\r\n", code);
+      if (code == 401 && response.indexOf("Permission denied") >= 0) {
+        Console.println("[ESP] Firebase: PERMISO DENEGADO. Publica las reglas actualizadas de uart/heartbeat y verifica el UID.");
+      } else if (code < 0) {
+        Console.printf("[ESP] Firebase: fallo de transporte (%d): %s\r\n", code, HTTPClient::errorToString(code).c_str());
+      } else {
+        Console.printf("[ESP] Firebase: envio pendiente (HTTP %d); revisar red/reglas.\r\n", code);
+      }
       retryDelay = min(uint32_t(30000), max(uint32_t(1000), retryDelay * 2));
     }
     http.end();
@@ -220,6 +288,7 @@ void uploadTask(void*) {
 }  // namespace
 
 void setup() {
+  rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
 #if ARDUINO_USB_CDC_ON_BOOT
   Console.begin(kBaudRate);
 #else
@@ -269,6 +338,7 @@ void loop() {
   if (buffer.due(millis())) flushUart();
   static uint32_t lastHelloMs = 0;
   const uint32_t now = millis();
+  updateStatusLed(now);
   if (uint32_t(now - lastHelloMs) >= 1000U) {
     lastHelloMs = now;
     Console.println("[ESP] hola");
