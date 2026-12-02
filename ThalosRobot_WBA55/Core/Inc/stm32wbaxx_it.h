@@ -57,7 +57,11 @@ void EXTI1_IRQHandler(void);
 void EXTI2_IRQHandler(void);
 void EXTI5_IRQHandler(void);
 void EXTI6_IRQHandler(void);
+void GPDMA1_Channel6_IRQHandler(void);
+void GPDMA1_Channel7_IRQHandler(void);
 void TIM2_IRQHandler(void);
+void USART2_IRQHandler(void);
+void LPUART1_IRQHandler(void);
 /* USER CODE BEGIN EFP */
 
 /* USER CODE END EFP */

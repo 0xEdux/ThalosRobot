@@ -32,6 +32,11 @@
 #include "LD2450.h"
 #include "encoder.h"
 #include "motor.h"
+#include "MAX17048.h"
+#include "i2c_bus.h"
+#include "VL6180X.h"
+#include "AMG88X.h"
+
 
 /* USER CODE END Includes */
 
@@ -60,6 +65,10 @@ typedef struct {
   Fused_Target_t t[MAX_FUSED];
 } Fused_Msg_t;
 
+typedef struct {
+  Fused_Msg_t fused;
+} RobotState_t;
+
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -71,6 +80,13 @@ typedef struct {
 #define MAX_AGE_MS   150   // un frame más viejo se descarta
 #define GATE_MM      300   // distancia máxima para considerar el mismo blanco
 #define TS_MS         40
+
+#define STOP_X_MM         100   // banda lateral (±) para frenar
+#define STOP_Y_MM         60   // distancia de frenado
+#define HYST_X_MM          30   // margen extra para reanudar (lateral)
+#define HYST_Y_MM         10   // margen extra para reanudar (distancia)
+#define STATE_MAX_AGE_MS  300
+
 
 /* DUAL_CORE_BOOT_SYNC_SEQUENCE: Define for dual core boot synchronization    */
 /*                             demonstration code based on hardware semaphore */
@@ -93,9 +109,12 @@ typedef struct {
 
 /* Private variables ---------------------------------------------------------*/
 
+I2C_HandleTypeDef hi2c1;
+
 TIM_HandleTypeDef htim2;
 
 UART_HandleTypeDef huart4;
+UART_HandleTypeDef huart7;
 UART_HandleTypeDef huart2;
 UART_HandleTypeDef huart3;
 DMA_HandleTypeDef hdma_uart4_rx;
@@ -148,7 +167,42 @@ osThreadId_t motorTaskHandle;
 const osThreadAttr_t motorTask_attributes = {
   .name = "motorTask",
   .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityNormal2,
+};
+/* Definitions for vl1Task */
+osThreadId_t vl1TaskHandle;
+const osThreadAttr_t vl1Task_attributes = {
+  .name = "vl1Task",
+  .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for vl2Task */
+osThreadId_t vl2TaskHandle;
+const osThreadAttr_t vl2Task_attributes = {
+  .name = "vl2Task",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for vl3Task */
+osThreadId_t vl3TaskHandle;
+const osThreadAttr_t vl3Task_attributes = {
+  .name = "vl3Task",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for amgTask */
+osThreadId_t amgTaskHandle;
+const osThreadAttr_t amgTask_attributes = {
+  .name = "amgTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for batteryTask */
+osThreadId_t batteryTaskHandle;
+const osThreadAttr_t batteryTask_attributes = {
+  .name = "batteryTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityBelowNormal,
 };
 /* Definitions for trackingQueue */
 osMessageQueueId_t trackingQueueHandle;
@@ -165,6 +219,16 @@ osMutexId_t telemetryMutexHandle;
 const osMutexAttr_t telemetryMutex_attributes = {
   .name = "telemetryMutex"
 };
+/* Definitions for globalRobotStateMutex */
+osMutexId_t globalRobotStateMutexHandle;
+const osMutexAttr_t globalRobotStateMutex_attributes = {
+  .name = "globalRobotStateMutex"
+};
+/* Definitions for i2cBusMutex */
+osMutexId_t i2cBusMutexHandle;
+const osMutexAttr_t i2cBusMutex_attributes = {
+  .name = "i2cBusMutex"
+};
 /* Definitions for ldRxSem1 */
 osSemaphoreId_t ldRxSem1Handle;
 const osSemaphoreAttr_t ldRxSem1_attributes = {
@@ -180,9 +244,33 @@ osSemaphoreId_t humanSemHandle;
 const osSemaphoreAttr_t humanSem_attributes = {
   .name = "humanSem"
 };
+/* Definitions for i2cBusSem */
+osSemaphoreId_t i2cBusSemHandle;
+const osSemaphoreAttr_t i2cBusSem_attributes = {
+  .name = "i2cBusSem"
+};
+/* Definitions for vlSem1 */
+osSemaphoreId_t vlSem1Handle;
+const osSemaphoreAttr_t vlSem1_attributes = {
+  .name = "vlSem1"
+};
+/* Definitions for vlSem2 */
+osSemaphoreId_t vlSem2Handle;
+const osSemaphoreAttr_t vlSem2_attributes = {
+  .name = "vlSem2"
+};
+/* Definitions for vlSem3 */
+osSemaphoreId_t vlSem3Handle;
+const osSemaphoreAttr_t vlSem3_attributes = {
+  .name = "vlSem3"
+};
 /* USER CODE BEGIN PV */
 
+I2C_HandleTypeDef hi2c1;
+
 RadarTaskCfg_t cfg1, cfg2;
+
+RobotState_t robot_state;
 
 LD2450_Handle_t radar1;
 LD2450_Handle_t radar2;
@@ -193,6 +281,23 @@ Motor_Handler_t motorB;
 Encoder_Handler_t encoderA;
 Encoder_Handler_t encoderB;
 
+UART_HandleTypeDef hlpuart1;
+UART_HandleTypeDef huart1;
+UART_HandleTypeDef huart2;
+
+VL6180X_Handle_t sensor_distance1;
+VL6180X_Handle_t sensor_distance2;
+VL6180X_Handle_t sensor_distance3;
+
+AMG88XX_Handle_t sensor_matrix;
+int32_t amg_frame[AMG88XX_PIXEL_COUNT];
+
+MAX17048_Handle_t sensor_battery;
+
+
+I2CBus_t i2bus;
+
+Fused_Target_t targets[MAX_FUSED];
 
 /* USER CODE END PV */
 
@@ -204,6 +309,8 @@ static void MX_USART3_UART_Init(void);
 static void MX_TIM2_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_UART4_Init(void);
+static void MX_I2C1_Init(void);
+static void MX_UART7_Init(void);
 void StartMotionTask(void *argument);
 void StartHeartbeathTask(void *argument);
 void StartTelemetryTask(void *argument);
@@ -211,6 +318,11 @@ void StartProcessTracking1(void *argument);
 void StartProcessTracking2(void *argument);
 void StartFusionLD(void *argument);
 void StartMotorTask(void *argument);
+void vl1StartTask(void *argument);
+void vl2StartTask(void *argument);
+void vl3StartTask(void *argument);
+void StartAmgTask(void *argument);
+void StartBatteryTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -264,7 +376,7 @@ void RadarTask_Run(RadarTaskCfg_t *config) {
 
 void UART_Print(const char *msg){
 	osMutexAcquire(telemetryMutexHandle, osWaitForever);
-	HAL_UART_Transmit(&huart3, (const uint8_t *)msg, (uint16_t)strlen(msg), 100);
+	HAL_UART_Transmit(&huart7, (const uint8_t *)msg, (uint16_t)strlen(msg), 100);
 	osMutexRelease(telemetryMutexHandle);
 }
 
@@ -344,6 +456,8 @@ Error_Handler();
   MX_TIM2_Init();
   MX_USART2_UART_Init();
   MX_UART4_Init();
+  MX_I2C1_Init();
+  MX_UART7_Init();
   /* USER CODE BEGIN 2 */
 
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
@@ -351,8 +465,8 @@ Error_Handler();
   DWT->CYCCNT = 0;
   DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
-  Encoder_Init(&encoderA, ENCO_A_Pin, 20);
-  Encoder_Init(&encoderB, ENCO_B_Pin, 20);
+  Encoder_Init(&encoderA, ENCOA_Pin, 20);
+  Encoder_Init(&encoderB, ENCOB_Pin, 20);
 
   Motor_Config_t motorA_conf = {
     .encoder = &encoderA,
@@ -362,7 +476,7 @@ Error_Handler();
     .in2_port = MOTORA_IN2_GPIO_Port,
     .kp = 1.107f,
 	  .ki = 12.65f,
-    .pwm_ch = TIM_CHANNEL_3,
+    .pwm_ch = TIM_CHANNEL_3, // PA0
     .timer = &htim2
   };
 
@@ -374,7 +488,7 @@ Error_Handler();
     .in2_port = MOTORB_IN2_GPIO_Port,
     .kp = 1.360f,
 	  .ki = 13.29f,
-    .pwm_ch = TIM_CHANNEL_2,
+    .pwm_ch = TIM_CHANNEL_2,  // PB9
     .timer = &htim2
   };
 
@@ -388,6 +502,12 @@ Error_Handler();
   /* Create the mutex(es) */
   /* creation of telemetryMutex */
   telemetryMutexHandle = osMutexNew(&telemetryMutex_attributes);
+
+  /* creation of globalRobotStateMutex */
+  globalRobotStateMutexHandle = osMutexNew(&globalRobotStateMutex_attributes);
+
+  /* creation of i2cBusMutex */
+  i2cBusMutexHandle = osMutexNew(&i2cBusMutex_attributes);
 
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
@@ -403,6 +523,18 @@ Error_Handler();
 
   /* creation of humanSem */
   humanSemHandle = osSemaphoreNew(1, 0, &humanSem_attributes);
+
+  /* creation of i2cBusSem */
+  i2cBusSemHandle = osSemaphoreNew(1, 0, &i2cBusSem_attributes);
+
+  /* creation of vlSem1 */
+  vlSem1Handle = osSemaphoreNew(1, 1, &vlSem1_attributes);
+
+  /* creation of vlSem2 */
+  vlSem2Handle = osSemaphoreNew(1, 1, &vlSem2_attributes);
+
+  /* creation of vlSem3 */
+  vlSem3Handle = osSemaphoreNew(1, 1, &vlSem3_attributes);
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */
@@ -422,8 +554,8 @@ Error_Handler();
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
 
-  cfg1 = (RadarTaskCfg_t){ &radar1, 1, &huart2, trackingQueueHandle, ldRxSem1Handle };
-  cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart4, trackingQueueHandle, ldRxSem2Handle };
+  cfg1 = (RadarTaskCfg_t){ &radar1, 1, &huart4, trackingQueueHandle, ldRxSem1Handle };
+  cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart2, trackingQueueHandle, ldRxSem2Handle };
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
@@ -448,12 +580,36 @@ Error_Handler();
   /* creation of motorTask */
   motorTaskHandle = osThreadNew(StartMotorTask, NULL, &motorTask_attributes);
 
+  /* creation of vl1Task */
+  vl1TaskHandle = osThreadNew(vl1StartTask, NULL, &vl1Task_attributes);
+
+  /* creation of vl2Task */
+  vl2TaskHandle = osThreadNew(vl2StartTask, NULL, &vl2Task_attributes);
+
+  /* creation of vl3Task */
+  vl3TaskHandle = osThreadNew(vl3StartTask, NULL, &vl3Task_attributes);
+
+  /* creation of amgTask */
+  amgTaskHandle = osThreadNew(StartAmgTask, NULL, &amgTask_attributes);
+
+  /* creation of batteryTask */
+  batteryTaskHandle = osThreadNew(StartBatteryTask, NULL, &batteryTask_attributes);
+
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
   /* add events, ... */
+
+    I2CBus_Init(&i2bus, &hi2c1, i2cBusMutexHandle, i2cBusSemHandle);
+
+    VL6180X_Init(&sensor_distance1, &i2bus, vlSem1Handle, VL_CENTER_Pin, VL_CENTER_CE_GPIO_Port, VL_CENTER_CE_Pin);
+    VL6180X_Init(&sensor_distance2, &i2bus, vlSem2Handle, VL_LEFT_Pin, VL_LEFT_CE_GPIO_Port, VL_LEFT_CE_Pin);
+    VL6180X_Init(&sensor_distance3, &i2bus, vlSem3Handle, VL_RIGHT_Pin, VL_RIGHT_CE_GPIO_Port, VL_RIGHT_CE_Pin);
+
+    AMG88XX_Init(&sensor_matrix, &i2bus, AMG88XX_ADDR_LOW, 0, 0);
+    MAX17048_Init(&sensor_battery, &i2bus);
   /* USER CODE END RTOS_EVENTS */
 
   /* Start scheduler */
@@ -523,6 +679,54 @@ void SystemClock_Config(void)
 }
 
 /**
+  * @brief I2C1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_I2C1_Init(void)
+{
+
+  /* USER CODE BEGIN I2C1_Init 0 */
+
+  /* USER CODE END I2C1_Init 0 */
+
+  /* USER CODE BEGIN I2C1_Init 1 */
+
+  /* USER CODE END I2C1_Init 1 */
+  hi2c1.Instance = I2C1;
+  hi2c1.Init.Timing = 0x00707CBB;
+  hi2c1.Init.OwnAddress1 = 0;
+  hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+  hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+  hi2c1.Init.OwnAddress2 = 0;
+  hi2c1.Init.OwnAddress2Masks = I2C_OA2_NOMASK;
+  hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+  hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+  if (HAL_I2C_Init(&hi2c1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Configure Analogue filter
+  */
+  if (HAL_I2CEx_ConfigAnalogFilter(&hi2c1, I2C_ANALOGFILTER_ENABLE) != HAL_OK)
+  {
+    Error_Handler();
+  }
+
+  /** Configure Digital filter
+  */
+  if (HAL_I2CEx_ConfigDigitalFilter(&hi2c1, 0) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN I2C1_Init 2 */
+
+  /* USER CODE END I2C1_Init 2 */
+
+}
+
+/**
   * @brief TIM2 Initialization Function
   * @param None
   * @retval None
@@ -542,9 +746,9 @@ static void MX_TIM2_Init(void)
 
   /* USER CODE END TIM2_Init 1 */
   htim2.Instance = TIM2;
-  htim2.Init.Prescaler = 15;
+  htim2.Init.Prescaler = 0;
   htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim2.Init.Period = 255;
+  htim2.Init.Period = 65535;
   htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
   if (HAL_TIM_Base_Init(&htim2) != HAL_OK)
@@ -630,6 +834,54 @@ static void MX_UART4_Init(void)
   /* USER CODE BEGIN UART4_Init 2 */
 
   /* USER CODE END UART4_Init 2 */
+
+}
+
+/**
+  * @brief UART7 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_UART7_Init(void)
+{
+
+  /* USER CODE BEGIN UART7_Init 0 */
+
+  /* USER CODE END UART7_Init 0 */
+
+  /* USER CODE BEGIN UART7_Init 1 */
+
+  /* USER CODE END UART7_Init 1 */
+  huart7.Instance = UART7;
+  huart7.Init.BaudRate = 115200;
+  huart7.Init.WordLength = UART_WORDLENGTH_8B;
+  huart7.Init.StopBits = UART_STOPBITS_1;
+  huart7.Init.Parity = UART_PARITY_NONE;
+  huart7.Init.Mode = UART_MODE_TX_RX;
+  huart7.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart7.Init.OverSampling = UART_OVERSAMPLING_16;
+  huart7.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
+  huart7.Init.ClockPrescaler = UART_PRESCALER_DIV1;
+  huart7.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+  if (HAL_UART_Init(&huart7) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_UARTEx_SetTxFifoThreshold(&huart7, UART_TXFIFO_THRESHOLD_1_8) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_UARTEx_SetRxFifoThreshold(&huart7, UART_RXFIFO_THRESHOLD_1_8) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_UARTEx_DisableFifoMode(&huart7) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN UART7_Init 2 */
+
+  /* USER CODE END UART7_Init 2 */
 
 }
 
@@ -762,6 +1014,7 @@ static void MX_GPIO_Init(void)
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOE_CLK_ENABLE();
+  __HAL_RCC_GPIOF_CLK_ENABLE();
   __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
@@ -775,6 +1028,12 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, LD1_Pin|LD2_Pin, GPIO_PIN_RESET);
 
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOD, USB_OTG_FS_PWR_EN_Pin|VL_RIGHT_CE_Pin|VL_LEFT_CE_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(VL_CENTER_CE_GPIO_Port, VL_CENTER_CE_Pin, GPIO_PIN_RESET);
+
   /*Configure GPIO pins : MOTORA_IN1_Pin MOTORB_IN1_Pin MOTORB_IN2_Pin MOTORA_IN2_Pin
                            LD3_Pin */
   GPIO_InitStruct.Pin = MOTORA_IN1_Pin|MOTORB_IN1_Pin|MOTORB_IN2_Pin|MOTORA_IN2_Pin
@@ -783,12 +1042,6 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : B1_Pin */
-  GPIO_InitStruct.Pin = B1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : PC1 PC4 PC5 */
   GPIO_InitStruct.Pin = GPIO_PIN_1|GPIO_PIN_4|GPIO_PIN_5;
@@ -813,6 +1066,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
+  /*Configure GPIO pins : TCRT_CH1_Pin TCRT_CH2_Pin TCRT_CH3_Pin */
+  GPIO_InitStruct.Pin = TCRT_CH1_Pin|TCRT_CH2_Pin|TCRT_CH3_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
+
   /*Configure GPIO pin : PB13 */
   GPIO_InitStruct.Pin = GPIO_PIN_13;
   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
@@ -820,6 +1079,26 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   GPIO_InitStruct.Alternate = GPIO_AF11_ETH;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : USB_OTG_FS_PWR_EN_Pin VL_RIGHT_CE_Pin VL_LEFT_CE_Pin */
+  GPIO_InitStruct.Pin = USB_OTG_FS_PWR_EN_Pin|VL_RIGHT_CE_Pin|VL_LEFT_CE_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : VL_RIGHT_Pin VL_LEFT_Pin VL_CENTER_Pin */
+  GPIO_InitStruct.Pin = VL_RIGHT_Pin|VL_LEFT_Pin|VL_CENTER_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : VL_CENTER_CE_Pin */
+  GPIO_InitStruct.Pin = VL_CENTER_CE_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(VL_CENTER_CE_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : PA8 PA11 PA12 */
   GPIO_InitStruct.Pin = GPIO_PIN_8|GPIO_PIN_11|GPIO_PIN_12;
@@ -837,27 +1116,27 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Alternate = GPIO_AF11_ETH;
   HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : ENCO_B_Pin */
-  GPIO_InitStruct.Pin = ENCO_B_Pin;
+  /*Configure GPIO pin : ENCOB_Pin */
+  GPIO_InitStruct.Pin = ENCOB_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(ENCO_B_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(ENCOB_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : ENCO_A_Pin */
-  GPIO_InitStruct.Pin = ENCO_A_Pin;
+  /*Configure GPIO pin : ENCOA_Pin */
+  GPIO_InitStruct.Pin = ENCOA_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(ENCO_A_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(ENCOA_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
-  HAL_NVIC_SetPriority(ENCO_A_EXTI_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(ENCO_A_EXTI_IRQn);
+  HAL_NVIC_SetPriority(ENCOA_EXTI_IRQn, 5, 0);
+  HAL_NVIC_EnableIRQ(ENCOA_EXTI_IRQn);
 
-  HAL_NVIC_SetPriority(ENCO_B_EXTI_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(ENCO_B_EXTI_IRQn);
+  HAL_NVIC_SetPriority(ENCOB_EXTI_IRQn, 5, 0);
+  HAL_NVIC_EnableIRQ(ENCOB_EXTI_IRQn);
 
-  HAL_NVIC_SetPriority(B1_EXTI_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(B1_EXTI_IRQn);
+  HAL_NVIC_SetPriority(VL_RIGHT_EXTI_IRQn, 5, 0);
+  HAL_NVIC_EnableIRQ(VL_RIGHT_EXTI_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
@@ -866,14 +1145,12 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
-  Encoder_OnExti(&encoderA, GPIO_Pin);
-  Encoder_OnExti(&encoderB, GPIO_Pin);
-}
-
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
   Encoder_OnExti(&encoderA, GPIO_Pin);
   Encoder_OnExti(&encoderB, GPIO_Pin);
+  VL6180X_OnExtiCb(&sensor_distance1, GPIO_Pin);
+  VL6180X_OnExtiCb(&sensor_distance2, GPIO_Pin);
+  VL6180X_OnExtiCb(&sensor_distance3, GPIO_Pin);
 }
 
 
@@ -900,14 +1177,49 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart) {
 void StartMotionTask(void *argument)
 {
   /* USER CODE BEGIN 5 */
-  Motor_SetDirection(&motorA, MOTOR_FORWARD);
-  Motor_SetDirection(&motorB, MOTOR_FORWARD);
-  Motor_SetRef(&motorA, 100.0f);
-  Motor_SetRef(&motorB, 100.0f);
-
   /* Infinite loop */
+  uint8_t blocked = 1;   // start braking if no new data
+  int8_t  sent    = -1;  // last option sent
+
   for(;;)
   {
+    RobotState_t snap;
+    osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
+    snap = robot_state;
+    osMutexRelease(globalRobotStateMutexHandle);
+
+    uint8_t stale = (osKernelGetTickCount() - snap.fused.timestamp) > STATE_MAX_AGE_MS;
+
+    // histeresis
+    int16_t lim_x = blocked ? (STOP_X_MM + HYST_X_MM) : STOP_X_MM;
+    int16_t lim_y = blocked ? (STOP_Y_MM + HYST_Y_MM) : STOP_Y_MM;
+
+    uint8_t in_zone = 0;
+    if (!stale) {
+      for (uint8_t i = 0; i < snap.fused.count; i++) {
+        int16_t x = snap.fused.t[i].x;
+        int16_t y = snap.fused.t[i].y;
+        if (abs(x) < lim_x && y < lim_y) { in_zone = 1; break; }
+      }
+    }
+
+    blocked = stale || in_zone;
+
+    if (blocked != sent) {
+      sent = blocked;
+      if (blocked) {
+        Motor_SetRef(&motorA, 0.0f);
+        Motor_SetRef(&motorB, 0.0f);
+        Motor_SetDirection(&motorA, MOTOR_BRAKE);
+        Motor_SetDirection(&motorB, MOTOR_BRAKE);
+      } else {
+        Motor_SetDirection(&motorA, MOTOR_FORWARD);
+        Motor_SetDirection(&motorB, MOTOR_FORWARD);
+        Motor_SetRef(&motorA, 100.0f);
+        Motor_SetRef(&motorB, 100.0f);
+      }
+    }
+
     osDelay(10);
   }
   /* USER CODE END 5 */
@@ -944,11 +1256,11 @@ void StartTelemetryTask(void *argument)
 {
   /* USER CODE BEGIN StartTelemetryTask */
   /* Infinite loop */
-
   Fused_Msg_t m;
   char line[160];
   for(;;)
   {
+    // print LD2450
     osStatus_t status = osMessageQueueGet(fusedQueueHandle, &m, NULL, 200);
     if (status == osOK) {
       size_t n = 0;
@@ -974,7 +1286,6 @@ void StartTelemetryTask(void *argument)
     }
 
     char line2[160];
-
     snprintf(line2, sizeof(line2),
              "A: rpm=%.1f u=%.0f I=%.1f | B: rpm=%.1f u=%.0f I=%.1f\r\n",
              motorA.rpm, motorA.u, motorA.integral,
@@ -1026,8 +1337,6 @@ void StartFusionLD(void *argument)
 {
   /* USER CODE BEGIN StartFusionLD */
   /* Infinite loop */
-
-
   LD2450_Msg_t m;
   LD2450_Msg_t latest[2];
 
@@ -1087,6 +1396,9 @@ void StartFusionLD(void *argument)
     }
 
     osMessageQueuePut(fusedQueueHandle, &out, 0, 0);
+    osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
+    robot_state.fused = out;
+    osMutexRelease(globalRobotStateMutexHandle);
   }
   /* USER CODE END StartFusionLD */
 }
@@ -1102,7 +1414,6 @@ void StartMotorTask(void *argument)
 {
   /* USER CODE BEGIN StartMotorTask */
   /* Infinite loop */
-
   const uint32_t period = (TS_MS * osKernelGetTickFreq()) / 1000U;
   uint32_t tick = osKernelGetTickCount();
 
@@ -1116,6 +1427,120 @@ void StartMotorTask(void *argument)
     Motor_Step(&motorB, TS_MS / 1000.0f, now);
   }
   /* USER CODE END StartMotorTask */
+}
+
+/* USER CODE BEGIN Header_vl1StartTask */
+/**
+* @brief Function implementing the vl1Task thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vl1StartTask */
+void vl1StartTask(void *argument)
+{
+  /* USER CODE BEGIN vl1StartTask */
+  VL6180X_Start(&sensor_distance1, 0x29, 50);
+  VL6180X_Range_t r;
+  /* Infinite loop */
+  for(;;)
+  {
+    if(VL6180X_ReadDistance(&sensor_distance1, &r) == HAL_OK &&
+      r.range_status == VL6180X_DATA_OK) {
+      // use r.distance_mm
+    }
+  }
+  /* USER CODE END vl1StartTask */
+}
+
+/* USER CODE BEGIN Header_vl2StartTask */
+/**
+* @brief Function implementing the vl2Task thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vl2StartTask */
+void vl2StartTask(void *argument)
+{
+  /* USER CODE BEGIN vl2StartTask */
+  VL6180X_Start(&sensor_distance2, 0x30, 50);
+  VL6180X_Range_t r;
+  /* Infinite loop */
+  for(;;)
+  {
+    if(VL6180X_ReadDistance(&sensor_distance2, &r) == HAL_OK &&
+      r.range_status == VL6180X_DATA_OK) {
+      // use r.distance_mm
+    }
+  }
+  /* USER CODE END vl2StartTask */
+}
+
+/* USER CODE BEGIN Header_vl3StartTask */
+/**
+* @brief Function implementing the vl3Task thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vl3StartTask */
+void vl3StartTask(void *argument)
+{
+  /* USER CODE BEGIN vl3StartTask */
+  VL6180X_Start(&sensor_distance3, 0x31, 50);
+  VL6180X_Range_t r;
+  /* Infinite loop */
+  for(;;)
+  {
+    if(VL6180X_ReadDistance(&sensor_distance3, &r) == HAL_OK &&
+      r.range_status == VL6180X_DATA_OK) {
+      // use r.distance_mm
+    }
+  }
+  /* USER CODE END vl3StartTask */
+}
+
+/* USER CODE BEGIN Header_StartAmgTask */
+/**
+* @brief Function implementing the amgTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartAmgTask */
+void StartAmgTask(void *argument)
+{
+  /* USER CODE BEGIN StartAmgTask */
+  /* Infinite loop */
+
+  if (AMG88XX_Start(&sensor_matrix, AMG88XX_FPSC_10FPS) != HAL_OK) {
+        Error_Handler();
+    }
+  for(;;)
+  {
+    AMG88XX_ReadPixels(&sensor_matrix, amg_frame);
+    osDelay(100);
+  }
+  /* USER CODE END StartAmgTask */
+}
+
+/* USER CODE BEGIN Header_StartBatteryTask */
+/**
+* @brief Function implementing the batteryTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartBatteryTask */
+void StartBatteryTask(void *argument)
+{
+  /* USER CODE BEGIN StartBatteryTask */
+  MAX17048_Start(&sensor_battery);
+  
+  /* Infinite loop */
+  for(;;)
+  {
+    float battery = 0;
+    MAX17048_ReadPercent(&sensor_battery, &battery);
+    osDelay(300);
+  }
+  /* USER CODE END StartBatteryTask */
 }
 
 /**
