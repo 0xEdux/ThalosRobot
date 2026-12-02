@@ -761,6 +761,7 @@ void vl1StartTask(void *argument)
       r.range_status == VL6180X_DATA_OK) {
       // use r.distance_mm
     }
+    osDelay(20);
   }
   /* USER CODE END vl1Task */
 }
@@ -784,6 +785,7 @@ void vl2StartTask(void *argument)
       r.range_status == VL6180X_DATA_OK) {
       // use r.distance_mm
     }
+    osDelay(20);
   }
   /* USER CODE END vl2Task */
 }
@@ -807,6 +809,7 @@ void vl3StartTask(void *argument)
       r.range_status == VL6180X_DATA_OK) {
       // use r.distance_mm
     }
+    osDelay(20);
   }
   /* USER CODE END vl3Task */
 }
