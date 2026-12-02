@@ -78,7 +78,7 @@ typedef struct {
 #define GATE_MM      300   // distancia máxima para considerar el mismo blanco
 #define TS_MS         40
 
-#define STOP_X_MM         100   // banda lateral (±) para frenar
+#define STOP_X_MM         2000   // banda lateral (±) para frenar
 #define STOP_Y_MM         60   // distancia de frenado
 #define HYST_X_MM          30   // margen extra para reanudar (lateral)
 #define HYST_Y_MM         10   // margen extra para reanudar (distancia)
@@ -512,7 +512,7 @@ void StartMotionTask(void *argument)
       for (uint8_t i = 0; i < snap.fused.count; i++) {
         int16_t x = snap.fused.t[i].x;
         int16_t y = snap.fused.t[i].y;
-        if (abs(x) < lim_x && y < lim_y) { in_zone = 1; break; }
+        if (abs(x) < lim_x && y > 0 && y < lim_y) { in_zone = 1; break; }
       }
     }
 
@@ -826,9 +826,7 @@ void StartAmgTask(void *argument)
   /* USER CODE BEGIN amgTask */
   /* Infinite loop */
 
-  if (AMG88XX_Start(&sensor_matrix, AMG88XX_FPSC_10FPS) != HAL_OK) {
-        Error_Handler();
-    }
+  AMG88XX_Start(&sensor_matrix, AMG88XX_FPSC_10FPS);
   for(;;)
   {
     AMG88XX_ReadPixels(&sensor_matrix, amg_frame);
