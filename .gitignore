@@ -42,3 +42,9 @@ Desktop.ini
 *.bak
 *.swp
 *~
+
+# ESP32: configuracion privada y compilaciones locales
+firmware/.env.local
+firmware/**/.pio/
+firmware/**/__pycache__/
+firmware/.build/
