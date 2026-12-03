@@ -33,7 +33,7 @@
 #include "motor.h"
 #include "VL6180X.h"
 #include "AMG88X.h"
-#include "MAX17048.h"
+// #include "MAX17048.h"
 
 /* USER CODE END Includes */
 
@@ -88,7 +88,7 @@ VL6180X_Handle_t sensor_distance3;
 
 AMG88XX_Handle_t sensor_matrix;
 
-MAX17048_Handle_t sensor_battery;
+// MAX17048_Handle_t sensor_battery;
 
 /* USER CODE END PV */
 

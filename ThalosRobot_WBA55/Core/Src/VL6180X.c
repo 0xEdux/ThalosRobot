@@ -83,7 +83,8 @@ HAL_StatusTypeDef VL6180X_SetAddress(VL6180X_Handle_t *sensor, uint8_t new_addre
     if(sensor == NULL) return HAL_ERROR;
     if(new_address < VL6180X_ADDR_MIN || new_address > VL6180X_ADDR_MAX) return HAL_ERROR;
 
-    // Wake up only this sensor
+    HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
+    osDelay(VL6180X_BOOT_DELAY_MS);
     HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_SET);
     osDelay(VL6180X_BOOT_DELAY_MS);
 
@@ -104,6 +105,7 @@ HAL_StatusTypeDef VL6180X_Start(VL6180X_Handle_t *sensor, uint8_t address, uint1
     if(sensor == NULL) return HAL_ERROR;
     if(period_ms < VL6180X_PERIOD_MIN_MS || period_ms > VL6180X_PERIOD_MAX_MS) return HAL_ERROR;
 
+    sensor->isSensor_start = 0;
     HAL_StatusTypeDef status = VL6180X_SetAddress(sensor, address);
     if(status != HAL_OK) return status;
 
@@ -157,9 +159,12 @@ HAL_StatusTypeDef VL6180X_ReadDistance(VL6180X_Handle_t *sensor, VL6180X_Range_t
     result->range_status = VL6180X_DATA_EMPTY;
     result->error_code = 0;
 
-    // Block until exti
+    // Si se pierde un flanco, comprobar si el sensor ya tiene una muestra.
     if(osSemaphoreAcquire(sensor->ready_sem, sensor->period_ms + VL6180X_SAMPLE_MARGIN_MS) != osOK) {
-        return HAL_TIMEOUT;
+        uint8_t ready = 0;
+        HAL_StatusTypeDef status = VL6180X_Read(sensor, VL6180X_REG_RESULT_INT_STATUS_GPIO, &ready);
+        if(status != HAL_OK) return status;
+        if((ready & 0x07U) != VL6180X_INT_CFG_RANGE_NEW_SAMPLE) return HAL_TIMEOUT;
     }
 
     uint8_t raw_status = 0;

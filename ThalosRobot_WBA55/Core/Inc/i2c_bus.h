@@ -18,6 +18,7 @@ typedef struct {
 	osMutexId_t mutex;
 	osSemaphoreId_t done_sem;
 	volatile uint32_t error;
+	volatile uint8_t state;
 } I2CBus_t;
 
 typedef enum {

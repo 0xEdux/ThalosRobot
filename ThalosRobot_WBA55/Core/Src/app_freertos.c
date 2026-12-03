@@ -26,11 +26,10 @@
 #include "LD2450.h"
 #include "encoder.h"
 #include "motor.h"
-#include "IMP92.h"
 #include "main.h"
 #include "VL6180X.h"
 #include "AMG88X.h"
-#include "MAX17048.h" 
+// #include "MAX17048.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -78,6 +77,7 @@ typedef struct {
 #define MAX_AGE_MS   150   // un frame más viejo se descarta
 #define GATE_MM      300   // distancia máxima para considerar el mismo blanco
 #define TS_MS         40
+#define I2C_RETRY_MS  1000U
 
 #define STOP_X_MM         100   // banda lateral (±) para frenar
 #define STOP_Y_MM         60   // distancia de frenado
@@ -121,25 +121,31 @@ extern VL6180X_Handle_t sensor_distance3;
 extern AMG88XX_Handle_t sensor_matrix;
 int32_t amg_frame[AMG88XX_PIXEL_COUNT];
 
-extern MAX17048_Handle_t sensor_battery;
+// extern MAX17048_Handle_t sensor_battery;
 
 
 extern I2CBus_t i2bus;
 
-MPU_Gyro_t imu_gyro;
-I2CStatus_t imu_status = I2C_ERR_BUS;
+// VL: centro, izquierda, derecha. 0x29 queda reservado para el arranque.
+VL6180X_Range_t vl_range[3] = {
+  {VL6180X_DISTANCE_INVALID, VL6180X_DATA_EMPTY, 0},
+  {VL6180X_DISTANCE_INVALID, VL6180X_DATA_EMPTY, 0},
+  {VL6180X_DISTANCE_INVALID, VL6180X_DATA_EMPTY, 0}
+};
+HAL_StatusTypeDef vl_status[3] = {HAL_ERROR, HAL_ERROR, HAL_ERROR};
+uint32_t vl_last_update[3];
+static osMutexId_t vl_start_mutex;
+
+HAL_StatusTypeDef amg_status = HAL_ERROR;
+uint32_t amg_last_update;
+// MAX17048_Data_t battery_data;
+// HAL_StatusTypeDef battery_status = HAL_ERROR;
+// uint32_t battery_last_update;
 
 Fused_Target_t targets[MAX_FUSED];
 
 
 /* USER CODE END Variables */
-/* Definitions for imuTask */
-osThreadId_t imuTaskHandle;
-const osThreadAttr_t imuTask_attributes = {
-  .name = "imuTask",
-  .priority = (osPriority_t) osPriorityHigh,
-  .stack_size = 512 * 4
-};
 /* Definitions for motionTask */
 osThreadId_t motionTaskHandle;
 const osThreadAttr_t motionTask_attributes = {
@@ -217,13 +223,15 @@ const osThreadAttr_t amgTask_attributes = {
   .priority = (osPriority_t) osPriorityNormal1,
   .stack_size = 256 * 4
 };
+#if 0 /* Bateria deshabilitada. */
 /* Definitions for batteryTask */
 osThreadId_t batteryTaskHandle;
 const osThreadAttr_t batteryTask_attributes = {
   .name = "batteryTask",
   .priority = (osPriority_t) osPriorityBelowNormal,
-  .stack_size = 128 * 4
+  .stack_size = 256 * 4
 };
+#endif
 /* Definitions for telemetryMutex */
 osMutexId_t telemetryMutexHandle;
 const osMutexAttr_t telemetryMutex_attributes = {
@@ -345,6 +353,41 @@ void UART_Print(const char *msg){
 	osMutexRelease(telemetryMutexHandle);
 }
 
+static void RunVlTask(VL6180X_Handle_t *sensor, uint8_t address, uint32_t index) {
+  VL6180X_Range_t sample;
+  for (;;) {
+    if(!sensor->isSensor_start) {
+      if(osMutexAcquire(vl_start_mutex, pdMS_TO_TICKS(I2C_RETRY_MS)) != osOK) {
+        vl_status[index] = HAL_BUSY;
+        osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+        continue;
+      }
+      vl_status[index] = VL6180X_Start(sensor, address, 50);
+      if(vl_status[index] != HAL_OK) {
+        HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
+      }
+      osMutexRelease(vl_start_mutex);
+      if(vl_status[index] != HAL_OK) {
+        osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+        continue;
+      }
+    }
+
+    vl_status[index] = VL6180X_ReadDistance(sensor, &sample);
+    if(vl_status[index] == HAL_OK) {
+      vl_range[index] = sample;
+      if(sample.range_status == VL6180X_DATA_OK) {
+        vl_last_update[index] = HAL_GetTick();
+      }
+    } else {
+      vl_range[index].range_status = VL6180X_DATA_EMPTY;
+      sensor->isSensor_start = 0;
+      HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
+      osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+    }
+  }
+}
+
 /* USER CODE END FunctionPrototypes */
 
 /**
@@ -366,7 +409,8 @@ void MX_FREERTOS_Init(void) {
   i2cBusMutexHandle = osMutexNew(&i2cBusMutex_attributes);
 
   /* USER CODE BEGIN RTOS_MUTEX */
-  /* add mutexes, ... */
+  const osMutexAttr_t vl_start_attributes = {.name = "vlStartMutex"};
+  vl_start_mutex = osMutexNew(&vl_start_attributes);
   /* USER CODE END RTOS_MUTEX */
   /* creation of ldRxSem1 */
   ldRxSem1Handle = osSemaphoreNew(1, 0, &ldRxSem1_attributes);
@@ -410,9 +454,6 @@ void MX_FREERTOS_Init(void) {
   cfg1 = (RadarTaskCfg_t){ &radar1, 1, &hlpuart1, trackingQueueHandle, ldRxSem1Handle };
   cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart2, trackingQueueHandle, ldRxSem2Handle };
   /* USER CODE END RTOS_QUEUES */
-  /* creation of imuTask */
-  imuTaskHandle = osThreadNew(StartImuTask, NULL, &imuTask_attributes);
-
   /* creation of motionTask */
   motionTaskHandle = osThreadNew(StartMotionTask, NULL, &motionTask_attributes);
 
@@ -447,7 +488,7 @@ void MX_FREERTOS_Init(void) {
   amgTaskHandle = osThreadNew(StartAmgTask, NULL, &amgTask_attributes);
 
   /* creation of batteryTask */
-  batteryTaskHandle = osThreadNew(StartBatteryTask, NULL, &batteryTask_attributes);
+  // batteryTaskHandle = osThreadNew(StartBatteryTask, NULL, &batteryTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -461,45 +502,11 @@ void MX_FREERTOS_Init(void) {
   VL6180X_Init(&sensor_distance3, &i2bus, vlSem3Handle, VL_RIGHT_Pin, VL_RIGHT_CE_GPIO_Port, VL_RIGHT_CE_Pin);
 
   AMG88XX_Init(&sensor_matrix, &i2bus, AMG88XX_ADDR_LOW, 0, 0);
-  MAX17048_Init(&sensor_battery, &i2bus);
+  // MAX17048_Init(&sensor_battery, &i2bus);
   /* add events, ... */
   /* USER CODE END RTOS_EVENTS */
 
 }
-/* USER CODE BEGIN Header_StartImuTask */
-/**
-* @brief Function implementing the imuTask thread.
-* @param argument: Not used
-* @retval None
-*/
-/* USER CODE END Header_StartImuTask */
-void StartImuTask(void *argument)
-{
-  /* USER CODE BEGIN imuTask */
-  MPU_Handle_t imu = {0};
-  MPU_Gyro_t gyro;
-  const uint32_t period = (10U * osKernelGetTickFreq() + 999U) / 1000U;
-
-  imu_status = MPU_Init(&imu, &i2bus, MPU_I2C_ADDRESS);
-  if (imu_status != I2C_OK) {
-    osThreadExit();
-  }
-
-  uint32_t tick = osKernelGetTickCount();
-  for (;;) {
-    tick += period;
-    if (osDelayUntil(tick) != osOK) {
-      tick = osKernelGetTickCount();
-    }
-
-    imu_status = MPU_ReadGyro(&imu, &gyro);
-    if (imu_status == I2C_OK) {
-      imu_gyro = gyro;
-    }
-  }
-  /* USER CODE END imuTask */
-}
-
 /* USER CODE BEGIN Header_StartMotionTask */
 /**
 * @brief Function implementing the motionTask thread.
@@ -772,17 +779,7 @@ void StartMotorTask(void *argument)
 void vl1StartTask(void *argument)
 {
   /* USER CODE BEGIN vl1Task */
-  VL6180X_Start(&sensor_distance1, 0x29, 50);
-  VL6180X_Range_t r;
-  /* Infinite loop */
-  for(;;)
-  {
-    if(VL6180X_ReadDistance(&sensor_distance1, &r) == HAL_OK &&
-      r.range_status == VL6180X_DATA_OK) {
-      // use r.distance_mm
-    }
-    osDelay(20);
-  }
+  RunVlTask(&sensor_distance1, 0x32, 0);
   /* USER CODE END vl1Task */
 }
 
@@ -796,17 +793,7 @@ void vl1StartTask(void *argument)
 void vl2StartTask(void *argument)
 {
   /* USER CODE BEGIN vl2Task */
-  VL6180X_Start(&sensor_distance2, 0x30, 50);
-  VL6180X_Range_t r;
-  /* Infinite loop */
-  for(;;)
-  {
-    if(VL6180X_ReadDistance(&sensor_distance2, &r) == HAL_OK &&
-      r.range_status == VL6180X_DATA_OK) {
-      // use r.distance_mm
-    }
-    osDelay(20);
-  }
+  RunVlTask(&sensor_distance2, 0x30, 1);
   /* USER CODE END vl2Task */
 }
 
@@ -820,17 +807,7 @@ void vl2StartTask(void *argument)
 void vl3StartTask(void *argument)
 {
   /* USER CODE BEGIN vl3Task */
-  VL6180X_Start(&sensor_distance3, 0x31, 50);
-  VL6180X_Range_t r;
-  /* Infinite loop */
-  for(;;)
-  {
-    if(VL6180X_ReadDistance(&sensor_distance3, &r) == HAL_OK &&
-      r.range_status == VL6180X_DATA_OK) {
-      // use r.distance_mm
-    }
-    osDelay(20);
-  }
+  RunVlTask(&sensor_distance3, 0x31, 2);
   /* USER CODE END vl3Task */
 }
 
@@ -844,19 +821,27 @@ void vl3StartTask(void *argument)
 void StartAmgTask(void *argument)
 {
   /* USER CODE BEGIN amgTask */
-  /* Infinite loop */
-
-  if (AMG88XX_Start(&sensor_matrix, AMG88XX_FPSC_10FPS) != HAL_OK) {
-        Error_Handler();
+  for (;;) {
+    if(!sensor_matrix.isSensor_start) {
+      amg_status = AMG88XX_Start(&sensor_matrix, AMG88XX_FPSC_10FPS);
+      if(amg_status != HAL_OK) {
+        osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+        continue;
+      }
     }
-  for(;;)
-  {
-    AMG88XX_ReadPixels(&sensor_matrix, amg_frame);
-    osDelay(100);
+
+    amg_status = AMG88XX_ReadPixels(&sensor_matrix, amg_frame);
+    if(amg_status == HAL_OK) {
+      amg_last_update = HAL_GetTick();
+    } else {
+      sensor_matrix.isSensor_start = 0;
+      osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+    }
   }
   /* USER CODE END amgTask */
 }
 
+#if 0 /* Bateria deshabilitada. */
 /* USER CODE BEGIN Header_StartBatteryTask */
 /**
 * @brief Function implementing the batteryTask thread.
@@ -867,17 +852,30 @@ void StartAmgTask(void *argument)
 void StartBatteryTask(void *argument)
 {
   /* USER CODE BEGIN batteryTask */
-  MAX17048_Start(&sensor_battery);
-  
-  /* Infinite loop */
-  for(;;)
-  {
-    float battery = 0;
-    MAX17048_ReadPercent(&sensor_battery, &battery);
-    osDelay(300);
+  MAX17048_Data_t sample;
+  for (;;) {
+    if(!sensor_battery.isStarted) {
+      battery_status = MAX17048_Start(&sensor_battery);
+      if(battery_status != HAL_OK) {
+        osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+        continue;
+      }
+    }
+
+    battery_status = MAX17048_ReadAll(&sensor_battery, &sample);
+    if(battery_status == HAL_OK) {
+      battery_data = sample;
+      battery_last_update = HAL_GetTick();
+      osDelay(pdMS_TO_TICKS(300U));
+    } else {
+      sensor_battery.isStarted = 0;
+      osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+    }
   }
   /* USER CODE END batteryTask */
 }
+
+#endif
 
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */

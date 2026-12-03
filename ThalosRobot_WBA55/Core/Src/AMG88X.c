@@ -129,9 +129,12 @@ HAL_StatusTypeDef AMG88XX_ReadPixels(AMG88XX_Handle_t *sensor,
     }
 
     uint8_t data[AMG88XX_PIXEL_BYTES];
-    HAL_StatusTypeDef status = AMG88XX_ReadRegs(sensor, AMG88XX_REG_PIXEL_BASE,
-                                                data, sizeof(data));
-    if(status != HAL_OK) return status;
+    // Leer en bloques cortos para compartir el bus con las demas tareas.
+    for(uint16_t offset = 0; offset < sizeof(data); offset += 32U) {
+        HAL_StatusTypeDef status = AMG88XX_ReadRegs(sensor, AMG88XX_REG_PIXEL_BASE + offset,
+                                                   &data[offset], 32U);
+        if(status != HAL_OK) return status;
+    }
 
     for(uint32_t i = 0; i < AMG88XX_PIXEL_COUNT; ++i) {
         uint16_t raw = (uint16_t)(data[2U * i] | ((uint16_t)data[2U * i + 1U] << 8));
