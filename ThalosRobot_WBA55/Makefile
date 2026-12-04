@@ -50,7 +50,7 @@ SERIAL ?=
 WBA_PROGRAMMER = "$(PYTHON)" tools/stm32_programmer.py --programmer "$(PROGRAMMER)" \
     --freq "$(SWD_FREQ)" --mode "$(CONNECT_MODE)" --reset "$(RESET)" $(if $(SERIAL),--serial "$(SERIAL)")
 
-.PHONY: all flash probe connect run size clean help check-toolchain check-programmer
+.PHONY: all flash probe connect run boot-flash size clean help check-toolchain check-programmer
 all: $(TARGET).elf $(TARGET).bin $(TARGET).hex
 
 check-toolchain:
@@ -93,6 +93,10 @@ flash: all check-programmer
 run: check-programmer
 	$(WBA_PROGRAMMER) run
 
+# Una sola vez: arrancar desde flash sin consultar PH3/BOOT0. Requiere NRST.
+boot-flash: check-programmer
+	"$(PROGRAMMER)" -c port=SWD freq=$(SWD_FREQ) mode=UR reset=HWrst $(if $(SERIAL),sn=$(SERIAL)) -ob nSWBOOT0=0 nBOOT0=1
+
 size: $(TARGET).elf
 	"$(SIZE)" "$<"
 
@@ -105,6 +109,7 @@ help:
 	@echo "make connect  Comprobar conexion SWD con el STM32"
 	@echo "make flash    Compilar, cargar, verificar y reiniciar"
 	@echo "make run      Reiniciar el STM32"
+	@echo "make boot-flash  Configurar arranque desde flash; PH3 queda disponible para el sensor (una vez)"
 	@echo "make size     Ver uso de flash y RAM"
 	@echo "make clean    Borrar solamente build-cli/"
 	@echo "Por defecto: NRST conectado, CONNECT_MODE=UR RESET=HWrst SWD_FREQ=100"

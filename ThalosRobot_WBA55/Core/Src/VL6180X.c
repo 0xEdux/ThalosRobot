@@ -53,6 +53,9 @@ static HAL_StatusTypeDef VL6180X_Write(VL6180X_Handle_t *sensor, uint16_t reg, u
 static HAL_StatusTypeDef VL6180X_Read(VL6180X_Handle_t *sensor, uint16_t reg, uint8_t *value) {
     sensor->last_reg = reg;
     sensor->last_i2c_status = I2CBus_MemRead(sensor->bus, sensor->address, reg, I2C_MEMADD_SIZE_16BIT, value, 1, VL6180X_I2C_TIMEOUT_MS);
+    if(sensor->last_i2c_status == I2C_OK && reg == VL6180X_REG_RESULT_RANGE_STATUS) {
+        sensor->last_range_status = *value;
+    }
     return i2c_to_hal(sensor->last_i2c_status);
 }
 
@@ -80,6 +83,7 @@ HAL_StatusTypeDef VL6180X_Init(VL6180X_Handle_t *sensor, I2CBus_t *bus, osSemaph
     sensor->last_i2c_status = I2C_OK;
     sensor->last_reg = 0;
     sensor->model_id = 0;
+    sensor->last_range_status = 0;
 
     // Sensor off, starts in VL6180X_Start()
     HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
@@ -144,18 +148,20 @@ HAL_StatusTypeDef VL6180X_Start(VL6180X_Handle_t *sensor, uint8_t address, uint1
     sensor->model_id = id;
     if(id != VL6180X_MODEL_ID_EXPECTED) return HAL_ERROR;
 
-    // Re-config after reset
-    uint8_t fresh = 0;
-    status = VL6180X_Read(sensor, VL6180X_REG_SYSTEM_FRESH_OUT_OF_RESET, &fresh);
+    // Reaplicar ajustes tambien al recuperar un modulo que no se reinicio con el MCU.
+    status = VL6180X_WriteTable(sensor, an4545_mandatory,
+                                sizeof(an4545_mandatory) / sizeof(an4545_mandatory[0]));
     if(status != HAL_OK) return status;
 
-    if(fresh == VL6180X_FRESH_OUT_OF_RESET) {
-        status = VL6180X_WriteTable(sensor, an4545_mandatory,
-                                    sizeof(an4545_mandatory) / sizeof(an4545_mandatory[0]));
-        if(status != HAL_OK) return status;
-    }
-
     status = VL6180X_WriteTable(sensor, range_config, sizeof(range_config) / sizeof(range_config[0]));
+    if(status != HAL_OK) return status;
+
+    // ECE requiere un umbral calibrado. Completar la medicion con el limite de 49 ms.
+    uint8_t checks = 0;
+    status = VL6180X_Read(sensor, VL6180X_REG_SYSRANGE_RANGE_CHECKS, &checks);
+    if(status != HAL_OK) return status;
+    status = VL6180X_Write(sensor, VL6180X_REG_SYSRANGE_RANGE_CHECKS,
+                          (uint8_t)(checks & (uint8_t)~VL6180X_ECE_ENABLE));
     if(status != HAL_OK) return status;
 
     status = VL6180X_Write(sensor, VL6180X_REG_SYSTEM_INT_CLEAR, VL6180X_INT_CLEAR_ALL);

@@ -179,6 +179,9 @@ int main(void)
   UART1_Test_Run();
 #endif
 
+  const char started[] = "THALOS: firmware iniciado\r\n";
+  HAL_UART_Transmit(&huart1, (const uint8_t *)started, sizeof(started) - 1U, 100U);
+
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
   DWT->CYCCNT = 0;
   DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
@@ -204,8 +207,8 @@ int main(void)
     .in2_pin = MOTORB_IN2_Pin,
     .in1_port = MOTORB_IN1_GPIO_Port,
     .in2_port = MOTORB_IN2_GPIO_Port,
-    .kp = 0.324f,
-    .ki = 3.05f,
+    .kp = 0.330f,
+    .ki = 3.2f,
     .pwm_ch = TIM_CHANNEL_4,  // PB9
     .timer = &htim3
   };
@@ -591,7 +594,7 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOH_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, VL_RIGHT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin|LED_Pin
+  HAL_GPIO_WritePin(GPIOA, VL_RIGHT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin
                           |VL_CENTER_CE_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
@@ -600,9 +603,9 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, MOTORB_IN1_Pin|VL_LEFT_CE_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : VL_RIGHT_CE_Pin MOTORA_IN2_Pin MOTORA_IN1_Pin LED_Pin
+  /*Configure GPIO pins : VL_RIGHT_CE_Pin MOTORA_IN2_Pin MOTORA_IN1_Pin
                            VL_CENTER_CE_Pin */
-  GPIO_InitStruct.Pin = VL_RIGHT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin|LED_Pin
+  GPIO_InitStruct.Pin = VL_RIGHT_CE_Pin|MOTORA_IN2_Pin|MOTORA_IN1_Pin
                           |VL_CENTER_CE_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
@@ -631,16 +634,22 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
+  /*Configure GPIO pin : TCRT_CH1_Pin */
+  GPIO_InitStruct.Pin = TCRT_CH1_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(TCRT_CH1_GPIO_Port, &GPIO_InitStruct);
+
   /*Configure GPIO pin : TCRT_CH2_Pin */
   GPIO_InitStruct.Pin = TCRT_CH2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(TCRT_CH2_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : TCRT_CH3_Pin */
   GPIO_InitStruct.Pin = TCRT_CH3_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(TCRT_CH3_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/

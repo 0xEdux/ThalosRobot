@@ -55,7 +55,6 @@ extern "C" {
 
 /* USER CODE END EM */
 extern osThreadId_t motionTaskHandle;
-extern osThreadId_t heartbeatTaskHandle;
 extern osThreadId_t telemetryTaskHandle;
 extern osThreadId_t process1TrackingHandle;
 extern osThreadId_t process2TrackingHandle;
@@ -86,7 +85,6 @@ extern osSemaphoreId_t amgIntSemHandle;
 /* USER CODE END FunctionPrototypes */
 
 void StartMotionTask(void *argument);
-void StartHeatbeatTask(void *argument);
 void StartTelemetryTask(void *argument);
 void StartProcessTracking1(void *argument);
 void StartProcessTracking2(void *argument);

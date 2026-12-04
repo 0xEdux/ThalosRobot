@@ -21,6 +21,7 @@
 #define VL6180X_REG_SYSRANGE_START              0x0018U
 #define VL6180X_REG_SYSRANGE_INTERMEAS_PERIOD   0x001BU
 #define VL6180X_REG_SYSRANGE_MAX_CONVERGENCE    0x001CU
+#define VL6180X_REG_SYSRANGE_RANGE_CHECKS       0x002DU
 #define VL6180X_REG_SYSRANGE_VHV_RECAL          0x002EU
 #define VL6180X_REG_SYSRANGE_VHV_REPEAT_RATE    0x0031U
 #define VL6180X_REG_RESULT_RANGE_STATUS         0x004DU
@@ -44,6 +45,7 @@
 #define VL6180X_VHV_RECAL_ENABLE        0x01U
 
 #define VL6180X_START_SINGLE            0x01U
+#define VL6180X_ECE_ENABLE              0x01U
 
 #define VL6180X_ADDR_MASK               0x7FU
 #define VL6180X_RANGE_ERR_SHIFT         4U
@@ -74,6 +76,7 @@ typedef struct {
     I2CStatus_t last_i2c_status;
     uint16_t last_reg;
     uint8_t model_id;
+    uint8_t last_range_status;
 } VL6180X_Handle_t;
 
 typedef enum {
