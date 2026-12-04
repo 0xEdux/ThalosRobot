@@ -652,9 +652,15 @@ void StartFusionLD(void *argument)
   /* Infinite loop */
   LD2450_Msg_t m;
   LD2450_Msg_t latest[2];
-
-  // Bandera para verificar data inicial
   uint8_t have[2] = {0, 0};
+
+  // Inicializar parámetros y pool de filtros Kalman (1 por cada objetivo posible)
+  LD2450_KF_Params_t kf_params;
+  LD2450_Kalman_t    kf_tracks[MAX_FUSED];
+  LD2450_KF_DefaultParams(&kf_params);
+  for (int k = 0; k < MAX_FUSED; k++) {
+    LD2450_KF_Reset(&kf_tracks[k]);
+  }
 
   for (;;)
   {
@@ -676,9 +682,9 @@ void StartFusionLD(void *argument)
     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
     uint8_t used_b[3] = {0, 0, 0};
 
-    Fused_Msg_t out = { .timestamp = now, .count = 0 };
+    Fused_Msg_t raw_out = { .timestamp = now, .count = 0 };
 
-    // Cada blanco de R1: buscar el más cercano de R2
+    // --- ETAPA 1: Fusión espacial R1 + R2 ---
     for (int i = 0; i < na; i++) {
       int best = -1;
       int32_t best_d2 = (int32_t)GATE_MM * GATE_MM;
@@ -691,7 +697,7 @@ void StartFusionLD(void *argument)
         if (d2 < best_d2) { best_d2 = d2; best = j; }
       }
 
-      Fused_Target_t *o = &out.t[out.count++];
+      Fused_Target_t *o = &raw_out.t[raw_out.count++];
       if (best >= 0) {
         used_b[best] = 1;
         o->x     = (a[i].x + b[best].x) / 2;
@@ -703,11 +709,64 @@ void StartFusionLD(void *argument)
       }
     }
 
-    // Los de R2 que no se asociaron pasan solos
     for (int j = 0; j < nb; j++) {
-      if (!used_b[j]) out.t[out.count++] = b[j];
+      if (!used_b[j]) raw_out.t[raw_out.count++] = b[j];
     }
 
+    // --- ETAPA 2: Expirar filtros de objetivos que desaparecieron ---
+    for (int k = 0; k < MAX_FUSED; k++) {
+      if (kf_tracks[k].initialized && (now - kf_tracks[k].last_tick) > MAX_AGE_MS) {
+        LD2450_KF_Reset(&kf_tracks[k]);
+      }
+    }
+
+    // --- ETAPA 3: Asociación temporal y actualización Kalman ---
+    uint8_t track_used[MAX_FUSED] = {0};
+    Fused_Msg_t out = { .timestamp = now, .count = 0 };
+
+    for (uint8_t i = 0; i < raw_out.count; i++) {
+      int best_k = -1;
+      // Radio de asociación temporal (2x GATE_MM para tolerar movimiento rápido)
+      float best_dist2 = (float)(GATE_MM * 2) * (float)(GATE_MM * 2);
+
+      // Buscar el filtro activo más cercano a esta medición
+      for (int k = 0; k < MAX_FUSED; k++) {
+        if (!kf_tracks[k].initialized || track_used[k]) continue;
+        float dx = (float)raw_out.t[i].x - kf_tracks[k].s[0];
+        float dy = (float)raw_out.t[i].y - kf_tracks[k].s[1];
+        float d2 = dx * dx + dy * dy;
+        if (d2 < best_dist2) {
+          best_dist2 = d2;
+          best_k = k;
+        }
+      }
+
+      // Si es un blanco nuevo, tomar un filtro libre
+      if (best_k < 0) {
+        for (int k = 0; k < MAX_FUSED; k++) {
+          if (!kf_tracks[k].initialized) {
+            best_k = k;
+            break;
+          }
+        }
+      }
+
+      if (best_k >= 0) {
+        track_used[best_k] = 1;
+        uint8_t flag = LD2450_KF_Update(&kf_tracks[best_k], &kf_params, now,
+                                        (float)raw_out.t[i].x, (float)raw_out.t[i].y);
+
+        // Guardar estado filtrado (incluso si flag == 1, mantiene la predicción suave)
+        Fused_Target_t *ft = &out.t[out.count++];
+        ft->x     = (int16_t)lroundf(kf_tracks[best_k].s[0]);
+        ft->y     = (int16_t)lroundf(kf_tracks[best_k].s[1]);
+        ft->speed = (int16_t)lroundf(hypotf(kf_tracks[best_k].s[2], kf_tracks[best_k].s[3]));
+        ft->src   = raw_out.t[i].src;
+        (void)flag; // Opcional: puedes guardar 'flag' en Fused_Target_t si quieres depurarlo
+      }
+    }
+
+    // Publicar datos ya filtrados hacia TelemetryTask y MotionTask
     osMessageQueuePut(fusedQueueHandle, &out, 0, 0);
     osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
     robot_state.fused = out;
