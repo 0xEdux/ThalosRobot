@@ -30,11 +30,13 @@
 #include "VL6180X.h"
 #include "AMG88X.h"
 #include "MAX17048.h" 
+#include "ld2450_kalman.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <math.h>
 
 /* USER CODE END Includes */
 
