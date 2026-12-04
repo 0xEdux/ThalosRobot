@@ -186,6 +186,7 @@ int main(void)
   Encoder_Init(&encoderA, ENCOA_Pin, 20);
   Encoder_Init(&encoderB, ENCOB_Pin, 20);
 
+#if 0 /* Motores deshabilitados durante la prueba I2C. */
   Motor_Config_t motorA_conf = {
     .encoder = &encoderA,
     .in1_pin = MOTORA_IN1_Pin,
@@ -212,6 +213,7 @@ int main(void)
 
   Motor_Init(&motorA, &motorA_conf);
   Motor_Init(&motorB, &motorB_conf);
+#endif
 
   /* USER CODE END 2 */
 

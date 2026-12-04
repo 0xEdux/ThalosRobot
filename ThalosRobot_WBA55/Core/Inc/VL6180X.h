@@ -20,6 +20,7 @@
 #define VL6180X_REG_SYSTEM_FRESH_OUT_OF_RESET   0x0016U
 #define VL6180X_REG_SYSRANGE_START              0x0018U
 #define VL6180X_REG_SYSRANGE_INTERMEAS_PERIOD   0x001BU
+#define VL6180X_REG_SYSRANGE_MAX_CONVERGENCE    0x001CU
 #define VL6180X_REG_SYSRANGE_VHV_RECAL          0x002EU
 #define VL6180X_REG_SYSRANGE_VHV_REPEAT_RATE    0x0031U
 #define VL6180X_REG_RESULT_RANGE_STATUS         0x004DU
@@ -42,7 +43,7 @@
 #define VL6180X_VHV_REPEAT_RATE_CONT    0xFFU
 #define VL6180X_VHV_RECAL_ENABLE        0x01U
 
-#define VL6180X_START_CONTINUOUS        0x03U
+#define VL6180X_START_SINGLE            0x01U
 
 #define VL6180X_ADDR_MASK               0x7FU
 #define VL6180X_RANGE_ERR_SHIFT         4U
@@ -52,10 +53,11 @@
 
 // Delays
 #define VL6180X_I2C_TIMEOUT_MS          20U
-#define VL6180X_BOOT_DELAY_MS           5U      // after up CE befrore transmit */
+#define VL6180X_BOOT_DELAY_MS           10U     // Espera al cambiar CE
+#define VL6180X_BOOT_TIMEOUT_MS         100U
 #define VL6180X_PERIOD_MIN_MS           10U     // period between readings
 #define VL6180X_PERIOD_MAX_MS           2550U
-#define VL6180X_SAMPLE_MARGIN_MS        20U     // extra margin after EXTI
+#define VL6180X_SAMPLE_MARGIN_MS        50U     // extra margin after EXTI
 
 #define VL6180X_DISTANCE_INVALID        0xFFFFU
 
@@ -69,6 +71,9 @@ typedef struct {
     uint16_t ce_pin;
     uint16_t period_ms;
     uint8_t isSensor_start;
+    I2CStatus_t last_i2c_status;
+    uint16_t last_reg;
+    uint8_t model_id;
 } VL6180X_Handle_t;
 
 typedef enum {

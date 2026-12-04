@@ -134,7 +134,7 @@ VL6180X_Range_t vl_range[3] = {
 };
 HAL_StatusTypeDef vl_status[3] = {HAL_ERROR, HAL_ERROR, HAL_ERROR};
 uint32_t vl_last_update[3];
-static osMutexId_t vl_start_mutex;
+static osMutexId_t vl_mutex;
 
 HAL_StatusTypeDef amg_status = HAL_ERROR;
 uint32_t amg_last_update;
@@ -213,7 +213,7 @@ const osThreadAttr_t vl2Task_attributes = {
 osThreadId_t vl3TaskHandle;
 const osThreadAttr_t vl3Task_attributes = {
   .name = "vl3Task",
-  .priority = (osPriority_t) osPriorityLow,
+  .priority = (osPriority_t) osPriorityNormal,
   .stack_size = 128 * 4
 };
 /* Definitions for amgTask */
@@ -356,35 +356,32 @@ void UART_Print(const char *msg){
 static void RunVlTask(VL6180X_Handle_t *sensor, uint8_t address, uint32_t index) {
   VL6180X_Range_t sample;
   for (;;) {
-    if(!sensor->isSensor_start) {
-      if(osMutexAcquire(vl_start_mutex, pdMS_TO_TICKS(I2C_RETRY_MS)) != osOK) {
-        vl_status[index] = HAL_BUSY;
-        osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
-        continue;
-      }
-      vl_status[index] = VL6180X_Start(sensor, address, 50);
-      if(vl_status[index] != HAL_OK) {
-        HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
-      }
-      osMutexRelease(vl_start_mutex);
-      if(vl_status[index] != HAL_OK) {
-        osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
-        continue;
-      }
+    // Un solo VL arrancando o midiendo; la matriz conserva acceso al bus I2C.
+    if(osMutexAcquire(vl_mutex, pdMS_TO_TICKS(I2C_RETRY_MS)) != osOK) {
+      vl_status[index] = HAL_BUSY;
+      osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+      continue;
     }
 
-    vl_status[index] = VL6180X_ReadDistance(sensor, &sample);
-    if(vl_status[index] == HAL_OK) {
-      vl_range[index] = sample;
-      if(sample.range_status == VL6180X_DATA_OK) {
-        vl_last_update[index] = HAL_GetTick();
+    if(!sensor->isSensor_start) {
+      vl_status[index] = VL6180X_Start(sensor, address, 50);
+    }
+    if(sensor->isSensor_start) {
+      vl_status[index] = VL6180X_ReadDistance(sensor, &sample);
+      if(vl_status[index] == HAL_OK) {
+        vl_range[index] = sample;
+        if(sample.range_status == VL6180X_DATA_OK) {
+          vl_last_update[index] = HAL_GetTick();
+        }
       }
-    } else {
+    }
+    if(vl_status[index] != HAL_OK) {
       vl_range[index].range_status = VL6180X_DATA_EMPTY;
       sensor->isSensor_start = 0;
       HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
-      osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
     }
+    osMutexRelease(vl_mutex);
+    osDelay(pdMS_TO_TICKS(vl_status[index] == HAL_OK ? 50U : I2C_RETRY_MS));
   }
 }
 
@@ -409,8 +406,8 @@ void MX_FREERTOS_Init(void) {
   i2cBusMutexHandle = osMutexNew(&i2cBusMutex_attributes);
 
   /* USER CODE BEGIN RTOS_MUTEX */
-  const osMutexAttr_t vl_start_attributes = {.name = "vlStartMutex"};
-  vl_start_mutex = osMutexNew(&vl_start_attributes);
+  const osMutexAttr_t vl_attributes = {.name = "vlMutex"};
+  vl_mutex = osMutexNew(&vl_attributes);
   /* USER CODE END RTOS_MUTEX */
   /* creation of ldRxSem1 */
   ldRxSem1Handle = osSemaphoreNew(1, 0, &ldRxSem1_attributes);
@@ -455,7 +452,7 @@ void MX_FREERTOS_Init(void) {
   cfg2 = (RadarTaskCfg_t){ &radar2, 2, &huart2, trackingQueueHandle, ldRxSem2Handle };
   /* USER CODE END RTOS_QUEUES */
   /* creation of motionTask */
-  motionTaskHandle = osThreadNew(StartMotionTask, NULL, &motionTask_attributes);
+  // motionTaskHandle = osThreadNew(StartMotionTask, NULL, &motionTask_attributes);
 
   /* creation of heartbeatTask */
   heartbeatTaskHandle = osThreadNew(StartHeatbeatTask, NULL, &heartbeatTask_attributes);
@@ -473,16 +470,17 @@ void MX_FREERTOS_Init(void) {
   fusionLDHandle = osThreadNew(StartFusionLD, NULL, &fusionLD_attributes);
 
   /* creation of motorTask */
-  motorTaskHandle = osThreadNew(StartMotorTask, NULL, &motorTask_attributes);
+  // motorTaskHandle = osThreadNew(StartMotorTask, NULL, &motorTask_attributes);
+
+  /* El derecho toma el primer turno de arranque en 0x29. */
+  /* creation of vl3Task */
+  vl3TaskHandle = osThreadNew(vl3StartTask, NULL, &vl3Task_attributes);
 
   /* creation of vl1Task */
   vl1TaskHandle = osThreadNew(vl1StartTask, NULL, &vl1Task_attributes);
 
   /* creation of vl2Task */
   vl2TaskHandle = osThreadNew(vl2StartTask, NULL, &vl2Task_attributes);
-
-  /* creation of vl3Task */
-  vl3TaskHandle = osThreadNew(vl3StartTask, NULL, &vl3Task_attributes);
 
   /* creation of amgTask */
   amgTaskHandle = osThreadNew(StartAmgTask, NULL, &amgTask_attributes);
@@ -579,7 +577,7 @@ void StartHeatbeatTask(void *argument)
   for(;;)
   {
     HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
-    UART_Print("Heartbeat!!\r\n");
+    // UART_Print("Heartbeat!!\r\n");
 	  osDelay(T_HEARTBEAT_MS);
   }
   /* USER CODE END heartbeatTask */
@@ -595,43 +593,80 @@ void StartHeatbeatTask(void *argument)
 void StartTelemetryTask(void *argument)
 {
   /* USER CODE BEGIN telemetryTask */
-  /* Infinite loop */
-  Fused_Msg_t m;
-  char line[160];
-  for(;;)
-  {
-    // print LD2450
-    osStatus_t status = osMessageQueueGet(fusedQueueHandle, &m, NULL, 200);
-    if (status == osOK) {
-      size_t n = 0;
+  char line[640];
+  const char *names[3] = {"Centro", "Izquierdo", "Derecho"};
+  const char *bus_names[] = {"OK", "TIMEOUT", "NACK", "OCUPADO", "BUS"};
+  VL6180X_Handle_t *sensors[3] = {&sensor_distance2, &sensor_distance1, &sensor_distance3};
+  uint32_t sequence = 0;
 
-      for (int i = 0; i < m.count; i++) {
-        const Fused_Target_t *t = &m.t[i];
+  for (;;) {
+    VL6180X_Range_t ranges[3];
+    HAL_StatusTypeDef states[3], matrix_state;
+    I2CStatus_t bus_states[3], matrix_bus;
+    uint16_t registers[3];
+    uint8_t addresses[3], ids[3], matrix_address, matrix_reg, matrix_ack;
+    uint32_t updated[3], matrix_updated;
+    int32_t pixels[AMG88XX_PIXEL_COUNT];
 
-        n += snprintf(line + n, sizeof(line) - n,
-                      "T%d x=%d y=%d v=%d src=%u | ",
-                      i + 1, t->x, t->y, t->speed, (unsigned)t->src);
-        if (n >= sizeof(line) - 3) break;
-      }
+    int32_t lock = osKernelLock();
+    memcpy(ranges, vl_range, sizeof(ranges));
+    memcpy(states, vl_status, sizeof(states));
+    memcpy(updated, vl_last_update, sizeof(updated));
+    for (uint32_t i = 0; i < 3; ++i) {
+      bus_states[i] = sensors[i]->last_i2c_status;
+      registers[i] = sensors[i]->last_reg;
+      addresses[i] = sensors[i]->address;
+      ids[i] = sensors[i]->model_id;
+    }
+    matrix_state = amg_status;
+    matrix_updated = amg_last_update;
+    matrix_bus = sensor_matrix.last_i2c_status;
+    matrix_address = sensor_matrix.address;
+    matrix_reg = sensor_matrix.last_reg;
+    matrix_ack = sensor_matrix.ack_mask;
+    memcpy(pixels, amg_frame, sizeof(pixels));
+    osKernelRestoreLock(lock);
 
-      if (n == 0) {
-        snprintf(line, sizeof(line), "sin blancos\r\n");
+    uint32_t now = HAL_GetTick();
+    for (uint32_t i = 0; i < 3; ++i) {
+      if (states[i] == HAL_OK && ranges[i].range_status == VL6180X_DATA_OK &&
+          updated[i] != 0U && now - updated[i] <= 500U) {
+        snprintf(line, sizeof(line), "VL %s: %u mm | edad=%lu ms\r\n",
+                 names[i], (unsigned)ranges[i].distance_mm,
+                 (unsigned long)(now - updated[i]));
       } else {
-        n -= 3;
-        snprintf(line + n, sizeof(line) - n, "\r\n");
+        snprintf(line, sizeof(line),
+                 "VL %s: sin muestra reciente | HAL=%u err=%u I2C=%s addr=0x%02X reg=0x%04X id=0x%02X\r\n",
+                 names[i], (unsigned)states[i], (unsigned)ranges[i].error_code,
+                 bus_names[bus_states[i]], (unsigned)addresses[i],
+                 (unsigned)registers[i], (unsigned)ids[i]);
       }
       UART_Print(line);
-    } else if (status == osErrorTimeout) {
-      UART_Print("radar sin datos\r\n");
     }
 
-    char line2[160];
-    snprintf(line2, sizeof(line2),
-             "A: rpm=%.1f u=%.0f I=%.1f | B: rpm=%.1f u=%.0f I=%.1f\r\n",
-             motorA.rpm, motorA.u, motorA.integral,
-             motorB.rpm, motorB.u, motorB.integral);
-
-    UART_Print(line2);
+    if (matrix_state == HAL_OK && matrix_updated != 0U && now - matrix_updated <= 500U) {
+      // Una sola linea por cuadro, con los 64 pixeles en centesimas de grado.
+      int n = snprintf(line, sizeof(line), "AMG8831 seq=%lu age=%lu ms pixels_cc=[",
+                       (unsigned long)++sequence, (unsigned long)(now - matrix_updated));
+      size_t used = (size_t)n;
+      uint32_t i;
+      for (i = 0; i < AMG88XX_PIXEL_COUNT; ++i) {
+        n = snprintf(line + used, sizeof(line) - used, "%s%ld", i ? "," : "", (long)pixels[i]);
+        if (n < 0 || (size_t)n >= sizeof(line) - used - 3U) break;
+        used += (size_t)n;
+      }
+      if (i == AMG88XX_PIXEL_COUNT) {
+        snprintf(line + used, sizeof(line) - used, "]\r\n");
+        UART_Print(line);
+      }
+    } else {
+      snprintf(line, sizeof(line), "AMG: sin muestra reciente | HAL=%u I2C=%s addr=0x%02X reg=0x%02X ACK68=%s ACK69=%s\r\n",
+               (unsigned)matrix_state, bus_names[matrix_bus],
+               (unsigned)matrix_address, (unsigned)matrix_reg,
+               (matrix_ack & 1U) ? "SI" : "NO", (matrix_ack & 2U) ? "SI" : "NO");
+      UART_Print(line);
+    }
+    osDelay(pdMS_TO_TICKS(1000U));
   }
   /* USER CODE END telemetryTask */
 }
@@ -779,7 +814,7 @@ void StartMotorTask(void *argument)
 void vl1StartTask(void *argument)
 {
   /* USER CODE BEGIN vl1Task */
-  RunVlTask(&sensor_distance1, 0x32, 0);
+  RunVlTask(&sensor_distance1, 0x32, 1); // VL_CENTER fisico = izquierdo
   /* USER CODE END vl1Task */
 }
 
@@ -793,7 +828,7 @@ void vl1StartTask(void *argument)
 void vl2StartTask(void *argument)
 {
   /* USER CODE BEGIN vl2Task */
-  RunVlTask(&sensor_distance2, 0x30, 1);
+  RunVlTask(&sensor_distance2, 0x30, 0); // VL_LEFT fisico = centro
   /* USER CODE END vl2Task */
 }
 

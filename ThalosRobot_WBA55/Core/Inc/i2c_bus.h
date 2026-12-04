@@ -30,6 +30,8 @@ typedef enum {
 } I2CStatus_t;
 
 I2CStatus_t I2CBus_Init(I2CBus_t *bus, I2C_HandleTypeDef *hi2c, osMutexId_t mutex, osSemaphoreId_t done_sem);
+// Devuelve 1 si recibe ACK; la comprobacion usa el mismo mutex del bus.
+uint8_t I2CBus_DeviceReady(I2CBus_t *bus, uint16_t addr7, uint32_t timeout_ms);
 I2CStatus_t I2CBus_MemRead(I2CBus_t *bus, uint16_t addr7, uint16_t reg, uint16_t reg_size, uint8_t *buf, uint16_t len, uint32_t timeout_ms);
 I2CStatus_t I2CBus_MemWrite(I2CBus_t *bus, uint16_t addr7, uint16_t reg, uint16_t reg_size, const uint8_t *buf, uint16_t len, uint32_t timeout_ms);
 

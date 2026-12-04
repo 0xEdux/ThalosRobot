@@ -136,6 +136,29 @@ done:
     return status;
 }
 
+uint8_t I2CBus_DeviceReady(I2CBus_t *bus, uint16_t addr7, uint32_t timeout_ms) {
+    if(bus == NULL || bus->hi2c == NULL || bus->mutex == NULL || bus->done_sem == NULL ||
+       addr7 > 0x7FU || timeout_ms == 0U || timeout_ms == osWaitForever) return 0;
+    if(osMutexAcquire(bus->mutex, ms_to_ticks(timeout_ms)) != osOK) return 0;
+
+    uint8_t ready = 0;
+    if(HAL_I2C_GetState(bus->hi2c) != HAL_I2C_STATE_READY ||
+       __HAL_I2C_GET_FLAG(bus->hi2c, I2C_FLAG_BUSY)) {
+        if(i2c_recover(bus, addr7) != I2C_OK) goto done;
+    }
+    // Solo direccion y ACK, sin escribir registros del sensor.
+    ready = HAL_I2C_IsDeviceReady(bus->hi2c, addr7 << 1, 1U, timeout_ms) == HAL_OK;
+    if(HAL_I2C_GetState(bus->hi2c) != HAL_I2C_STATE_READY ||
+       __HAL_I2C_GET_FLAG(bus->hi2c, I2C_FLAG_BUSY)) {
+        i2c_recover(bus, addr7);
+        ready = 0;
+    }
+
+done:
+    osMutexRelease(bus->mutex);
+    return ready;
+}
+
 I2CStatus_t I2CBus_MemRead(I2CBus_t *bus, uint16_t addr7, uint16_t reg,
                          uint16_t reg_size, uint8_t *buf, uint16_t len, uint32_t timeout_ms) {
     return i2c_transfer(bus, addr7, reg, reg_size, buf, len, timeout_ms, 0);

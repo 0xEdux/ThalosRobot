@@ -14,11 +14,10 @@ typedef struct {
     uint16_t delay_ms;
 } AMG88XX_RegValue_t;
 
-// Secuencia de arranque: reset inicial, INT apagado, frame rate se escribe aparte
+// Arranque probado en ThalosPruebasPCB: modo normal y limpieza de banderas.
 static const AMG88XX_RegValue_t init_config[] = {
     { AMG88XX_REG_PCTL, AMG88XX_PCTL_NORMAL,    AMG88XX_BOOT_DELAY_MS },
-    { AMG88XX_REG_RST,  AMG88XX_RST_INITIAL,    AMG88XX_RESET_DELAY_MS },
-    { AMG88XX_REG_INTC, AMG88XX_INTC_DISABLED,  0},
+    { AMG88XX_REG_RST,  AMG88XX_RST_FLAG,       AMG88XX_RESET_DELAY_MS },
 };
 
 // Helpers
@@ -32,11 +31,15 @@ static HAL_StatusTypeDef i2c_to_hal(I2CStatus_t status) {
 }
 
 static HAL_StatusTypeDef AMG88XX_WriteReg(AMG88XX_Handle_t *sensor, uint8_t reg, uint8_t value) {
-    return i2c_to_hal(I2CBus_MemWrite(sensor->bus, sensor->address, reg, I2C_MEMADD_SIZE_8BIT, &value, 1,AMG88XX_I2C_TIMEOUT_MS));
+    sensor->last_reg = reg;
+    sensor->last_i2c_status = I2CBus_MemWrite(sensor->bus, sensor->address, reg, I2C_MEMADD_SIZE_8BIT, &value, 1, AMG88XX_I2C_TIMEOUT_MS);
+    return i2c_to_hal(sensor->last_i2c_status);
 }
 
 static HAL_StatusTypeDef AMG88XX_ReadRegs(AMG88XX_Handle_t *sensor, uint8_t reg, uint8_t *data, uint16_t size) {
-    return i2c_to_hal(I2CBus_MemRead(sensor->bus, sensor->address, reg, I2C_MEMADD_SIZE_8BIT, data, size, AMG88XX_I2C_TIMEOUT_MS));
+    sensor->last_reg = reg;
+    sensor->last_i2c_status = I2CBus_MemRead(sensor->bus, sensor->address, reg, I2C_MEMADD_SIZE_8BIT, data, size, AMG88XX_I2C_TIMEOUT_MS);
+    return i2c_to_hal(sensor->last_i2c_status);
 }
 
 
@@ -76,6 +79,9 @@ HAL_StatusTypeDef AMG88XX_Init(AMG88XX_Handle_t *sensor, I2CBus_t *bus, uint8_t 
     sensor->period_ms = 0;
     sensor->next_tick = 0;
     sensor->isSensor_start = 0;
+    sensor->last_i2c_status = I2C_OK;
+    sensor->last_reg = 0;
+    sensor->ack_mask = 0;
 
     return HAL_OK;
 }
@@ -84,22 +90,30 @@ HAL_StatusTypeDef AMG88XX_Start(AMG88XX_Handle_t *sensor, uint8_t fps_reg) {
     if(sensor == NULL) return HAL_ERROR;
     if(fps_reg != AMG88XX_FPSC_10FPS && fps_reg != AMG88XX_FPSC_1FPS) return HAL_ERROR;
 
+    osDelay(AMG88XX_BOOT_DELAY_MS);
+    uint8_t ack = I2CBus_DeviceReady(sensor->bus, AMG88XX_ADDR_LOW, AMG88XX_I2C_TIMEOUT_MS) ? 1U : 0U;
+    if(I2CBus_DeviceReady(sensor->bus, AMG88XX_ADDR_HIGH, AMG88XX_I2C_TIMEOUT_MS)) ack |= 2U;
+    sensor->ack_mask = ack;
+    if((ack & 1U) != 0U) sensor->address = AMG88XX_ADDR_LOW;
+    else if((ack & 2U) != 0U) sensor->address = AMG88XX_ADDR_HIGH;
+
     HAL_StatusTypeDef status = AMG88XX_WriteTable(sensor, init_config, sizeof(init_config) / sizeof(init_config[0]));
     if(status != HAL_OK) return status;
 
     status = AMG88XX_WriteReg(sensor, AMG88XX_REG_FPSC, fps_reg);
     if(status != HAL_OK) return status;
 
-    status = AMG88XX_WriteReg(sensor, AMG88XX_REG_RST, AMG88XX_RST_FLAG);
+    osDelay(AMG88XX_RESET_DELAY_MS);
+    status = AMG88XX_WriteReg(sensor, AMG88XX_REG_INTC, AMG88XX_INTC_DISABLED);
     if(status != HAL_OK) return status;
 
     if(sensor->int_sem != NULL) osSemaphoreAcquire(sensor->int_sem, 0);
 
     sensor->period_ms = (fps_reg == AMG88XX_FPSC_10FPS) ? AMG88XX_PERIOD_10FPS_MS : AMG88XX_PERIOD_1FPS_MS;
 
-    // First frame after warm-up + timeout
+    // Esperar dos cuadros completos y 50 ms de margen (250 ms a 10 FPS).
     sensor->next_tick = osKernelGetTickCount() +
-        (((AMG88XX_WARMUP_MS + sensor->period_ms) * osKernelGetTickFreq()) / 1000U);
+        (((2U * sensor->period_ms + 50U) * osKernelGetTickFreq()) / 1000U);
     sensor->isSensor_start = 1;
 
     return HAL_OK;
