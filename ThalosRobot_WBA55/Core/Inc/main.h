@@ -97,6 +97,12 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN Private defines */
 
+/* Seguidor de linea, pendiente de implementar:
+ * Derecha: PA11
+ * Centro: PH3
+ * Izquierda: PB15
+ */
+
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

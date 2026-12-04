@@ -345,6 +345,6 @@ rtos.0.tasks.1=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlo
 rtos.0.tasks.2=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartProcessTracking1;name,process1Tracking;parameter,NULL;priority,osPriorityNormal1;stackSize,256
 rtos.0.tasks.3=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartProcessTracking2;name,process2Tracking;parameter,NULL;priority,osPriorityNormal1;stackSize,256
 rtos.0.tasks.4=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartFusionLD;name,fusionLD;parameter,NULL;priority,osPriorityNormal;stackSize,256
-# rtos.0.tasks.6=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartMotorTask;name,motorTask;parameter,NULL;priority,osPriorityNormal2;stackSize,256
+rtos.0.tasks.9=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartMotorTask;name,motorTask;parameter,NULL;priority,osPriorityNormal2;stackSize,256
 rtos.0.tasks.6=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,vl1StartTask;name,vl1Task;parameter,NULL;priority,osPriorityNormal;stackSize,128
 rtos.0.tasks.7=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,vl2StartTask;name,vl2Task;parameter,NULL;priority,osPriorityNormal;stackSize,128

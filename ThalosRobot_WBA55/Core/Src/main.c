@@ -186,15 +186,14 @@ int main(void)
   Encoder_Init(&encoderA, ENCOA_Pin, 20);
   Encoder_Init(&encoderB, ENCOB_Pin, 20);
 
-#if 0 /* Motores deshabilitados durante la prueba I2C. */
   Motor_Config_t motorA_conf = {
     .encoder = &encoderA,
     .in1_pin = MOTORA_IN1_Pin,
     .in2_pin = MOTORA_IN2_Pin,
     .in1_port = MOTORA_IN1_GPIO_Port,
     .in2_port = MOTORA_IN2_GPIO_Port,
-    .kp = 1.107f,
-	  .ki = 12.65f,
+    .kp = 0.875,
+	  .ki = 5.98f ,
     .pwm_ch = TIM_CHANNEL_3, // PA0
     .timer = &htim3
   };
@@ -205,15 +204,18 @@ int main(void)
     .in2_pin = MOTORB_IN2_Pin,
     .in1_port = MOTORB_IN1_GPIO_Port,
     .in2_port = MOTORB_IN2_GPIO_Port,
-    .kp = 1.360f,
-	  .ki = 13.29f,
+    .kp = 0.324f,
+    .ki = 3.05f,
     .pwm_ch = TIM_CHANNEL_4,  // PB9
     .timer = &htim3
   };
 
   Motor_Init(&motorA, &motorA_conf);
   Motor_Init(&motorB, &motorB_conf);
-#endif
+
+  // Prueba de avance recto: misma velocidad, con motor A invertido.
+  Motor_SetVelocity(&motorA, -100.0f);
+  Motor_SetVelocity(&motorB, 102.5f);
 
   /* USER CODE END 2 */
 

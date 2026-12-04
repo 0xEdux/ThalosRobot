@@ -470,7 +470,7 @@ void MX_FREERTOS_Init(void) {
   fusionLDHandle = osThreadNew(StartFusionLD, NULL, &fusionLD_attributes);
 
   /* creation of motorTask */
-  // motorTaskHandle = osThreadNew(StartMotorTask, NULL, &motorTask_attributes);
+  motorTaskHandle = osThreadNew(StartMotorTask, NULL, &motorTask_attributes);
 
   /* El derecho toma el primer turno de arranque en 0x29. */
   /* creation of vl3Task */
@@ -607,8 +607,11 @@ void StartTelemetryTask(void *argument)
     uint8_t addresses[3], ids[3], matrix_address, matrix_reg, matrix_ack;
     uint32_t updated[3], matrix_updated;
     int32_t pixels[AMG88XX_PIXEL_COUNT];
+    float rpm_a, rpm_b;
 
     int32_t lock = osKernelLock();
+    rpm_a = motorA.rpm;
+    rpm_b = motorB.rpm;
     memcpy(ranges, vl_range, sizeof(ranges));
     memcpy(states, vl_status, sizeof(states));
     memcpy(updated, vl_last_update, sizeof(updated));
@@ -626,6 +629,10 @@ void StartTelemetryTask(void *argument)
     matrix_ack = sensor_matrix.ack_mask;
     memcpy(pixels, amg_frame, sizeof(pixels));
     osKernelRestoreLock(lock);
+
+    snprintf(line, sizeof(line), "Motores: A=%.1f RPM | B=%.1f RPM\r\n",
+             (double)rpm_a, (double)rpm_b);
+    UART_Print(line);
 
     uint32_t now = HAL_GetTick();
     for (uint32_t i = 0; i < 3; ++i) {
