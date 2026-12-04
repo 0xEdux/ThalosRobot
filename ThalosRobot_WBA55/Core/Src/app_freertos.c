@@ -26,6 +26,7 @@
 #include "LD2450.h"
 #include "encoder.h"
 #include "motor.h"
+#include "line_follower.h"
 #include "main.h"
 #include "VL6180X.h"
 #include "AMG88X.h"
@@ -135,6 +136,8 @@ VL6180X_Range_t vl_range[3] = {
 HAL_StatusTypeDef vl_status[3] = {HAL_ERROR, HAL_ERROR, HAL_ERROR};
 uint32_t vl_last_update[3];
 static osMutexId_t vl_mutex;
+static const char *vl_control_reason = "iniciando";
+static LineFollower_t line_follower;
 
 HAL_StatusTypeDef amg_status = HAL_ERROR;
 uint32_t amg_last_update;
@@ -353,6 +356,14 @@ void UART_Print(const char *msg){
 	osMutexRelease(telemetryMutexHandle);
 }
 
+static uint8_t ReadLinePattern(void) {
+  // Izquierda PB15, centro PH3, derecha PA1. Negro = nivel alto.
+  uint8_t left = HAL_GPIO_ReadPin(TCRT_CH2_GPIO_Port, TCRT_CH2_Pin) == GPIO_PIN_SET;
+  uint8_t center = HAL_GPIO_ReadPin(TCRT_CH3_GPIO_Port, TCRT_CH3_Pin) == GPIO_PIN_SET;
+  uint8_t right = HAL_GPIO_ReadPin(TCRT_CH1_GPIO_Port, TCRT_CH1_Pin) == GPIO_PIN_SET;
+  return (uint8_t)((left << 2) | (center << 1) | right);
+}
+
 static float VlSpeedFactor(void) {
   static uint8_t stopped = 1, slow = 0, clear_rounds = 0;
   static uint32_t checked[3] = {0};
@@ -399,6 +410,12 @@ static float VlSpeedFactor(void) {
 
   uint16_t slow_limit = slow ? 110U : 100U;
   slow = distance[1] <= slow_limit || distance[2] <= slow_limit;
+  if (fault) vl_control_reason = "lectura_invalida";
+  else if (distance[0] <= front_limit) vl_control_reason = "obstaculo_centro";
+  else if (distance[1] <= side_limit) vl_control_reason = "obstaculo_izquierdo";
+  else if (distance[2] <= side_limit) vl_control_reason = "obstaculo_derecho";
+  else if (stopped) vl_control_reason = "confirmando_despejado";
+  else vl_control_reason = slow ? "lento" : "libre";
   return stopped ? 0.0f : (slow ? 0.8f : 1.0f);
 }
 
@@ -504,7 +521,8 @@ void MX_FREERTOS_Init(void) {
   // motionTaskHandle = osThreadNew(StartMotionTask, NULL, &motionTask_attributes);
 
   /* creation of heartbeatTask */
-  heartbeatTaskHandle = osThreadNew(StartHeatbeatTask, NULL, &heartbeatTask_attributes);
+  // PA1 se reserva para el seguidor de linea.
+  // heartbeatTaskHandle = osThreadNew(StartHeatbeatTask, NULL, &heartbeatTask_attributes);
 
   /* creation of telemetryTask */
   telemetryTaskHandle = osThreadNew(StartTelemetryTask, NULL, &telemetryTask_attributes);
@@ -625,7 +643,7 @@ void StartHeatbeatTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    HAL_GPIO_TogglePin(LED_GPIO_Port, LED_Pin);
+    // PA1 es entrada del seguidor derecho; ya no se usa para el LED.
     // UART_Print("Heartbeat!!\r\n");
 	  osDelay(T_HEARTBEAT_MS);
   }
@@ -656,11 +674,19 @@ void StartTelemetryTask(void *argument)
     uint8_t addresses[3], ids[3], matrix_address, matrix_reg, matrix_ack;
     uint32_t updated[3], matrix_updated;
     int32_t pixels[AMG88XX_PIXEL_COUNT];
-    float rpm_a, rpm_b;
+    float rpm_a, rpm_b, ref_a, ref_b, pwm_a, pwm_b;
+    const char *vl_reason;
+    LineFollower_t line_status;
 
     int32_t lock = osKernelLock();
     rpm_a = motorA.rpm;
     rpm_b = motorB.rpm;
+    ref_a = motorA.refSpeed;
+    ref_b = motorB.refSpeed;
+    pwm_a = motorA.u;
+    pwm_b = motorB.u;
+    vl_reason = vl_control_reason;
+    line_status = line_follower;
     memcpy(ranges, vl_range, sizeof(ranges));
     memcpy(states, vl_status, sizeof(states));
     memcpy(updated, vl_last_update, sizeof(updated));
@@ -679,8 +705,21 @@ void StartTelemetryTask(void *argument)
     memcpy(pixels, amg_frame, sizeof(pixels));
     osKernelRestoreLock(lock);
 
-    snprintf(line, sizeof(line), "Motores: A=%.1f RPM | B=%.1f RPM\r\n",
-             (double)rpm_a, (double)rpm_b);
+    snprintf(line, sizeof(line),
+             "Motores: A=%.1f RPM | B=%.1f RPM | objetivo A=%.1f B=%.1f | PWM A=%.0f B=%.0f | VL=%s\r\n",
+             (double)rpm_a, (double)rpm_b, (double)ref_a, (double)ref_b,
+             (double)pwm_a, (double)pwm_b, vl_reason);
+    UART_Print(line);
+
+    snprintf(line, sizeof(line),
+             "Linea: I=%u C=%u D=%u (1=linea) | cruda=%u%u%u estado=%s ultimo=%s objetivo I=%.1f D=%.1f\r\n",
+             (unsigned)((line_status.pattern >> 2) & 1U),
+             (unsigned)((line_status.pattern >> 1) & 1U), (unsigned)(line_status.pattern & 1U),
+             (unsigned)((line_status.raw_pattern >> 2) & 1U),
+             (unsigned)((line_status.raw_pattern >> 1) & 1U), (unsigned)(line_status.raw_pattern & 1U),
+             LineFollower_StateName(line_status.state),
+             line_status.last_side < 0 ? "izquierda" : line_status.last_side > 0 ? "derecha" : "ninguno",
+             (double)line_status.left_rpm, (double)line_status.right_rpm);
     UART_Print(line);
 
     uint32_t now = HAL_GetTick();
@@ -845,21 +884,32 @@ void StartMotorTask(void *argument)
 {
   /* USER CODE BEGIN motorTask */
   /* Infinite loop */
-  const uint32_t period = (TS_MS * osKernelGetTickFreq()) / 1000U;
+  const uint32_t period = (LINE_SAMPLE_MS * osKernelGetTickFreq() + 999U) / 1000U;
   uint32_t tick = osKernelGetTickCount();
+  uint32_t motor_updated = HAL_GetTick();
+  LineFollower_Init(&line_follower, MIN_RPM, MAX_RPM);
 
   for(;;)
   {
     tick += period;
+    uint32_t current_tick = osKernelGetTickCount();
+    if ((int32_t)(tick - current_tick) <= 0) tick = current_tick + period;
     osDelayUntil(tick);
 
-    float factor = VlSpeedFactor();
-    Motor_SetVelocity(&motorA, -100.0f * factor);
-    Motor_SetVelocity(&motorB, 102.5f * factor);
-
     uint32_t now = HAL_GetTick();
-    Motor_Step(&motorA, TS_MS / 1000.0f, now);
-    Motor_Step(&motorB, TS_MS / 1000.0f, now);
+    LineFollower_Update(&line_follower, ReadLinePattern(), now, VlSpeedFactor());
+    Motor_SetVelocity(&motorA, -line_follower.right_rpm);
+    Motor_SetVelocity(&motorB, line_follower.left_rpm);
+
+    // La rueda interior y cualquier parada VL se frenan sin esperar al proximo PI.
+    if (line_follower.right_rpm == 0.0f) Motor_Step(&motorA, 0.0f, now);
+    if (line_follower.left_rpm == 0.0f) Motor_Step(&motorB, 0.0f, now);
+    if (now - motor_updated >= TS_MS) {
+      float dt = (now - motor_updated) / 1000.0f;
+      Motor_Step(&motorA, dt, now);
+      Motor_Step(&motorB, dt, now);
+      motor_updated = now;
+    }
   }
   /* USER CODE END motorTask */
 }
