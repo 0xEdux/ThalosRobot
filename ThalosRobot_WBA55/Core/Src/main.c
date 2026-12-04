@@ -214,8 +214,8 @@ int main(void)
   Motor_Init(&motorB, &motorB_conf);
 
   // Prueba de avance recto: misma velocidad, con motor A invertido.
-  Motor_SetVelocity(&motorA, -100.0f);
-  Motor_SetVelocity(&motorB, 102.5f);
+  Motor_SetVelocity(&motorA, 0.0f);
+  Motor_SetVelocity(&motorB, 0.0f);
 
   /* USER CODE END 2 */
 

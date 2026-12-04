@@ -353,6 +353,55 @@ void UART_Print(const char *msg){
 	osMutexRelease(telemetryMutexHandle);
 }
 
+static float VlSpeedFactor(void) {
+  static uint8_t stopped = 1, slow = 0, clear_rounds = 0;
+  static uint32_t checked[3] = {0};
+  VL6180X_Range_t ranges[3];
+  HAL_StatusTypeDef status[3];
+  uint32_t stamp[3];
+  uint16_t distance[3] = {0}; // Centro, izquierdo, derecho.
+  uint8_t fault = 0, new_round = 1;
+
+  int32_t lock = osKernelLock();
+  memcpy(ranges, vl_range, sizeof(ranges));
+  memcpy(status, vl_status, sizeof(status));
+  memcpy(stamp, vl_last_update, sizeof(stamp));
+  osKernelRestoreLock(lock);
+
+  uint32_t now = HAL_GetTick();
+  for (uint32_t i = 0; i < 3; ++i) {
+    if (stamp[i] == checked[i]) new_round = 0;
+    if (status[i] != HAL_OK || stamp[i] == 0U || now - stamp[i] > 500U) {
+      fault = 1;
+    } else if (ranges[i].range_status == VL6180X_DATA_OK &&
+               ranges[i].distance_mm != VL6180X_DISTANCE_INVALID) {
+      distance[i] = ranges[i].distance_mm;
+    } else if (ranges[i].error_code == 7U || ranges[i].error_code == 13U ||
+               ranges[i].error_code == 15U) {
+      // 7: sin retorno en las pruebas actuales; 13/15: fuera de alcance lejano.
+      distance[i] = VL6180X_DISTANCE_INVALID;
+    } else if (ranges[i].error_code != 12U && ranges[i].error_code != 14U) {
+      fault = 1;
+    } // 12/14: objeto demasiado cerca; distance queda en cero.
+  }
+
+  uint16_t front_limit = stopped ? 110U : 100U;
+  uint16_t side_limit = stopped ? 60U : 50U;
+  if (fault || distance[0] <= front_limit ||
+      distance[1] <= side_limit || distance[2] <= side_limit) {
+    stopped = 1;
+    clear_rounds = 0;
+    memcpy(checked, stamp, sizeof(checked));
+  } else if (stopped && new_round) {
+    memcpy(checked, stamp, sizeof(checked));
+    if (++clear_rounds >= 3U) stopped = 0;
+  }
+
+  uint16_t slow_limit = slow ? 110U : 100U;
+  slow = distance[1] <= slow_limit || distance[2] <= slow_limit;
+  return stopped ? 0.0f : (slow ? 0.8f : 1.0f);
+}
+
 static void RunVlTask(VL6180X_Handle_t *sensor, uint8_t address, uint32_t index) {
   VL6180X_Range_t sample;
   for (;;) {
@@ -369,10 +418,10 @@ static void RunVlTask(VL6180X_Handle_t *sensor, uint8_t address, uint32_t index)
     if(sensor->isSensor_start) {
       vl_status[index] = VL6180X_ReadDistance(sensor, &sample);
       if(vl_status[index] == HAL_OK) {
+        int32_t lock = osKernelLock();
         vl_range[index] = sample;
-        if(sample.range_status == VL6180X_DATA_OK) {
-          vl_last_update[index] = HAL_GetTick();
-        }
+        vl_last_update[index] = HAL_GetTick();
+        osKernelRestoreLock(lock);
       }
     }
     if(vl_status[index] != HAL_OK) {
@@ -803,6 +852,10 @@ void StartMotorTask(void *argument)
   {
     tick += period;
     osDelayUntil(tick);
+
+    float factor = VlSpeedFactor();
+    Motor_SetVelocity(&motorA, -100.0f * factor);
+    Motor_SetVelocity(&motorB, 102.5f * factor);
 
     uint32_t now = HAL_GetTick();
     Motor_Step(&motorA, TS_MS / 1000.0f, now);
