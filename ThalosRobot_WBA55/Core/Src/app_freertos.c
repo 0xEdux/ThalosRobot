@@ -78,6 +78,8 @@ typedef struct {
 #define GATE_MM      300   // distancia máxima para considerar el mismo blanco
 #define TS_MS         40
 #define I2C_RETRY_MS  1000U
+#define VL_MAX_AGE_MS 500U
+#define VL_CLEAR_SAMPLES 2U
 
 #define STOP_X_MM         100   // banda lateral (±) para frenar
 #define STOP_Y_MM         60   // distancia de frenado
@@ -135,6 +137,8 @@ VL6180X_Range_t vl_range[3] = {
 HAL_StatusTypeDef vl_status[3] = {HAL_ERROR, HAL_ERROR, HAL_ERROR};
 uint32_t vl_last_update[3];
 static osMutexId_t vl_mutex;
+static const char *vl_control_reason = "iniciando";
+static int8_t vl_control_sensor = -1;
 
 HAL_StatusTypeDef amg_status = HAL_ERROR;
 uint32_t amg_last_update;
@@ -354,13 +358,14 @@ void UART_Print(const char *msg){
 }
 
 static float VlSpeedFactor(void) {
-  static uint8_t stopped = 1, slow = 0, clear_rounds = 0;
-  static uint32_t checked[3] = {0};
+  static uint8_t stopped = 1, slow = 0, clear[3] = {0};
+  static uint32_t checked[3] = {0}, accepted[3] = {0};
+  static uint16_t distance[3] = {0}; // Centro, izquierdo, derecho.
   VL6180X_Range_t ranges[3];
   HAL_StatusTypeDef status[3];
   uint32_t stamp[3];
-  uint16_t distance[3] = {0}; // Centro, izquierdo, derecho.
-  uint8_t fault = 0, new_round = 1;
+  const char *fault = NULL;
+  int8_t fault_sensor = -1, previous_sensor = -1;
 
   int32_t lock = osKernelLock();
   memcpy(ranges, vl_range, sizeof(ranges));
@@ -370,36 +375,90 @@ static float VlSpeedFactor(void) {
 
   uint32_t now = HAL_GetTick();
   for (uint32_t i = 0; i < 3; ++i) {
-    if (stamp[i] == checked[i]) new_round = 0;
-    if (status[i] != HAL_OK || stamp[i] == 0U || now - stamp[i] > 500U) {
-      fault = 1;
-    } else if (ranges[i].range_status == VL6180X_DATA_OK &&
-               ranges[i].distance_mm != VL6180X_DISTANCE_INVALID) {
-      distance[i] = ranges[i].distance_mm;
-    } else if (ranges[i].error_code == 7U || ranges[i].error_code == 13U ||
-               ranges[i].error_code == 15U) {
-      // 7: sin retorno en las pruebas actuales; 13/15: fuera de alcance lejano.
-      distance[i] = VL6180X_DISTANCE_INVALID;
-    } else if (ranges[i].error_code != 12U && ranges[i].error_code != 14U) {
-      fault = 1;
-    } // 12/14: objeto demasiado cerca; distance queda en cero.
+    const char *error = NULL;
+    if (status[i] != HAL_OK) error = "fallo_i2c";
+    else if (stamp[i] == 0U) error = "sin_lectura";
+    else if (now - stamp[i] > VL_MAX_AGE_MS) error = "lectura_caducada";
+
+    if (error == NULL && stamp[i] != checked[i]) {
+      checked[i] = stamp[i];
+      uint16_t measured = 0;
+      uint8_t usable = 1;
+      if (ranges[i].range_status == VL6180X_DATA_OK &&
+          ranges[i].distance_mm != VL6180X_DISTANCE_INVALID) {
+        measured = ranges[i].distance_mm;
+      } else if (ranges[i].error_code == 7U || ranges[i].error_code == 13U ||
+                 ranges[i].error_code == 15U) {
+        measured = VL6180X_DISTANCE_INVALID; // Sin retorno o fuera de alcance.
+      } else if (ranges[i].error_code != 12U && ranges[i].error_code != 14U) {
+        usable = 0;
+      } // 12/14: objeto demasiado cerca; measured queda en cero.
+
+      if (usable) {
+        distance[i] = measured;
+        accepted[i] = stamp[i];
+        uint16_t release = i == 0U ? 110U : 60U;
+        if (measured <= release) clear[i] = 0;
+        else if (clear[i] < VL_CLEAR_SAMPLES) clear[i]++;
+      } else if (ranges[i].error_code != 11U) {
+        accepted[i] = 0;
+        clear[i] = 0;
+      }
+      // SNR=11 no confirma camino libre ni renueva la edad del ultimo dato fiable.
+    }
+
+    if (error == NULL && (accepted[i] == 0U || now - accepted[i] > VL_MAX_AGE_MS)) {
+      error = "lectura_invalida";
+    }
+    if (error != NULL) {
+      accepted[i] = 0;
+      clear[i] = 0;
+      if (fault == NULL) { fault = error; fault_sensor = (int8_t)i; }
+    } else if (ranges[i].error_code == 11U) {
+      previous_sensor = (int8_t)i;
+    }
   }
 
-  uint16_t front_limit = stopped ? 110U : 100U;
-  uint16_t side_limit = stopped ? 60U : 50U;
-  if (fault || distance[0] <= front_limit ||
-      distance[1] <= side_limit || distance[2] <= side_limit) {
+  vl_control_sensor = -1;
+  if (fault != NULL) {
     stopped = 1;
-    clear_rounds = 0;
-    memcpy(checked, stamp, sizeof(checked));
-  } else if (stopped && new_round) {
-    memcpy(checked, stamp, sizeof(checked));
-    if (++clear_rounds >= 3U) stopped = 0;
+    vl_control_reason = fault;
+    vl_control_sensor = fault_sensor;
+    return 0.0f;
+  }
+  for (uint32_t i = 0; i < 3; ++i) {
+    uint16_t limit = i == 0U ? (stopped ? 110U : 100U) : (stopped ? 60U : 50U);
+    if (distance[i] <= limit) {
+      stopped = 1;
+      vl_control_reason = "obstaculo";
+      vl_control_sensor = (int8_t)i;
+      return 0.0f;
+    }
+  }
+  if (stopped) {
+    // El dato previo solo mantiene el avance; no autoriza una nueva reanudacion.
+    if (previous_sensor >= 0) {
+      vl_control_reason = "confirmando_despejado";
+      vl_control_sensor = previous_sensor;
+      return 0.0f;
+    }
+    for (uint32_t i = 0; i < 3; ++i) {
+      if (clear[i] < VL_CLEAR_SAMPLES) {
+        vl_control_reason = "confirmando_despejado";
+        vl_control_sensor = (int8_t)i;
+        return 0.0f;
+      }
+    }
+    stopped = 0;
   }
 
   uint16_t slow_limit = slow ? 110U : 100U;
   slow = distance[1] <= slow_limit || distance[2] <= slow_limit;
-  return stopped ? 0.0f : (slow ? 0.8f : 1.0f);
+  if (previous_sensor >= 0) {
+    vl_control_reason = "lectura_previa";
+    vl_control_sensor = previous_sensor;
+  } else vl_control_reason = slow ? "lento" : "libre";
+  return slow || previous_sensor >= 0 ? 0.8f : 1.0f;
 }
 
 static void RunVlTask(VL6180X_Handle_t *sensor, uint8_t address, uint32_t index) {
@@ -412,25 +471,28 @@ static void RunVlTask(VL6180X_Handle_t *sensor, uint8_t address, uint32_t index)
       continue;
     }
 
+    HAL_StatusTypeDef completed = HAL_OK;
     if(!sensor->isSensor_start) {
-      vl_status[index] = VL6180X_Start(sensor, address, 50);
+      completed = VL6180X_Start(sensor, address, 50);
     }
-    if(sensor->isSensor_start) {
-      vl_status[index] = VL6180X_ReadDistance(sensor, &sample);
-      if(vl_status[index] == HAL_OK) {
-        int32_t lock = osKernelLock();
-        vl_range[index] = sample;
-        vl_last_update[index] = HAL_GetTick();
-        osKernelRestoreLock(lock);
-      }
+    if(completed == HAL_OK) {
+      completed = VL6180X_ReadDistance(sensor, &sample);
     }
-    if(vl_status[index] != HAL_OK) {
-      vl_range[index].range_status = VL6180X_DATA_EMPTY;
+    if(completed != HAL_OK) {
       sensor->isSensor_start = 0;
       HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
     }
+
+    // Publicar juntos estado, muestra y fecha, despues de terminar la lectura.
+    int32_t lock = osKernelLock();
+    vl_status[index] = completed;
+    if(completed == HAL_OK) {
+      vl_range[index] = sample;
+      vl_last_update[index] = HAL_GetTick();
+    } else vl_range[index].range_status = VL6180X_DATA_EMPTY;
+    osKernelRestoreLock(lock);
     osMutexRelease(vl_mutex);
-    osDelay(pdMS_TO_TICKS(vl_status[index] == HAL_OK ? 50U : I2C_RETRY_MS));
+    osDelay(pdMS_TO_TICKS(completed == HAL_OK ? 50U : I2C_RETRY_MS));
   }
 }
 
@@ -656,11 +718,19 @@ void StartTelemetryTask(void *argument)
     uint8_t addresses[3], ids[3], matrix_address, matrix_reg, matrix_ack;
     uint32_t updated[3], matrix_updated;
     int32_t pixels[AMG88XX_PIXEL_COUNT];
-    float rpm_a, rpm_b;
+    float rpm_a, rpm_b, ref_a, ref_b, pwm_a, pwm_b;
+    const char *vl_reason;
+    int8_t vl_sensor;
 
     int32_t lock = osKernelLock();
     rpm_a = motorA.rpm;
     rpm_b = motorB.rpm;
+    ref_a = motorA.refSpeed;
+    ref_b = motorB.refSpeed;
+    pwm_a = motorA.u;
+    pwm_b = motorB.u;
+    vl_reason = vl_control_reason;
+    vl_sensor = vl_control_sensor;
     memcpy(ranges, vl_range, sizeof(ranges));
     memcpy(states, vl_status, sizeof(states));
     memcpy(updated, vl_last_update, sizeof(updated));
@@ -677,23 +747,29 @@ void StartTelemetryTask(void *argument)
     matrix_reg = sensor_matrix.last_reg;
     matrix_ack = sensor_matrix.ack_mask;
     memcpy(pixels, amg_frame, sizeof(pixels));
+    uint32_t now = HAL_GetTick();
     osKernelRestoreLock(lock);
 
-    snprintf(line, sizeof(line), "Motores: A=%.1f RPM | B=%.1f RPM\r\n",
-             (double)rpm_a, (double)rpm_b);
+    snprintf(line, sizeof(line),
+             "Motores: A=%.1f RPM | B=%.1f RPM | objetivo A=%.1f B=%.1f | PWM A=%.0f B=%.0f | VL=%s sensor=%s\r\n",
+             (double)rpm_a, (double)rpm_b, (double)ref_a, (double)ref_b,
+             (double)pwm_a, (double)pwm_b, vl_reason, vl_sensor >= 0 ? names[vl_sensor] : "-");
     UART_Print(line);
 
-    uint32_t now = HAL_GetTick();
     for (uint32_t i = 0; i < 3; ++i) {
       if (states[i] == HAL_OK && ranges[i].range_status == VL6180X_DATA_OK &&
-          updated[i] != 0U && now - updated[i] <= 500U) {
+          updated[i] != 0U && now - updated[i] <= VL_MAX_AGE_MS) {
         snprintf(line, sizeof(line), "VL %s: %u mm | edad=%lu ms\r\n",
                  names[i], (unsigned)ranges[i].distance_mm,
                  (unsigned long)(now - updated[i]));
       } else {
+        const char *detail = updated[i] == 0U ? "sin lectura" :
+                             now - updated[i] > VL_MAX_AGE_MS ? "lectura caducada" :
+                             states[i] != HAL_OK ? "fallo de lectura" : "sin distancia valida";
+        long age = updated[i] == 0U ? -1L : (long)(now - updated[i]);
         snprintf(line, sizeof(line),
-                 "VL %s: sin muestra reciente | HAL=%u err=%u I2C=%s addr=0x%02X reg=0x%04X id=0x%02X\r\n",
-                 names[i], (unsigned)states[i], (unsigned)ranges[i].error_code,
+                 "VL %s: %s | edad=%ld ms HAL=%u err=%u I2C=%s addr=0x%02X reg=0x%04X id=0x%02X\r\n",
+                 names[i], detail, age, (unsigned)states[i], (unsigned)ranges[i].error_code,
                  bus_names[bus_states[i]], (unsigned)addresses[i],
                  (unsigned)registers[i], (unsigned)ids[i]);
       }

@@ -201,9 +201,12 @@ HAL_StatusTypeDef VL6180X_ReadDistance(VL6180X_Handle_t *sensor, VL6180X_Range_t
     // El flanco despierta la tarea; el registro confirma que la muestra es nueva.
     uint32_t timeout = ((sensor->period_ms + VL6180X_SAMPLE_MARGIN_MS) * osKernelGetTickFreq() + 999U) / 1000U;
     uint32_t start = osKernelGetTickCount();
+    const uint32_t poll = (5U * osKernelGetTickFreq() + 999U) / 1000U;
     for (;;) {
         uint32_t elapsed = osKernelGetTickCount() - start;
-        osSemaphoreAcquire(sensor->ready_sem, elapsed < timeout ? timeout - elapsed : 0U);
+        uint32_t wait = elapsed < timeout ? timeout - elapsed : 0U;
+        // INT acelera la lectura; sin flanco, comprobar el registro cada 5 ms.
+        osSemaphoreAcquire(sensor->ready_sem, wait < poll ? wait : poll);
         uint8_t ready = 0;
         HAL_StatusTypeDef status = VL6180X_Read(sensor, VL6180X_REG_RESULT_INT_STATUS_GPIO, &ready);
         if(status != HAL_OK) return status;
