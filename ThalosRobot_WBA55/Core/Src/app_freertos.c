@@ -26,6 +26,7 @@
 #include "LD2450.h"
 #include "ld2450_kalman.h"
 #include "person_fusion.h"
+#include "ld_brake.h"
 #include "encoder.h"
 #include "motor.h"
 #include "main.h"
@@ -151,6 +152,10 @@ uint32_t vl_last_update[3];
 static osMutexId_t vl_mutex;
 static const char *vl_control_reason = "iniciando";
 static int8_t vl_control_sensor = -1;
+// conserva las tramas originales para frenar sin retrasos del filtro kalman
+static LdBrakeFrame_t ld_control_frames[LD_BRAKE_RADARS];
+static LdBrake_t ld_brake;
+static LdBrakeResult_t ld_control = {.blocked = 1, .reason = LD_BRAKE_NO_DATA, .radar = -1};
 
 HAL_StatusTypeDef amg_status = HAL_ERROR;
 uint32_t amg_last_update;
@@ -363,6 +368,24 @@ void UART_Print(const char *msg){
 	osMutexAcquire(telemetryMutexHandle, osWaitForever);
 	HAL_UART_Transmit(&huart1, (const uint8_t *)msg, (uint16_t)strlen(msg), 100);
 	osMutexRelease(telemetryMutexHandle);
+}
+
+static uint8_t LdAllowsMotion(void) {
+  LdBrakeFrame_t frames[LD_BRAKE_RADARS];
+  int32_t lock = osKernelLock();
+  memcpy(frames, ld_control_frames, sizeof(frames));
+  osKernelRestoreLock(lock);
+
+  uint32_t now = osKernelGetTickCount();
+  for (uint32_t i = 0; i < LD_BRAKE_RADARS; ++i) {
+    frames[i].age_ms = (uint32_t)((uint64_t)(now - frames[i].stamp) *
+                                1000U / osKernelGetTickFreq());
+  }
+  LdBrakeResult_t result = LdBrake_Update(&ld_brake, frames);
+  lock = osKernelLock();
+  ld_control = result;
+  osKernelRestoreLock(lock);
+  return !result.blocked;
 }
 
 static float VlSpeedFactor(void) {
@@ -738,6 +761,7 @@ void StartTelemetryTask(void *argument)
     float rpm_a, rpm_b, ref_a, ref_b, pwm_a, pwm_b;
     const char *vl_reason;
     int8_t vl_sensor;
+    LdBrakeResult_t ld_stop;
     PersonFusionResult_t person;
 
     int32_t lock = osKernelLock();
@@ -749,6 +773,7 @@ void StartTelemetryTask(void *argument)
     pwm_b = motorB.u;
     vl_reason = vl_control_reason;
     vl_sensor = vl_control_sensor;
+    ld_stop = ld_control;
     memcpy(ranges, vl_range, sizeof(ranges));
     memcpy(states, vl_status, sizeof(states));
     memcpy(updated, vl_last_update, sizeof(updated));
@@ -808,9 +833,10 @@ void StartTelemetryTask(void *argument)
     }
 
     snprintf(line, sizeof(line),
-             "Motores: A=%.1f RPM | B=%.1f RPM | objetivo A=%.1f B=%.1f | PWM A=%.0f B=%.0f | VL=%s sensor=%s\r\n",
+             "Motores: A=%.1f RPM | B=%.1f RPM | objetivo A=%.1f B=%.1f | PWM A=%.0f B=%.0f | VL=%s sensor=%s | LD=%s radar=%d\r\n",
              (double)rpm_a, (double)rpm_b, (double)ref_a, (double)ref_b,
-             (double)pwm_a, (double)pwm_b, vl_reason, vl_sensor >= 0 ? names[vl_sensor] : "-");
+             (double)pwm_a, (double)pwm_b, vl_reason, vl_sensor >= 0 ? names[vl_sensor] : "-",
+             LdBrake_ReasonName(ld_stop.reason), (int)(ld_stop.radar + 1));
     UART_Print(line);
 
     for (uint32_t i = 0; i < 3; ++i) {
@@ -918,6 +944,16 @@ void StartFusionLD(void *argument)
     osStatus_t status = osMessageQueueGet(trackingQueueHandle, &m, NULL, pdMS_TO_TICKS(200U));
     if (status != osOK) continue;
     if (m.id < 1 || m.id > 2) continue;
+
+    // publica cada radar por separado para que uno no oculte la falta de datos del otro
+    LdBrakeFrame_t brake_frame = {.stamp = m.timestamp, .received = 1};
+    for (uint32_t i = 0; i < 3U; ++i) {
+      if (!target_valid(&m.frame.t[i])) continue;
+      brake_frame.targets[brake_frame.count++] = (LdBrakeTarget_t){m.frame.t[i].x, m.frame.t[i].y};
+    }
+    int32_t lock = osKernelLock();
+    ld_control_frames[m.id - 1] = brake_frame;
+    osKernelRestoreLock(lock);
 
     latest[m.id - 1] = m;
     have[m.id - 1] = 1;
@@ -1048,8 +1084,9 @@ void StartMotorTask(void *argument)
     tick += period;
     osDelayUntil(tick);
 
-    // aplica el freno de los vl antes de actualizar el control de velocidad
+    // solo avanza si tanto los vl como los ld permiten el movimiento
     float factor = VlSpeedFactor();
+    if (!LdAllowsMotion()) factor = 0.0f;
     Motor_SetVelocity(&motorA, -100.0f * factor);
     Motor_SetVelocity(&motorB, 102.5f * factor);
 
