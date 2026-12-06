@@ -337,7 +337,7 @@ rtos.0.queues.0=allocationType,Dynamic;bufferName,NULL;controlBlockName,NULL;ite
 rtos.0.queues.1=allocationType,Dynamic;bufferName,NULL;controlBlockName,NULL;itemNumber,8;itemSize,Fused_Msg_t;name,fusedQueue
 # rtos.0.tasks.0=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartMotionTask;name,motionTask;parameter,NULL;priority,osPriorityNormal;stackSize,128
 rtos.0.tasks.5=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,vl3StartTask;name,vl3Task;parameter,NULL;priority,osPriorityNormal;stackSize,128
-rtos.0.tasks.8=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartAmgTask;name,amgTask;parameter,NULL;priority,osPriorityNormal1;stackSize,256
+rtos.0.tasks.8=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartAmgTask;name,amgTask;parameter,NULL;priority,osPriorityNormal1;stackSize,512
 # Bateria deshabilitada.
 # rtos.0.tasks.11=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartBatteryTask;name,batteryTask;parameter,NULL;priority,osPriorityBelowNormal;stackSize,256
 rtos.0.tasks.0=allocationType,Dynamic;bufferName,NULL;codeGen,Default;controlBlockName,NULL;entry,StartHeatbeatTask;name,heartbeatTask;parameter,NULL;priority,osPriorityLow;stackSize,64

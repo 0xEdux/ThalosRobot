@@ -25,6 +25,7 @@
 
 #include "LD2450.h"
 #include "ld2450_kalman.h"
+#include "person_fusion.h"
 #include "encoder.h"
 #include "motor.h"
 #include "main.h"
@@ -144,6 +145,7 @@ static int8_t vl_control_sensor = -1;
 
 HAL_StatusTypeDef amg_status = HAL_ERROR;
 uint32_t amg_last_update;
+static PersonFusionResult_t person_result = {.radar_column = -1};
 // MAX17048_Data_t battery_data;
 // HAL_StatusTypeDef battery_status = HAL_ERROR;
 // uint32_t battery_last_update;
@@ -227,7 +229,7 @@ osThreadId_t amgTaskHandle;
 const osThreadAttr_t amgTask_attributes = {
   .name = "amgTask",
   .priority = (osPriority_t) osPriorityNormal1,
-  .stack_size = 256 * 4
+  .stack_size = 512 * 4
 };
 #if 0 /* Bateria deshabilitada. */
 /* Definitions for batteryTask */
@@ -721,6 +723,7 @@ void StartTelemetryTask(void *argument)
     float rpm_a, rpm_b, ref_a, ref_b, pwm_a, pwm_b;
     const char *vl_reason;
     int8_t vl_sensor;
+    PersonFusionResult_t person;
 
     int32_t lock = osKernelLock();
     rpm_a = motorA.rpm;
@@ -740,6 +743,7 @@ void StartTelemetryTask(void *argument)
       addresses[i] = sensors[i]->address;
       ids[i] = sensors[i]->model_id;
     }
+    person = person_result;
     matrix_state = amg_status;
     matrix_updated = amg_last_update;
     matrix_bus = sensor_matrix.last_i2c_status;
@@ -749,6 +753,17 @@ void StartTelemetryTask(void *argument)
     memcpy(pixels, amg_frame, sizeof(pixels));
     uint32_t now = HAL_GetTick();
     osKernelRestoreLock(lock);
+
+    if (now - person.updated_ms > PERSON_MAX_AGE_MS) {
+      person = (PersonFusionResult_t){.radar_column = -1};
+    }
+    snprintf(line, sizeof(line),
+             "Fusion: estado=%s | persona=%u radar=%u calor=%u coincide=%u | col_ld=%d zonas=0x%02X fondo_cc=%ld confirma=%u ms\r\n",
+             PersonFusion_StateName(person.state), (unsigned)(person.state == PERSON_PROBABLE),
+             (unsigned)person.radar, (unsigned)person.heat, (unsigned)person.coincidence,
+             (int)person.radar_column, (unsigned)person.hot_columns,
+             (long)person.background_cc, (unsigned)person.confirm_ms);
+    UART_Print(line);
 
     uint32_t ld_age_ms = (uint32_t)((uint64_t)(osKernelGetTickCount() - ld_frame.timestamp) *
                                   1000U / osKernelGetTickFreq());
@@ -1084,19 +1099,46 @@ void vl3StartTask(void *argument)
 void StartAmgTask(void *argument)
 {
   /* USER CODE BEGIN amgTask */
+  PersonFusion_t fusion;
+  PersonFusionInput_t input = {0};
+  PersonFusion_Init(&fusion);
   for (;;) {
+    HAL_StatusTypeDef completed = HAL_OK;
     if(!sensor_matrix.isSensor_start) {
-      amg_status = AMG88XX_Start(&sensor_matrix, AMG88XX_FPSC_10FPS);
-      if(amg_status != HAL_OK) {
-        osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
-        continue;
+      completed = AMG88XX_Start(&sensor_matrix, AMG88XX_FPSC_10FPS);
+    }
+    if(completed == HAL_OK) {
+      completed = AMG88XX_ReadPixels(&sensor_matrix, input.pixels);
+    }
+    input.frame_ms = HAL_GetTick();
+    input.thermal_ok = completed == HAL_OK;
+    input.radar_ok = input.count = 0;
+    if (input.thermal_ok &&
+        osMutexAcquire(globalRobotStateMutexHandle, pdMS_TO_TICKS(10U)) == osOK) {
+      Fused_Msg_t radar = robot_state.fused;
+      uint32_t ticks = osKernelGetTickCount();
+      osMutexRelease(globalRobotStateMutexHandle);
+      // LD usa ticks del RTOS; la matriz usa HAL_GetTick. Comparar edades en ms.
+      input.radar_age_ms = (uint32_t)((uint64_t)(ticks - radar.timestamp) *
+                                    1000U / osKernelGetTickFreq());
+      input.radar_ok = radar.sources != 0U;
+      input.count = radar.count;
+      for (uint8_t i = 0; i < radar.count && i < PERSON_MAX_TARGETS; ++i) {
+        input.targets[i] = (PersonTarget_t){radar.t[i].x, radar.t[i].y};
       }
     }
+    input.now_ms = HAL_GetTick();
+    PersonFusion_Update(&fusion, &input);
 
-    amg_status = AMG88XX_ReadPixels(&sensor_matrix, amg_frame);
-    if(amg_status == HAL_OK) {
-      amg_last_update = HAL_GetTick();
-    } else {
+    int32_t lock = osKernelLock();
+    amg_status = completed;
+    if (completed == HAL_OK) {
+      memcpy(amg_frame, input.pixels, sizeof(amg_frame));
+      amg_last_update = input.frame_ms;
+    }
+    person_result = fusion.result;
+    osKernelRestoreLock(lock);
+    if (completed != HAL_OK) {
       sensor_matrix.isSensor_start = 0;
       osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
     }
