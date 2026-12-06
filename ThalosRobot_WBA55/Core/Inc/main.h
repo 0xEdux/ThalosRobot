@@ -77,8 +77,6 @@ void Error_Handler(void);
 #define ENCOA_Pin GPIO_PIN_5
 #define ENCOA_GPIO_Port GPIOB
 #define ENCOA_EXTI_IRQn EXTI5_IRQn
-#define TCRT_CH1_Pin GPIO_PIN_11
-#define TCRT_CH1_GPIO_Port GPIOA
 #define VL_RIGHT_Pin GPIO_PIN_2
 #define VL_RIGHT_GPIO_Port GPIOB
 #define VL_RIGHT_EXTI_IRQn EXTI2_IRQn
@@ -98,6 +96,12 @@ void Error_Handler(void);
 #define VL_LEFT_CE_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
+
+/* Seguidor de linea, pendiente de implementar:
+ * Derecha: PA11
+ * Centro: PH3
+ * Izquierda: PB15
+ */
 
 /* USER CODE END Private defines */
 

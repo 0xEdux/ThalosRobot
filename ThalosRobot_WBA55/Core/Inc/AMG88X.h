@@ -87,6 +87,9 @@ typedef struct {
     uint32_t        period_ms;
     uint32_t        next_tick;
     uint8_t         isSensor_start;
+    I2CStatus_t     last_i2c_status;
+    uint8_t         last_reg;
+    uint8_t         ack_mask;       // bit 0: 0x68, bit 1: 0x69
 } AMG88XX_Handle_t;
 
 HAL_StatusTypeDef AMG88XX_Init(AMG88XX_Handle_t *sensor, I2CBus_t *bus, uint8_t address, osSemaphoreId_t int_sem, uint16_t exti_pin);

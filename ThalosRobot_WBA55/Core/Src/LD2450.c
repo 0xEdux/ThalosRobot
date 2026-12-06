@@ -20,6 +20,7 @@ HAL_StatusTypeDef LD2450_Feed(LD2450_Handle_t *radar, uint8_t value) {
     return HAL_ERROR;
   }
 
+  // reconoce la cabecera, los datos y el cierre antes de publicar la trama
   switch (radar->state) {
       case LD2450_IDLE:
         if (radar->byteCnt == 0 && value == 0xAA) radar->byteCnt++;
@@ -46,7 +47,7 @@ HAL_StatusTypeDef LD2450_Feed(LD2450_Handle_t *radar, uint8_t value) {
       case LD2450_TAIL:
         if (radar->byteCnt == 0 && value == 0x55) radar->byteCnt++;
         else if (radar->byteCnt == 1 && value == 0xCC) {
-          // Frame complete
+          // decodifica los blancos cuando la trama esta completa
           for (uint8_t i = 0; i < 3; i++) {
 
             uint8_t *p = &radar->frameData[i * 8]; 
@@ -60,6 +61,7 @@ HAL_StatusTypeDef LD2450_Feed(LD2450_Handle_t *radar, uint8_t value) {
 
           LD2450_Msg_t msg = { .id = radar->id, .frame = radar->targets, .timestamp = ticks };
 
+          // descarta la trama mas vieja si la cola esta llena
           if (osMessageQueuePut(radar->trackingQueueHandle, &msg, 0, 0) == osErrorResource) {
             LD2450_Msg_t old;
             osMessageQueueGet(radar->trackingQueueHandle, &old, NULL, 0);
@@ -90,6 +92,7 @@ HAL_StatusTypeDef LD2450_Process(LD2450_Handle_t *radar) {
 
   osSemaphoreAcquire(radar->rxSemHandle, osWaitForever);
 
+  // reinicia la recepcion dma si la uart reporta un error
   if(radar->error) {
     HAL_UART_AbortReceive(radar->huart);
     radar->head = 0;
@@ -113,6 +116,7 @@ HAL_StatusTypeDef LD2450_Process(LD2450_Handle_t *radar) {
     LD2450_Feed(radar, value);
   }
 
+  // vuelve a habilitar dma despues de consumir los datos recibidos
   if (radar->huart->RxState == HAL_UART_STATE_READY) {
     radar->head = 0;
     radar->tail = 0;

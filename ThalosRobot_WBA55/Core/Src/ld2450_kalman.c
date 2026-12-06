@@ -6,18 +6,21 @@ static inline float max_f(float a, float b) {
 }
 
 void LD2450_KF_DefaultParams(LD2450_KF_Params_t *p) {
-    // Ajusta estos valores si tu ld2450_params.m usa otros distintos
-    p->dt_nom   = 0.04f;    // ~25 Hz (TS_MS = 40)
+    // usa 40 ms si dos mediciones llegan con la misma marca de tiempo
+    p->dt_nom   = 0.04f;
     p->nis_alto = 3.0f;
-    p->q_min    = 150.0f;   // mm/s^2 (persona quieta)
-    p->q_max    = 1500.0f;  // mm/s^2 (persona caminando)
+    // usa menos ruido de movimiento mientras la trayectoria es estable
+    p->q_min    = 150.0f;
+    // permite mas cambio cuando aumenta el error de la prediccion
+    p->q_max    = 1500.0f;
     p->sx0      = 40.0f;
     p->sx1      = 0.03f;
     p->sx_min   = 40.0f;
     p->sy0      = 40.0f;
     p->sy1      = 0.03f;
     p->sy_min   = 40.0f;
-    p->gate     = 9.21f;    // Chi-cuadrado 2 DOF (99%)
+    // fija el umbral para rechazar mediciones alejadas de la prediccion
+    p->gate     = 9.21f;
     p->huber    = 4.0f;
     p->alpha    = 0.85f;
     p->n_reinit = 5;
@@ -32,7 +35,7 @@ uint8_t LD2450_KF_Update(LD2450_Kalman_t *kf, const LD2450_KF_Params_t *p,
                          uint32_t tick_ms, float z_x, float z_y) {
     float dt;
 
-    // Primera muestra (equivalente a k == 1 en MATLAB)
+    // inicializa el seguimiento con la primera posicion recibida
     if (!kf->initialized) {
         kf->s[0] = z_x;
         kf->s[1] = z_y;
@@ -57,11 +60,11 @@ uint8_t LD2450_KF_Update(LD2450_Kalman_t *kf, const LD2450_KF_Params_t *p,
         kf->last_tick = tick_ms;
     }
 
-    // 1. Predicción de estado: s = F * s
+    // predice la posicion usando la velocidad estimada
     kf->s[0] += dt * kf->s[2];
     kf->s[1] += dt * kf->s[3];
 
-    // 2. Predicción de covarianza: P = F * P * F' + Q
+    // aumenta la incertidumbre segun el tiempo y los cambios del movimiento
     float q   = (kf->nis > p->nis_alto) ? p->q_max : p->q_min;
     float q2  = q * q;
     float dt2 = dt * dt;
@@ -92,13 +95,13 @@ uint8_t LD2450_KF_Update(LD2450_Kalman_t *kf, const LD2450_KF_Params_t *p,
     kf->P[2][0] += q_cov;  kf->P[2][2] += q_vel;
     kf->P[3][1] += q_cov;  kf->P[3][3] += q_vel;
 
-    // 3. Ruido de medición R dependiente del rango (s[1] es y)
+    // aumenta el ruido esperado de la medicion con la distancia
     float sx = max_f(p->sx0 + p->sx1 * kf->s[1], p->sx_min);
     float sy = max_f(p->sy0 + p->sy1 * kf->s[1], p->sy_min);
     float rx = sx * sx;
     float ry = sy * sy;
 
-    // 4. Innovación y covarianza S = H*P*H' + R (2x2)
+    // compara la medicion nueva con la posicion que esperaba el filtro
     float nu0 = z_x - kf->s[0];
     float nu1 = z_y - kf->s[1];
 
@@ -111,11 +114,10 @@ uint8_t LD2450_KF_Update(LD2450_Kalman_t *kf, const LD2450_KF_Params_t *p,
     if (detS < 1e-6f) detS = 1e-6f;
     float invDet = 1.0f / detS;
 
-    // d2 = nu' * inv(S) * nu
     float d2 = invDet * (nu0 * (S11 * nu0 - S01 * nu1) +
                          nu1 * (-S10 * nu0 + S00 * nu1));
 
-    // 5. Compuerta de Mahalanobis
+    // rechaza saltos aislados y reinicia el seguimiento si se repiten
     if (d2 > p->gate) {
         kf->rej++;
         if (kf->rej >= p->n_reinit) {
@@ -131,12 +133,12 @@ uint8_t LD2450_KF_Update(LD2450_Kalman_t *kf, const LD2450_KF_Params_t *p,
             kf->P[3][3] = 500.0f * 500.0f;
 
             kf->rej = 0;
-            return 2; // Reiniciado
+            return 2;
         }
-        return 1; // Rechazado (mantiene predicción)
+        return 1;
     }
 
-    // 6. Actualización NIS y ponderación tipo Huber
+    // reduce el peso de mediciones con mas error sin descartarlas todas
     kf->rej = 0;
     kf->nis = p->alpha * kf->nis + (1.0f - p->alpha) * d2;
 
@@ -154,19 +156,17 @@ uint8_t LD2450_KF_Update(LD2450_Kalman_t *kf, const LD2450_KF_Params_t *p,
     float invS10 = -S10 * invDet;
     float invS11 =  S00 * invDet;
 
-    // Ganancia de Kalman K = (P * H') * inv(S) (4x2)
     float K[4][2];
     for (int i = 0; i < 4; i++) {
         K[i][0] = kf->P[i][0] * invS00 + kf->P[i][1] * invS10;
         K[i][1] = kf->P[i][0] * invS01 + kf->P[i][1] * invS11;
     }
 
-    // Actualización de estado: s = s + K * nu
+    // corrige la posicion y la velocidad con la medicion aceptada
     for (int i = 0; i < 4; i++) {
         kf->s[i] += K[i][0] * nu0 + K[i][1] * nu1;
     }
 
-    // Actualización de covarianza: P = (I - K * H) * P
     float P_old[4][4];
     memcpy(P_old, kf->P, sizeof(P_old));
 

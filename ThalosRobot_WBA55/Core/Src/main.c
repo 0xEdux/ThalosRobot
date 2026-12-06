@@ -33,7 +33,7 @@
 #include "motor.h"
 #include "VL6180X.h"
 #include "AMG88X.h"
-#include "MAX17048.h"
+// #include "MAX17048.h"
 
 /* USER CODE END Includes */
 
@@ -44,6 +44,11 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+
+/* 1: prueba UART con la PCB sola; 0: arranque completo del robot. */
+#ifndef THALOS_UART1_TEST_ONLY
+#define THALOS_UART1_TEST_ONLY 0
+#endif
 
 /* USER CODE END PD */
 
@@ -83,8 +88,7 @@ VL6180X_Handle_t sensor_distance3;
 
 AMG88XX_Handle_t sensor_matrix;
 
-MAX17048_Handle_t sensor_battery;
-
+// mAX17048_Handle_t sensor_battery;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -103,6 +107,33 @@ static void MX_USART2_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+
+#if THALOS_UART1_TEST_ONLY
+static void UART1_Test_Run(void)
+{
+  uint32_t message = 1U;
+  char line[64];
+
+  /* Se ejecuta antes de sensores, motores y FreeRTOS. */
+  for (;;)
+  {
+    const int length = snprintf(line, sizeof(line),
+                                "THALOS | PCB | UART1 | mensaje=%lu\r\n",
+                                (unsigned long)message);
+
+    if (length > 0 && (size_t)length < sizeof(line))
+    {
+      if (HAL_UART_Transmit(&huart1, (const uint8_t *)line,
+                            (uint16_t)length, 100U) == HAL_OK)
+      {
+        message++;
+      }
+    }
+
+    HAL_Delay(1000U);
+  }
+}
+#endif
 
 /* USER CODE END 0 */
 
@@ -143,6 +174,11 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
+#if THALOS_UART1_TEST_ONLY
+  UART1_Test_Run();
+#endif
+
+  // usa el contador de ciclos para medir el tiempo entre pulsos del encoder
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
   DWT->CYCCNT = 0;
   DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
@@ -150,23 +186,16 @@ int main(void)
   Encoder_Init(&encoderA, ENCOA_Pin, 20);
   Encoder_Init(&encoderB, ENCOB_Pin, 20);
 
-  // A:
-  //  .kp = 1.107f,
-	//  .ki = 12.65f,
-
-  // B
-  // .kp = 1.360f,
-	// .ki = 13.29f,
-
   Motor_Config_t motorA_conf = {
     .encoder = &encoderA,
-    .in1_pin = MOTORA_IN2_Pin,
-    .in2_pin = MOTORA_IN1_Pin,
-    .in1_port = MOTORA_IN2_GPIO_Port,
-    .in2_port = MOTORA_IN1_GPIO_Port,
-    .kp = 1.360f,
-	  .ki = 13.29f,
-    .pwm_ch = TIM_CHANNEL_3, // PA0
+    .in1_pin = MOTORA_IN1_Pin,
+    .in2_pin = MOTORA_IN2_Pin,
+    .in1_port = MOTORA_IN1_GPIO_Port,
+    .in2_port = MOTORA_IN2_GPIO_Port,
+    .kp = 0.875,
+	  .ki = 5.98f ,
+    // genera el pwm del motor A en PA0
+    .pwm_ch = TIM_CHANNEL_3,
     .timer = &htim3
   };
 
@@ -176,14 +205,19 @@ int main(void)
     .in2_pin = MOTORB_IN2_Pin,
     .in1_port = MOTORB_IN1_GPIO_Port,
     .in2_port = MOTORB_IN2_GPIO_Port,
-    .kp = 1.107f,
-	  .ki = 12.65f,
-    .pwm_ch = TIM_CHANNEL_4,  // PB9
+    .kp = 0.324f,
+    .ki = 3.05f,
+    // genera el pwm del motor B en PB9
+    .pwm_ch = TIM_CHANNEL_4,
     .timer = &htim3
   };
 
   Motor_Init(&motorA, &motorA_conf);
   Motor_Init(&motorB, &motorB_conf);
+
+  // mantiene los motores detenidos hasta que los vl permitan avanzar
+  Motor_SetVelocity(&motorA, 0.0f);
+  Motor_SetVelocity(&motorB, 0.0f);
 
   /* USER CODE END 2 */
 
@@ -599,12 +633,6 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : TCRT_CH1_Pin */
-  GPIO_InitStruct.Pin = TCRT_CH1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(TCRT_CH1_GPIO_Port, &GPIO_InitStruct);
-
   /*Configure GPIO pin : TCRT_CH2_Pin */
   GPIO_InitStruct.Pin = TCRT_CH2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
@@ -639,6 +667,22 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c) {
+  I2CBus_OnRxCpltCb(&i2bus, hi2c);
+}
+
+void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c) {
+  I2CBus_OnTxCpltCb(&i2bus, hi2c);
+}
+
+void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c) {
+  I2CBus_OnErrorCb(&i2bus, hi2c);
+}
+
+void HAL_I2C_AbortCpltCallback(I2C_HandleTypeDef *hi2c) {
+  I2CBus_OnAbortCpltCb(&i2bus, hi2c);
+}
+
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
   Encoder_OnExti(&encoderA, GPIO_Pin);
   Encoder_OnExti(&encoderB, GPIO_Pin);

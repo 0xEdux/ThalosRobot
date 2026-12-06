@@ -32,7 +32,7 @@ void Motor_Init(Motor_Handler_t *m, const Motor_Config_t *cfg) {
 }
 
 float ffPWM (float rpm) {
-    // RPM table starts at 80 rpm
+    // estima el pwm inicial con la tabla de caracterizacion
     if (rpm <= RPM_TABLE[0]) return PWM_TABLE[0];
     for (int k = 0; k < TABLE_SIZE - 1; k++) {
         if(rpm <= RPM_TABLE[k + 1]) {
@@ -109,7 +109,6 @@ void Motor_Step(Motor_Handler_t *motor, float dt, uint32_t now_ms) {
 
     motor->rpm = Encoder_GetRPM(motor->encoder);
 
-    // Set reference
     float ref = motor->refSpeed;
 
     if(ref == 0.0f) {
@@ -119,24 +118,23 @@ void Motor_Step(Motor_Handler_t *motor, float dt, uint32_t now_ms) {
         motor->startTime = now_ms;
         motor->integral = 0.0f;
     } else {
-        // Ramp, avoid abrupt changes
+        // limita el cambio de velocidad para evitar tirones
         motor->speed += constrainf(ref - motor->speed, -RAMP * dt, RAMP * dt);
     }
 
-    // FeedForard + PI
     float u = 0.0f;
     if(motor->speed > 0.0f) {
 
-        // Feedforward for FF_TIME_MS
+        // arranca con el pwm estimado antes de activar la correccion pi
         float ff = ffPWM(motor->speed);
         if(now_ms - motor->startTime < FF_TIME_MS) {
             u = ff;
         } else {
-            // PI
             float e = motor->speed - motor->rpm;
             float u_pi = ff + motor->Kp * e + motor->integral;
             uint8_t saturation = (u_pi > MAX_PWM && e > 0) || (u_pi < MIN_PWM && e < 0);
             
+            // acumula el error solo si no esta saturado y la rueda ya tiene velocidad
             if(!saturation && motor->rpm > 0.5f * motor->speed) {
             	motor->integral += motor->Ki * e * dt;
             }
@@ -153,6 +151,7 @@ void Motor_Step(Motor_Handler_t *motor, float dt, uint32_t now_ms) {
     motor->u = u;
 
     Motor_ApplyDir(motor);
+    // convierte el mando de 0 a 255 al periodo configurado del temporizador
     __HAL_TIM_SET_COMPARE(motor->timer, motor->pwm_ch, (uint32_t)(u * TIM_PERIOD / 255.0f + 0.5f));
 }
 
