@@ -24,7 +24,7 @@ I2CStatus_t I2CBus_Init(I2CBus_t *bus, I2C_HandleTypeDef *hi2c,
     return I2C_OK;
 }
 
-/* I2C1: PA15 = SCL, PB3 = SDA. Solo se usa despues de deshabilitar I2C. */
+// libera sda con pulsos de scl si un sensor dejo el bus ocupado
 static uint8_t i2c_clear_lines(void) {
     GPIO_InitTypeDef gpio = {0};
     const uint32_t pause = ms_to_ticks(1U);
@@ -52,7 +52,7 @@ static uint8_t i2c_clear_lines(void) {
         if(HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_3) == GPIO_PIN_SET) break;
     }
 
-    /* STOP: liberar SDA mientras SCL esta en alto. */
+    // genera una condicion de parada para que los sensores liberen el bus
     HAL_GPIO_WritePin(GPIOA, GPIO_PIN_15, GPIO_PIN_RESET);
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_3, GPIO_PIN_RESET);
     osDelay(pause);
@@ -64,7 +64,7 @@ static uint8_t i2c_clear_lines(void) {
     return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_3) == GPIO_PIN_SET;
 }
 
-/* El mutex sigue tomado hasta cancelar la transferencia y restaurar el bus. */
+// mantiene el mutex hasta cancelar la transferencia y recuperar el bus
 static I2CStatus_t i2c_recover(I2CBus_t *bus, uint16_t addr7) {
     bus->state = I2C_ABORTING;
     while(osSemaphoreAcquire(bus->done_sem, 0) == osOK) { }
@@ -87,6 +87,7 @@ static I2CStatus_t i2c_recover(I2CBus_t *bus, uint16_t addr7) {
     return status == HAL_OK && lines_ok ? I2C_OK : I2C_ERR_BUS;
 }
 
+// espera la confirmacion de los callbacks y recupera el bus si vence el tiempo
 static I2CStatus_t wait_done(I2CBus_t *bus, uint16_t addr7, uint32_t ticks) {
     if(osSemaphoreAcquire(bus->done_sem, ticks) != osOK) {
         i2c_recover(bus, addr7);
@@ -108,6 +109,7 @@ static I2CStatus_t i2c_transfer(I2CBus_t *bus, uint16_t addr7, uint16_t reg,
        buf == NULL || len == 0U || addr7 > 0x7FU || timeout_ms == 0U ||
        timeout_ms == osWaitForever) return I2C_ERR_BUS;
     uint32_t ticks = ms_to_ticks(timeout_ms);
+    // permite una sola transferencia en el bus compartido
     if(osMutexAcquire(bus->mutex, ticks) != osOK) return I2C_ERR_BUSY;
 
     I2CStatus_t status = I2C_OK;
@@ -146,7 +148,7 @@ uint8_t I2CBus_DeviceReady(I2CBus_t *bus, uint16_t addr7, uint32_t timeout_ms) {
        __HAL_I2C_GET_FLAG(bus->hi2c, I2C_FLAG_BUSY)) {
         if(i2c_recover(bus, addr7) != I2C_OK) goto done;
     }
-    // Solo direccion y ACK, sin escribir registros del sensor.
+    // comprueba si la direccion responde sin modificar registros
     ready = HAL_I2C_IsDeviceReady(bus->hi2c, addr7 << 1, 1U, timeout_ms) == HAL_OK;
     if(HAL_I2C_GetState(bus->hi2c) != HAL_I2C_STATE_READY ||
        __HAL_I2C_GET_FLAG(bus->hi2c, I2C_FLAG_BUSY)) {

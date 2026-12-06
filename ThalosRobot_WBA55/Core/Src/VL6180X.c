@@ -29,11 +29,11 @@ static const VL6180X_RegValue_t range_config[] = {
     {VL6180X_REG_READOUT_AVG_SAMPLE_PERIOD, VL6180X_AVG_SAMPLE_PERIOD},
     {VL6180X_REG_SYSRANGE_VHV_REPEAT_RATE,  VL6180X_VHV_REPEAT_RATE_CONT},
     {VL6180X_REG_SYSRANGE_VHV_RECAL,        VL6180X_VHV_RECAL_ENABLE},
-    {VL6180X_REG_SYSRANGE_MAX_CONVERGENCE,  49U}, // Limite usado por defecto en PruebasPCB
+    // limite usado por defecto en PruebasPCB
+    {VL6180X_REG_SYSRANGE_MAX_CONVERGENCE,  49U},
     {VL6180X_REG_SYSTEM_INT_CONFIG_GPIO,    VL6180X_INT_CFG_RANGE_NEW_SAMPLE},
 };
 
-// Helpers                                                          */
 
 static HAL_StatusTypeDef i2c_to_hal(I2CStatus_t status) {
     switch(status) {
@@ -64,7 +64,6 @@ static HAL_StatusTypeDef VL6180X_WriteTable(VL6180X_Handle_t *sensor, const VL61
     return HAL_OK;
 }
 
-// API
 
 HAL_StatusTypeDef VL6180X_Init(VL6180X_Handle_t *sensor, I2CBus_t *bus, osSemaphoreId_t ready_sem, uint16_t exti_pin, GPIO_TypeDef *ce_port, uint16_t ce_pin) {
     if(sensor == NULL || bus == NULL || ready_sem == NULL || ce_port == NULL) return HAL_ERROR;
@@ -81,7 +80,7 @@ HAL_StatusTypeDef VL6180X_Init(VL6180X_Handle_t *sensor, I2CBus_t *bus, osSemaph
     sensor->last_reg = 0;
     sensor->model_id = 0;
 
-    // Sensor off, starts in VL6180X_Start()
+    // mantiene apagado el sensor hasta que le toque recibir su direccion
     HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
 
     return HAL_OK;
@@ -101,7 +100,7 @@ HAL_StatusTypeDef VL6180X_SetAddress(VL6180X_Handle_t *sensor, uint8_t new_addre
     uint32_t start = HAL_GetTick();
     uint8_t id = 0;
     HAL_StatusTypeDef status;
-    // Confirmar respuesta antes de escribir la nueva direccion.
+    // confirma que el sensor responde antes de cambiar la direccion
     for (;;) {
         status = VL6180X_Read(sensor, VL6180X_REG_MODEL_ID, &id);
         if(status == HAL_OK || sensor->last_i2c_status != I2C_ERR_NACK) break;
@@ -110,7 +109,7 @@ HAL_StatusTypeDef VL6180X_SetAddress(VL6180X_Handle_t *sensor, uint8_t new_addre
     }
     if(status != HAL_OK && sensor->last_i2c_status == I2C_ERR_NACK &&
        new_address != VL6180X_DEFAULT_ADDR) {
-        // El modulo puede conservar su direccion si solo se reinicio el STM32.
+        // intenta la direccion asignada si el modulo no se reinicio junto con el micro
         sensor->address = new_address;
         status = VL6180X_Read(sensor, VL6180X_REG_MODEL_ID, &id);
     }
@@ -123,7 +122,6 @@ HAL_StatusTypeDef VL6180X_SetAddress(VL6180X_Handle_t *sensor, uint8_t new_addre
         if(status != HAL_OK) return status;
     }
 
-    // Sensor set
     sensor->address = new_address;
 
     return HAL_OK;
@@ -137,14 +135,13 @@ HAL_StatusTypeDef VL6180X_Start(VL6180X_Handle_t *sensor, uint8_t address, uint1
     HAL_StatusTypeDef status = VL6180X_SetAddress(sensor, address);
     if(status != HAL_OK) return status;
 
-    // Verify ID
     uint8_t id = 0;
     status = VL6180X_Read(sensor, VL6180X_REG_MODEL_ID, &id);
     if(status != HAL_OK) return status;
     sensor->model_id = id;
     if(id != VL6180X_MODEL_ID_EXPECTED) return HAL_ERROR;
 
-    // Re-config after reset
+    // aplica la configuracion necesaria cuando el sensor sale del reinicio
     uint8_t fresh = 0;
     status = VL6180X_Read(sensor, VL6180X_REG_SYSTEM_FRESH_OUT_OF_RESET, &fresh);
     if(status != HAL_OK) return status;
@@ -180,7 +177,7 @@ HAL_StatusTypeDef VL6180X_ReadDistance(VL6180X_Handle_t *sensor, VL6180X_Range_t
     result->range_status = VL6180X_DATA_EMPTY;
     result->error_code = 0;
 
-    // Una medicion individual, como en PruebasPCB: esperar disponible y disparar.
+    // espera que el sensor este listo antes de disparar una medicion
     uint32_t start_ms = HAL_GetTick();
     uint8_t raw_status = 0;
     HAL_StatusTypeDef status;
@@ -198,14 +195,14 @@ HAL_StatusTypeDef VL6180X_ReadDistance(VL6180X_Handle_t *sensor, VL6180X_Range_t
     status = VL6180X_Write(sensor, VL6180X_REG_SYSRANGE_START, VL6180X_START_SINGLE);
     if(status != HAL_OK) return status;
 
-    // El flanco despierta la tarea; el registro confirma que la muestra es nueva.
+    // confirma con el registro que la muestra esta lista aunque haya llegado un pulso
     uint32_t timeout = ((sensor->period_ms + VL6180X_SAMPLE_MARGIN_MS) * osKernelGetTickFreq() + 999U) / 1000U;
     uint32_t start = osKernelGetTickCount();
     const uint32_t poll = (5U * osKernelGetTickFreq() + 999U) / 1000U;
     for (;;) {
         uint32_t elapsed = osKernelGetTickCount() - start;
         uint32_t wait = elapsed < timeout ? timeout - elapsed : 0U;
-        // INT acelera la lectura; sin flanco, comprobar el registro cada 5 ms.
+        // revisa cada 5 ms si no llega la interrupcion
         osSemaphoreAcquire(sensor->ready_sem, wait < poll ? wait : poll);
         uint8_t ready = 0;
         HAL_StatusTypeDef status = VL6180X_Read(sensor, VL6180X_REG_RESULT_INT_STATUS_GPIO, &ready);
@@ -223,7 +220,7 @@ HAL_StatusTypeDef VL6180X_ReadDistance(VL6180X_Handle_t *sensor, VL6180X_Range_t
 
     if(status != HAL_OK) return status;
 
-    // Clean sensor interrupt
+    // limpia la interrupcion para permitir la siguiente medicion
     HAL_StatusTypeDef clear_status = VL6180X_Write(sensor, VL6180X_REG_SYSTEM_INT_CLEAR, VL6180X_INT_CLEAR_ALL);
 
     if(clear_status != HAL_OK) return clear_status;

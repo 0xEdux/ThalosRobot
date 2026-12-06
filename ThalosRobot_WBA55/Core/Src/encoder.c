@@ -23,7 +23,7 @@ void Encoder_OnExti(Encoder_Handler_t *encoder, uint16_t GPIO_Pin) {
     uint32_t now = DWT->CYCCNT;
 
     if(GPIO_Pin == encoder->pin) {
-        // Debounce filter 5ms
+        // rechaza pulsos separados por menos de 5 ms
         if(encoder->buffer_size > 0 && (now - encoder->last_time) < (SystemCoreClock / 200U)) return;
 
         encoder->buffer[encoder->buffer_idx] = now;
@@ -38,7 +38,7 @@ void Encoder_OnExti(Encoder_Handler_t *encoder, uint16_t GPIO_Pin) {
 float Encoder_GetRPM(Encoder_Handler_t *encoder) {
     if(encoder == NULL) return 0;
     
-    // Stop interrupts
+    // copia las marcas de tiempo sin que llegue un pulso a mitad de la lectura
     uint32_t prim = __get_PRIMASK();
     __disable_irq();
     uint8_t n = encoder->buffer_size;
@@ -46,30 +46,24 @@ float Encoder_GetRPM(Encoder_Handler_t *encoder) {
     uint32_t last_time = encoder->last_time;
 
 
-    // "... & 3" -> "... % 4"
     uint32_t newT = encoder->buffer[(i + 3) & 3];
     uint32_t oldT = encoder->buffer[(i + 4 - n) & 3];
 
-    // resume interrupts
     __set_PRIMASK(prim);
 
-    // no pulses in 150ms gap -> stop
-
+    // considera detenida la rueda si no llegan pulsos durante 150 ms
     if((DWT->CYCCNT - last_time) > (uint32_t)(SystemCoreClock * 0.15f)) {
-        // Stop interrupts;
         prim = __get_PRIMASK();
         __disable_irq();
         encoder->buffer_size = 0;
-        // Resume interrupts;
         __set_PRIMASK(prim);
 
         return 0.0f;
     }
 
-    // return if less than two samples
     if (n < 2) return 0.0f;
 
 
-    // RPM = [60 * F_cpu * (n - 1)] / [N_slots * Delta_ticks]
+    // calcula las rpm con el tiempo entre pulsos y las ranuras del encoder
     return 60.0f * (float)SystemCoreClock * (n - 1) / ((float)encoder->slots * (float)(newT - oldT));
 }

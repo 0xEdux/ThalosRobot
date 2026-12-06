@@ -53,7 +53,8 @@ typedef struct {
 
 typedef struct {
   int16_t x, y, speed;
-  uint8_t src;             // bit0 = visto por R1, bit1 = visto por R2
+  // indica si el blanco viene de R1, de R2 o de ambos
+  uint8_t src;
 } Fused_Target_t;
 
 #define MAX_FUSED    6
@@ -61,7 +62,8 @@ typedef struct {
 typedef struct {
   uint32_t timestamp;
   uint8_t  count;
-  uint8_t  sources;        // Radares con tramas recientes: bit0=R1, bit1=R2.
+  // indica cuales radares siguen enviando tramas recientes
+  uint8_t  sources;
   Fused_Target_t t[MAX_FUSED];
 } Fused_Msg_t;
 
@@ -74,20 +76,27 @@ typedef struct {
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-#define T_HEARTBEAT_MS      250U      // Cambio de estado del LED verde (Task Heartbeat)
+#define T_HEARTBEAT_MS      250U
 
-#define DISTANCE_T   45   // mm entre radares
-#define MAX_AGE_MS   150   // un frame más viejo se descarta
-#define GATE_MM      300   // distancia máxima para considerar el mismo blanco
+// mm entre radares
+#define DISTANCE_T   45
+// un frame más viejo se descarta
+#define MAX_AGE_MS   150
+// distancia máxima para considerar el mismo blanco
+#define GATE_MM      300
 #define TS_MS         40
 #define I2C_RETRY_MS  1000U
 #define VL_MAX_AGE_MS 500U
 #define VL_CLEAR_SAMPLES 2U
 
-#define STOP_X_MM         100   // banda lateral (±) para frenar
-#define STOP_Y_MM         60   // distancia de frenado
-#define HYST_X_MM          30   // margen extra para reanudar (lateral)
-#define HYST_Y_MM         10   // margen extra para reanudar (distancia)
+// banda lateral (±) para frenar
+#define STOP_X_MM         100
+// distancia de frenado
+#define STOP_Y_MM         60
+// margen extra para reanudar (lateral)
+#define HYST_X_MM          30
+// margen extra para reanudar (distancia)
+#define HYST_Y_MM         10
 #define STATE_MAX_AGE_MS  300
 
 /* USER CODE END PD */
@@ -131,7 +140,7 @@ int32_t amg_frame[AMG88XX_PIXEL_COUNT];
 
 extern I2CBus_t i2bus;
 
-// VL: centro, izquierda, derecha. 0x29 queda reservado para el arranque.
+// mantiene el orden centro, izquierda y derecha y reserva 0x29 para el arranque
 VL6180X_Range_t vl_range[3] = {
   {VL6180X_DISTANCE_INVALID, VL6180X_DATA_EMPTY, 0},
   {VL6180X_DISTANCE_INVALID, VL6180X_DATA_EMPTY, 0},
@@ -359,7 +368,8 @@ void UART_Print(const char *msg){
 static float VlSpeedFactor(void) {
   static uint8_t stopped = 1, slow = 0, clear[3] = {0};
   static uint32_t checked[3] = {0}, accepted[3] = {0};
-  static uint16_t distance[3] = {0}; // Centro, izquierdo, derecho.
+  // conserva la ultima distancia fiable de cada vl
+  static uint16_t distance[3] = {0};
   VL6180X_Range_t ranges[3];
   HAL_StatusTypeDef status[3];
   uint32_t stamp[3];
@@ -379,8 +389,10 @@ static float VlSpeedFactor(void) {
     else if (stamp[i] == 0U) error = "sin_lectura";
     else if (now - stamp[i] > VL_MAX_AGE_MS) error = "lectura_caducada";
 
+    // el error 11 permite conservar el dato anterior sin renovar su fecha
     if (error == NULL && stamp[i] != checked[i]) {
       checked[i] = stamp[i];
+      // los errores 12 y 14 representan un objeto demasiado cerca
       uint16_t measured = 0;
       uint8_t usable = 1;
       if (ranges[i].range_status == VL6180X_DATA_OK &&
@@ -388,10 +400,11 @@ static float VlSpeedFactor(void) {
         measured = ranges[i].distance_mm;
       } else if (ranges[i].error_code == 7U || ranges[i].error_code == 13U ||
                  ranges[i].error_code == 15U) {
-        measured = VL6180X_DISTANCE_INVALID; // Sin retorno o fuera de alcance.
+        // trata estos codigos como ausencia de retorno o fuera de alcance
+        measured = VL6180X_DISTANCE_INVALID;
       } else if (ranges[i].error_code != 12U && ranges[i].error_code != 14U) {
         usable = 0;
-      } // 12/14: objeto demasiado cerca; measured queda en cero.
+      }
 
       if (usable) {
         distance[i] = measured;
@@ -403,7 +416,6 @@ static float VlSpeedFactor(void) {
         accepted[i] = 0;
         clear[i] = 0;
       }
-      // SNR=11 no confirma camino libre ni renueva la edad del ultimo dato fiable.
     }
 
     if (error == NULL && (accepted[i] == 0U || now - accepted[i] > VL_MAX_AGE_MS)) {
@@ -425,6 +437,7 @@ static float VlSpeedFactor(void) {
     vl_control_sensor = fault_sensor;
     return 0.0f;
   }
+  // amplia el margen mientras esta detenido para evitar arranques y paradas por ruido
   for (uint32_t i = 0; i < 3; ++i) {
     uint16_t limit = i == 0U ? (stopped ? 110U : 100U) : (stopped ? 60U : 50U);
     if (distance[i] <= limit) {
@@ -435,7 +448,7 @@ static float VlSpeedFactor(void) {
     }
   }
   if (stopped) {
-    // El dato previo solo mantiene el avance; no autoriza una nueva reanudacion.
+    // exige lecturas nuevas para volver a arrancar
     if (previous_sensor >= 0) {
       vl_control_reason = "confirmando_despejado";
       vl_control_sensor = previous_sensor;
@@ -463,7 +476,7 @@ static float VlSpeedFactor(void) {
 static void RunVlTask(VL6180X_Handle_t *sensor, uint8_t address, uint32_t index) {
   VL6180X_Range_t sample;
   for (;;) {
-    // Un solo VL arrancando o midiendo; la matriz conserva acceso al bus I2C.
+    // atiende un vl a la vez para evitar choques durante el cambio de direccion
     if(osMutexAcquire(vl_mutex, pdMS_TO_TICKS(I2C_RETRY_MS)) != osOK) {
       vl_status[index] = HAL_BUSY;
       osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
@@ -482,7 +495,7 @@ static void RunVlTask(VL6180X_Handle_t *sensor, uint8_t address, uint32_t index)
       HAL_GPIO_WritePin(sensor->ce_port, sensor->ce_pin, GPIO_PIN_RESET);
     }
 
-    // Publicar juntos estado, muestra y fecha, despues de terminar la lectura.
+    // publica juntos el estado, la muestra y su fecha al terminar la lectura
     int32_t lock = osKernelLock();
     vl_status[index] = completed;
     if(completed == HAL_OK) {
@@ -582,8 +595,8 @@ void MX_FREERTOS_Init(void) {
   /* creation of motorTask */
   motorTaskHandle = osThreadNew(StartMotorTask, NULL, &motorTask_attributes);
 
-  /* El derecho toma el primer turno de arranque en 0x29. */
   /* creation of vl3Task */
+  // arranca primero el derecho para asignarle su direccion antes de los otros vl
   vl3TaskHandle = osThreadNew(vl3StartTask, NULL, &vl3Task_attributes);
 
   /* creation of vl1Task */
@@ -626,8 +639,10 @@ void StartMotionTask(void *argument)
 {
   /* USER CODE BEGIN motionTask */
   /* Infinite loop */
-  uint8_t blocked = 1;   // start braking if no new data
-  int8_t  sent    = -1;  // last option sent
+  // arranca detenido hasta recibir datos recientes
+  uint8_t blocked = 1;
+  // recuerda la ultima orden para no repetirla
+  int8_t  sent    = -1;
 
   for(;;)
   {
@@ -754,6 +769,7 @@ void StartTelemetryTask(void *argument)
     uint32_t now = HAL_GetTick();
     osKernelRestoreLock(lock);
 
+    // descarta la deteccion cuando caducan las lecturas que la sostienen
     if (now - person.updated_ms > PERSON_MAX_AGE_MS) {
       person = (PersonFusionResult_t){.radar_column = -1};
     }
@@ -818,7 +834,7 @@ void StartTelemetryTask(void *argument)
     }
 
     if (matrix_state == HAL_OK && matrix_updated != 0U && now - matrix_updated <= 500U) {
-      // Una sola linea por cuadro, con los 64 pixeles en centesimas de grado.
+      // envia los 64 pixeles en una sola linea y en centesimas de grado
       int n = snprintf(line, sizeof(line), "AMG8831 seq=%lu age=%lu ms pixels_cc=[",
                        (unsigned long)++sequence, (unsigned long)(now - matrix_updated));
       size_t used = (size_t)n;
@@ -889,7 +905,7 @@ void StartFusionLD(void *argument)
   LD2450_Msg_t latest[2];
   uint8_t have[2] = {0, 0};
 
-  // Inicializar parámetros y pool de filtros Kalman (1 por cada objetivo posible)
+  // reserva un filtro para cada objetivo que se pueda seguir
   LD2450_KF_Params_t kf_params;
   LD2450_Kalman_t    kf_tracks[MAX_FUSED];
   LD2450_KF_DefaultParams(&kf_params);
@@ -920,7 +936,7 @@ void StartFusionLD(void *argument)
 
     Fused_Msg_t raw_out = { .timestamp = now, .count = 0 };
 
-    // --- ETAPA 1: Fusión espacial R1 + R2 ---
+    // une detecciones cercanas de ambos radares para no contar el mismo blanco dos veces
     for (int i = 0; i < na; i++) {
       int best = -1;
       int64_t best_d2 = (int64_t)GATE_MM * GATE_MM;
@@ -949,24 +965,22 @@ void StartFusionLD(void *argument)
       if (!used_b[j]) raw_out.t[raw_out.count++] = b[j];
     }
 
-    // --- ETAPA 2: Expirar filtros de objetivos que desaparecieron ---
+    // libera los filtros de objetivos que dejaron de aparecer
     for (int k = 0; k < MAX_FUSED; k++) {
       if (kf_tracks[k].initialized && (now_ms - kf_tracks[k].last_tick) > MAX_AGE_MS) {
         LD2450_KF_Reset(&kf_tracks[k]);
       }
     }
 
-    // --- ETAPA 3: Asociación temporal y actualización Kalman ---
     uint8_t track_used[MAX_FUSED] = {0};
     Fused_Msg_t out = { .timestamp = now, .count = 0,
                         .sources = (uint8_t)(fresh[0] | (fresh[1] << 1)) };
 
     for (uint8_t i = 0; i < raw_out.count; i++) {
       int best_k = -1;
-      // Radio de asociación temporal (2x GATE_MM para tolerar movimiento rápido)
       float best_dist2 = (float)(GATE_MM * 2) * (float)(GATE_MM * 2);
 
-      // Buscar el filtro activo más cercano a esta medición
+      // busca el seguimiento mas cercano antes de asignar un filtro nuevo
       for (int k = 0; k < MAX_FUSED; k++) {
         if (!kf_tracks[k].initialized || track_used[k]) continue;
         float dx = (float)raw_out.t[i].x - kf_tracks[k].s[0];
@@ -978,7 +992,6 @@ void StartFusionLD(void *argument)
         }
       }
 
-      // Si es un blanco nuevo, tomar un filtro libre
       if (best_k < 0) {
         for (int k = 0; k < MAX_FUSED; k++) {
           if (!kf_tracks[k].initialized) {
@@ -993,18 +1006,17 @@ void StartFusionLD(void *argument)
         uint8_t flag = LD2450_KF_Update(&kf_tracks[best_k], &kf_params, now_ms,
                                         (float)raw_out.t[i].x, (float)raw_out.t[i].y);
 
-        // Guardar estado filtrado (incluso si flag == 1, mantiene la predicción suave)
+        // conserva la prediccion del filtro aunque rechace una medicion aislada
         Fused_Target_t *ft = &out.t[out.count++];
         ft->x     = (int16_t)lroundf(kf_tracks[best_k].s[0]);
         ft->y     = (int16_t)lroundf(kf_tracks[best_k].s[1]);
         ft->speed = (int16_t)lroundf(hypotf(kf_tracks[best_k].s[2], kf_tracks[best_k].s[3]));
         ft->src   = raw_out.t[i].src;
-        (void)flag; // Opcional: puedes guardar 'flag' en Fused_Target_t si quieres depurarlo
+        (void)flag;
       }
     }
 
-    // Publicar datos ya filtrados hacia TelemetryTask y MotionTask
-    // UART publica a 1 Hz: conservar el resultado mas reciente, sin hacer cola de datos viejos.
+    // reemplaza el resultado anterior para que uart no acumule datos viejos
     if (osMessageQueuePut(fusedQueueHandle, &out, 0, 0) == osErrorResource) {
       Fused_Msg_t previous;
       osMessageQueueGet(fusedQueueHandle, &previous, NULL, 0);
@@ -1036,6 +1048,7 @@ void StartMotorTask(void *argument)
     tick += period;
     osDelayUntil(tick);
 
+    // aplica el freno de los vl antes de actualizar el control de velocidad
     float factor = VlSpeedFactor();
     Motor_SetVelocity(&motorA, -100.0f * factor);
     Motor_SetVelocity(&motorB, 102.5f * factor);
@@ -1057,7 +1070,8 @@ void StartMotorTask(void *argument)
 void vl1StartTask(void *argument)
 {
   /* USER CODE BEGIN vl1Task */
-  RunVlTask(&sensor_distance1, 0x32, 1); // VL_CENTER fisico = izquierdo
+  // el conector VL_CENTER corresponde al sensor izquierdo
+  RunVlTask(&sensor_distance1, 0x32, 1);
   /* USER CODE END vl1Task */
 }
 
@@ -1071,7 +1085,8 @@ void vl1StartTask(void *argument)
 void vl2StartTask(void *argument)
 {
   /* USER CODE BEGIN vl2Task */
-  RunVlTask(&sensor_distance2, 0x30, 0); // VL_LEFT fisico = centro
+  // el conector VL_LEFT corresponde al sensor central
+  RunVlTask(&sensor_distance2, 0x30, 0);
   /* USER CODE END vl2Task */
 }
 
@@ -1118,7 +1133,7 @@ void StartAmgTask(void *argument)
       Fused_Msg_t radar = robot_state.fused;
       uint32_t ticks = osKernelGetTickCount();
       osMutexRelease(globalRobotStateMutexHandle);
-      // LD usa ticks del RTOS; la matriz usa HAL_GetTick. Comparar edades en ms.
+      // compara las edades en milisegundos porque los sensores usan relojes distintos
       input.radar_age_ms = (uint32_t)((uint64_t)(ticks - radar.timestamp) *
                                     1000U / osKernelGetTickFreq());
       input.radar_ok = radar.sources != 0U;
@@ -1128,6 +1143,7 @@ void StartAmgTask(void *argument)
       }
     }
     input.now_ms = HAL_GetTick();
+    // cruza el cuadro termico nuevo con las posiciones recientes de los ld
     PersonFusion_Update(&fusion, &input);
 
     int32_t lock = osKernelLock();

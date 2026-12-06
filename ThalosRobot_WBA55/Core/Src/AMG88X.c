@@ -14,13 +14,12 @@ typedef struct {
     uint16_t delay_ms;
 } AMG88XX_RegValue_t;
 
-// Arranque probado en ThalosPruebasPCB: modo normal y limpieza de banderas.
+// inicia la matriz en modo normal y limpia las banderas anteriores
 static const AMG88XX_RegValue_t init_config[] = {
     { AMG88XX_REG_PCTL, AMG88XX_PCTL_NORMAL,    AMG88XX_BOOT_DELAY_MS },
     { AMG88XX_REG_RST,  AMG88XX_RST_FLAG,       AMG88XX_RESET_DELAY_MS },
 };
 
-// Helpers
 static HAL_StatusTypeDef i2c_to_hal(I2CStatus_t status) {
     switch(status) {
         case I2C_OK:          return HAL_OK;
@@ -66,7 +65,6 @@ static HAL_StatusTypeDef AMG88XX_WriteLevel12(AMG88XX_Handle_t *sensor, uint8_t 
     return AMG88XX_WriteReg(sensor, reg_high, (uint8_t)((raw >> 8) & 0x0FU));
 }
 
-// API
 
 HAL_StatusTypeDef AMG88XX_Init(AMG88XX_Handle_t *sensor, I2CBus_t *bus, uint8_t address, osSemaphoreId_t int_sem, uint16_t exti_pin) {
     if(sensor == NULL || bus == NULL) return HAL_ERROR;
@@ -111,7 +109,7 @@ HAL_StatusTypeDef AMG88XX_Start(AMG88XX_Handle_t *sensor, uint8_t fps_reg) {
 
     sensor->period_ms = (fps_reg == AMG88XX_FPSC_10FPS) ? AMG88XX_PERIOD_10FPS_MS : AMG88XX_PERIOD_1FPS_MS;
 
-    // Esperar dos cuadros completos y 50 ms de margen (250 ms a 10 FPS).
+    // espera dos cuadros completos antes de usar la primera lectura
     sensor->next_tick = osKernelGetTickCount() +
         (((2U * sensor->period_ms + 50U) * osKernelGetTickFreq()) / 1000U);
     sensor->isSensor_start = 1;
@@ -130,7 +128,7 @@ HAL_StatusTypeDef AMG88XX_ReadPixels(AMG88XX_Handle_t *sensor,
     if(sensor == NULL || temperatures == NULL) return HAL_ERROR;
     if(!sensor->isSensor_start) return HAL_ERROR;
 
-    // Sleep until next frame
+    // respeta el periodo de la matriz antes de leer otro cuadro
     uint32_t now = osKernelGetTickCount();
     uint32_t period_ticks = (sensor->period_ms * osKernelGetTickFreq()) / 1000U;
 
@@ -138,18 +136,19 @@ HAL_StatusTypeDef AMG88XX_ReadPixels(AMG88XX_Handle_t *sensor,
         osDelay(sensor->next_tick - now);
         sensor->next_tick += period_ticks;
     } else {
-        // Task late, resync withou delay
+        // resincroniza el periodo si la tarea se atraso
         sensor->next_tick = now + period_ticks;
     }
 
     uint8_t data[AMG88XX_PIXEL_BYTES];
-    // Leer en bloques cortos para compartir el bus con las demas tareas.
+    // lee en bloques cortos para compartir el bus con los demas sensores
     for(uint16_t offset = 0; offset < sizeof(data); offset += 32U) {
         HAL_StatusTypeDef status = AMG88XX_ReadRegs(sensor, AMG88XX_REG_PIXEL_BASE + offset,
                                                    &data[offset], 32U);
         if(status != HAL_OK) return status;
     }
 
+    // convierte cada pixel a centesimas de grado antes de publicarlo
     for(uint32_t i = 0; i < AMG88XX_PIXEL_COUNT; ++i) {
         uint16_t raw = (uint16_t)(data[2U * i] | ((uint16_t)data[2U * i + 1U] << 8));
         raw &= 0x0FFFU;
@@ -170,7 +169,7 @@ HAL_StatusTypeDef AMG88XX_ReadThermistor(AMG88XX_Handle_t *sensor, int32_t *cent
     HAL_StatusTypeDef status = AMG88XX_ReadRegs(sensor, AMG88XX_REG_TTHL, data, sizeof(data));
     if(status != HAL_OK) return status;
 
-    // 12 bits sign + magnitud: 11 bit = sign, 0.0625 °C per LSB
+    // convierte la temperatura del termistor a centesimas de grado
     uint16_t raw = (uint16_t)(data[0] | ((uint16_t)data[1] << 8));
     int32_t mag = (int32_t)(raw & 0x07FFU);
     int32_t value = (mag * AMG88XX_THERM_CENTI_X100) / 100;
@@ -211,14 +210,14 @@ HAL_StatusTypeDef AMG88XX_WaitInterrupt(AMG88XX_Handle_t *sensor, uint32_t timeo
     if(sensor == NULL || sensor->int_sem == NULL) return HAL_ERROR;
     if(!sensor->isSensor_start) return HAL_ERROR;
 
-    // Block task wait for interrupt
+    // espera la interrupcion sin ocupar el procesador
     uint32_t ticks = (timeout_ms == osWaitForever)
                    ? osWaitForever
                    : (timeout_ms * osKernelGetTickFreq()) / 1000U;
 
     if(osSemaphoreAcquire(sensor->int_sem, ticks) != osOK) return HAL_TIMEOUT;
 
-    // Clear flag for sensor to free INT
+    // limpia las banderas para liberar la salida de interrupcion
     uint8_t stat = 0;
     HAL_StatusTypeDef status = AMG88XX_ReadRegs(sensor, AMG88XX_REG_STAT, &stat, 1);
     HAL_StatusTypeDef clear_status = AMG88XX_WriteReg(sensor, AMG88XX_REG_SCLR, AMG88XX_SCLR_ALL);

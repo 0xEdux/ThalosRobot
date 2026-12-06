@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+// aplica el giro y el espejo de la matriz antes de compararla con el radar
 static uint8_t thermal_column(uint8_t pixel) {
     uint8_t row = pixel / 8U, column = pixel % 8U;
     for (uint8_t i = 0; i < PERSON_THERMAL_ROTATION; ++i) {
@@ -27,6 +28,7 @@ static uint8_t hot_columns(const int32_t *pixels, int32_t *background) {
         }
         sorted[j] = value;
     }
+    // estima el fondo con la mediana del cuadro
     *background = (int32_t)(((int64_t)sorted[31] + sorted[32]) / 2);
     uint64_t pending = 0;
     for (uint8_t i = 0; i < PERSON_PIXEL_COUNT; ++i) {
@@ -35,6 +37,7 @@ static uint8_t hot_columns(const int32_t *pixels, int32_t *background) {
         }
     }
 
+    // agrupa los pixeles vecinos y descarta los puntos calientes aislados
     uint8_t columns = 0;
     while (pending != 0U) {
         uint8_t first = 0;
@@ -85,12 +88,13 @@ void PersonFusion_Update(PersonFusion_t *fusion, const PersonFusionInput_t *inpu
         out->hot_columns = hot_columns(input->pixels, &out->background_cc);
         out->heat = out->hot_columns != 0U;
     }
+    // evita confirmar con lecturas viejas o tomadas en momentos muy distintos
     if (!radar_fresh || !thermal_fresh || skew > PERSON_MAX_SKEW_MS) {
         fusion->active = fusion->frames = fusion->seen_frame = 0;
-        return; // Estado inicial: datos insuficientes.
+        return;
     }
 
-    // Caducar segun el dato mas antiguo usado, aunque la evaluacion sea reciente.
+    // conserva la edad del dato mas antiguo para no renovar lecturas viejas
     out->updated_ms = input->now_ms - (thermal_age > input->radar_age_ms ?
                                       thermal_age : input->radar_age_ms);
     int best = -1;
@@ -99,6 +103,7 @@ void PersonFusion_Update(PersonFusion_t *fusion, const PersonFusionInput_t *inpu
     for (uint8_t i = 0; i < input->count; ++i) {
         const PersonTarget_t *target = &input->targets[i];
         if (target->y <= 0) continue;
+        // convierte la posicion del objetivo en una columna de la matriz
         float angle = atan2f((float)target->x, (float)target->y) * 57.2957795f -
                       PERSON_THERMAL_YAW_DEG;
         float half_fov = PERSON_THERMAL_FOV_DEG * 0.5f;
@@ -128,13 +133,14 @@ void PersonFusion_Update(PersonFusion_t *fusion, const PersonFusionInput_t *inpu
     }
 
     out->radar_column = best >= 0 ? best_column : nearest_column;
+    // una lectura repetida no cuenta como un cuadro nuevo
     uint8_t new_frame = !fusion->seen_frame || input->frame_ms != fusion->last_frame_ms;
     if (best < 0) {
         fusion->active = fusion->frames = 0;
         out->state = out->radar || out->heat ? PERSON_CANDIDATE : PERSON_NO_EVIDENCE;
     } else {
         out->coincidence = 1;
-        // Seguir la posicion, no el indice T1/T2: su orden puede cambiar entre cuadros.
+        // sigue la posicion porque el orden de T1 y T2 puede cambiar
         uint8_t same_target = fusion->active &&
             best_distance <= (int64_t)PERSON_TARGET_GATE_MM * PERSON_TARGET_GATE_MM;
         if (!same_target || (new_frame &&
@@ -149,6 +155,7 @@ void PersonFusion_Update(PersonFusion_t *fusion, const PersonFusionInput_t *inpu
         }
         uint32_t elapsed = input->frame_ms - fusion->since_ms;
         out->confirm_ms = elapsed > UINT16_MAX ? UINT16_MAX : (uint16_t)elapsed;
+        // confirma solo cuando la coincidencia se mantiene durante el tiempo requerido
         out->state = elapsed >= PERSON_CONFIRM_MS && fusion->frames >= 3U ?
                      PERSON_PROBABLE : PERSON_CANDIDATE;
     }

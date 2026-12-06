@@ -88,8 +88,7 @@ VL6180X_Handle_t sensor_distance3;
 
 AMG88XX_Handle_t sensor_matrix;
 
-// MAX17048_Handle_t sensor_battery;
-
+// mAX17048_Handle_t sensor_battery;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -179,6 +178,7 @@ int main(void)
   UART1_Test_Run();
 #endif
 
+  // usa el contador de ciclos para medir el tiempo entre pulsos del encoder
   CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
   DWT->CYCCNT = 0;
   DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
@@ -194,7 +194,8 @@ int main(void)
     .in2_port = MOTORA_IN2_GPIO_Port,
     .kp = 0.875,
 	  .ki = 5.98f ,
-    .pwm_ch = TIM_CHANNEL_3, // PA0
+    // genera el pwm del motor A en PA0
+    .pwm_ch = TIM_CHANNEL_3,
     .timer = &htim3
   };
 
@@ -206,14 +207,15 @@ int main(void)
     .in2_port = MOTORB_IN2_GPIO_Port,
     .kp = 0.324f,
     .ki = 3.05f,
-    .pwm_ch = TIM_CHANNEL_4,  // PB9
+    // genera el pwm del motor B en PB9
+    .pwm_ch = TIM_CHANNEL_4,
     .timer = &htim3
   };
 
   Motor_Init(&motorA, &motorA_conf);
   Motor_Init(&motorB, &motorB_conf);
 
-  // Prueba de avance recto: misma velocidad, con motor A invertido.
+  // mantiene los motores detenidos hasta que los vl permitan avanzar
   Motor_SetVelocity(&motorA, 0.0f);
   Motor_SetVelocity(&motorB, 0.0f);
 
