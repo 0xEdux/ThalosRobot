@@ -24,6 +24,7 @@
 /* USER CODE BEGIN Includes */
 
 #include "LD2450.h"
+#include "ld2450_kalman.h"
 #include "encoder.h"
 #include "motor.h"
 #include "main.h"
@@ -59,6 +60,7 @@ typedef struct {
 typedef struct {
   uint32_t timestamp;
   uint8_t  count;
+  uint8_t  sources;        // Radares con tramas recientes: bit0=R1, bit1=R2.
   Fused_Target_t t[MAX_FUSED];
 } Fused_Msg_t;
 
@@ -190,7 +192,7 @@ osThreadId_t fusionLDHandle;
 const osThreadAttr_t fusionLD_attributes = {
   .name = "fusionLD",
   .priority = (osPriority_t) osPriorityNormal,
-  .stack_size = 256 * 4
+  .stack_size = 512 * 4
 };
 /* Definitions for motorTask */
 osThreadId_t motorTaskHandle;
@@ -331,23 +333,18 @@ void push(LD2450_Msg_t *out, uint8_t *count, const LD2450_Target_t *t) {
 }
 
 void RadarTask_Run(RadarTaskCfg_t *config) {
-  // Cast the argument to the radar task configuration structure
-  RadarTaskCfg_t *c = (RadarTaskCfg_t *)config;
-
-  // Initialize the radar peripheral; enter error handler if initialization fails
-  if (LD2450_Init(c->radar, c->id, c->huart, c->queue, c->sem) != HAL_OK)
-  {
-      Error_Handler();
-  }
-
-  /* Infinite loop */
-  for (;;)
-  {
-      // Process radar data; if it fails, delay execution to free up CPU
-      if (LD2450_Process(c->radar) != HAL_OK)
-      {
-          osDelay(100);
+  RadarTaskCfg_t *c = config;
+  for (;;) {
+    if (!c->radar->initialized) {
+      HAL_UART_AbortReceive(c->huart);
+      if (LD2450_Init(c->radar, c->id, c->huart, c->queue, c->sem) != HAL_OK) {
+        osDelay(pdMS_TO_TICKS(I2C_RETRY_MS));
+        continue;
       }
+    }
+    if (LD2450_Process(c->radar) != HAL_OK) {
+      osDelay(pdMS_TO_TICKS(100U));
+    }
   }
 }
 
@@ -554,7 +551,7 @@ void MX_FREERTOS_Init(void) {
   /* creation of trackingQueue */
   trackingQueueHandle = osMessageQueueNew (6, sizeof(LD2450_Msg_t), &trackingQueue_attributes);
   /* creation of fusedQueue */
-  fusedQueueHandle = osMessageQueueNew (8, sizeof(Fused_Msg_t), &fusedQueue_attributes);
+  fusedQueueHandle = osMessageQueueNew (1, sizeof(Fused_Msg_t), &fusedQueue_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -705,12 +702,15 @@ void StartTelemetryTask(void *argument)
 {
   /* USER CODE BEGIN telemetryTask */
   char line[640];
+  Fused_Msg_t ld_frame = {0};
+  uint8_t have_ld = 0;
   const char *names[3] = {"Centro", "Izquierdo", "Derecho"};
   const char *bus_names[] = {"OK", "TIMEOUT", "NACK", "OCUPADO", "BUS"};
   VL6180X_Handle_t *sensors[3] = {&sensor_distance2, &sensor_distance1, &sensor_distance3};
   uint32_t sequence = 0;
 
   for (;;) {
+    if (osMessageQueueGet(fusedQueueHandle, &ld_frame, NULL, 0) == osOK) have_ld = 1;
     VL6180X_Range_t ranges[3];
     HAL_StatusTypeDef states[3], matrix_state;
     I2CStatus_t bus_states[3], matrix_bus;
@@ -749,6 +749,32 @@ void StartTelemetryTask(void *argument)
     memcpy(pixels, amg_frame, sizeof(pixels));
     uint32_t now = HAL_GetTick();
     osKernelRestoreLock(lock);
+
+    uint32_t ld_age_ms = (uint32_t)((uint64_t)(osKernelGetTickCount() - ld_frame.timestamp) *
+                                  1000U / osKernelGetTickFreq());
+    if (!have_ld || ld_age_ms > STATE_MAX_AGE_MS || ld_frame.sources == 0U) {
+      UART_Print("LD: radar sin datos recientes\r\n");
+    } else {
+      snprintf(line, sizeof(line), "LD: R1=%s R2=%s | blancos=%u | edad=%lu ms | x,y=mm v=mm/s\r\n",
+               (ld_frame.sources & 1U) ? "OK" : "sin_datos",
+               (ld_frame.sources & 2U) ? "OK" : "sin_datos",
+               (unsigned)ld_frame.count, (unsigned long)ld_age_ms);
+      UART_Print(line);
+      if (ld_frame.count == 0U) UART_Print("LD: sin blancos\r\n");
+      else {
+        size_t used = 0;
+        for (uint8_t i = 0; i < ld_frame.count; ++i) {
+          const Fused_Target_t *t = &ld_frame.t[i];
+          int n = snprintf(line + used, sizeof(line) - used,
+                           "%sT%u x=%d y=%d v=%d src=%u", i ? " | " : "",
+                           (unsigned)i + 1U, t->x, t->y, t->speed, (unsigned)t->src);
+          if (n < 0 || (size_t)n >= sizeof(line) - used - 3U) break;
+          used += (size_t)n;
+        }
+        snprintf(line + used, sizeof(line) - used, "\r\n");
+        UART_Print(line);
+      }
+    }
 
     snprintf(line, sizeof(line),
              "Motores: A=%.1f RPM | B=%.1f RPM | objetivo A=%.1f B=%.1f | PWM A=%.0f B=%.0f | VL=%s sensor=%s\r\n",
@@ -846,13 +872,19 @@ void StartFusionLD(void *argument)
   /* Infinite loop */
   LD2450_Msg_t m;
   LD2450_Msg_t latest[2];
-
-  // Bandera para verificar data inicial
   uint8_t have[2] = {0, 0};
+
+  // Inicializar parámetros y pool de filtros Kalman (1 por cada objetivo posible)
+  LD2450_KF_Params_t kf_params;
+  LD2450_Kalman_t    kf_tracks[MAX_FUSED];
+  LD2450_KF_DefaultParams(&kf_params);
+  for (int k = 0; k < MAX_FUSED; k++) {
+    LD2450_KF_Reset(&kf_tracks[k]);
+  }
 
   for (;;)
   {
-    osStatus_t status = osMessageQueueGet(trackingQueueHandle, &m, NULL, 200);
+    osStatus_t status = osMessageQueueGet(trackingQueueHandle, &m, NULL, pdMS_TO_TICKS(200U));
     if (status != osOK) continue;
     if (m.id < 1 || m.id > 2) continue;
 
@@ -860,9 +892,10 @@ void StartFusionLD(void *argument)
     have[m.id - 1] = 1;
 
     uint32_t now = osKernelGetTickCount();
+    uint32_t now_ms = HAL_GetTick();
     uint8_t fresh[2];
     for (int r = 0; r < 2; r++) {
-      fresh[r] = have[r] && ((now - latest[r].timestamp) < MAX_AGE_MS);
+      fresh[r] = have[r] && ((now - latest[r].timestamp) < pdMS_TO_TICKS(MAX_AGE_MS));
     }
 
     Fused_Target_t a[3], b[3];
@@ -870,22 +903,22 @@ void StartFusionLD(void *argument)
     uint8_t nb = fresh[1] ? normalize(&latest[1],  (DISTANCE_T / 2), 0x02, b) : 0;
     uint8_t used_b[3] = {0, 0, 0};
 
-    Fused_Msg_t out = { .timestamp = now, .count = 0 };
+    Fused_Msg_t raw_out = { .timestamp = now, .count = 0 };
 
-    // Cada blanco de R1: buscar el más cercano de R2
+    // --- ETAPA 1: Fusión espacial R1 + R2 ---
     for (int i = 0; i < na; i++) {
       int best = -1;
-      int32_t best_d2 = (int32_t)GATE_MM * GATE_MM;
+      int64_t best_d2 = (int64_t)GATE_MM * GATE_MM;
 
       for (int j = 0; j < nb; j++) {
         if (used_b[j]) continue;
         int32_t dx = a[i].x - b[j].x;
         int32_t dy = a[i].y - b[j].y;
-        int32_t d2 = dx * dx + dy * dy;
+        int64_t d2 = (int64_t)dx * dx + (int64_t)dy * dy;
         if (d2 < best_d2) { best_d2 = d2; best = j; }
       }
 
-      Fused_Target_t *o = &out.t[out.count++];
+      Fused_Target_t *o = &raw_out.t[raw_out.count++];
       if (best >= 0) {
         used_b[best] = 1;
         o->x     = (a[i].x + b[best].x) / 2;
@@ -897,12 +930,71 @@ void StartFusionLD(void *argument)
       }
     }
 
-    // Los de R2 que no se asociaron pasan solos
     for (int j = 0; j < nb; j++) {
-      if (!used_b[j]) out.t[out.count++] = b[j];
+      if (!used_b[j]) raw_out.t[raw_out.count++] = b[j];
     }
 
-    osMessageQueuePut(fusedQueueHandle, &out, 0, 0);
+    // --- ETAPA 2: Expirar filtros de objetivos que desaparecieron ---
+    for (int k = 0; k < MAX_FUSED; k++) {
+      if (kf_tracks[k].initialized && (now_ms - kf_tracks[k].last_tick) > MAX_AGE_MS) {
+        LD2450_KF_Reset(&kf_tracks[k]);
+      }
+    }
+
+    // --- ETAPA 3: Asociación temporal y actualización Kalman ---
+    uint8_t track_used[MAX_FUSED] = {0};
+    Fused_Msg_t out = { .timestamp = now, .count = 0,
+                        .sources = (uint8_t)(fresh[0] | (fresh[1] << 1)) };
+
+    for (uint8_t i = 0; i < raw_out.count; i++) {
+      int best_k = -1;
+      // Radio de asociación temporal (2x GATE_MM para tolerar movimiento rápido)
+      float best_dist2 = (float)(GATE_MM * 2) * (float)(GATE_MM * 2);
+
+      // Buscar el filtro activo más cercano a esta medición
+      for (int k = 0; k < MAX_FUSED; k++) {
+        if (!kf_tracks[k].initialized || track_used[k]) continue;
+        float dx = (float)raw_out.t[i].x - kf_tracks[k].s[0];
+        float dy = (float)raw_out.t[i].y - kf_tracks[k].s[1];
+        float d2 = dx * dx + dy * dy;
+        if (d2 < best_dist2) {
+          best_dist2 = d2;
+          best_k = k;
+        }
+      }
+
+      // Si es un blanco nuevo, tomar un filtro libre
+      if (best_k < 0) {
+        for (int k = 0; k < MAX_FUSED; k++) {
+          if (!kf_tracks[k].initialized) {
+            best_k = k;
+            break;
+          }
+        }
+      }
+
+      if (best_k >= 0) {
+        track_used[best_k] = 1;
+        uint8_t flag = LD2450_KF_Update(&kf_tracks[best_k], &kf_params, now_ms,
+                                        (float)raw_out.t[i].x, (float)raw_out.t[i].y);
+
+        // Guardar estado filtrado (incluso si flag == 1, mantiene la predicción suave)
+        Fused_Target_t *ft = &out.t[out.count++];
+        ft->x     = (int16_t)lroundf(kf_tracks[best_k].s[0]);
+        ft->y     = (int16_t)lroundf(kf_tracks[best_k].s[1]);
+        ft->speed = (int16_t)lroundf(hypotf(kf_tracks[best_k].s[2], kf_tracks[best_k].s[3]));
+        ft->src   = raw_out.t[i].src;
+        (void)flag; // Opcional: puedes guardar 'flag' en Fused_Target_t si quieres depurarlo
+      }
+    }
+
+    // Publicar datos ya filtrados hacia TelemetryTask y MotionTask
+    // UART publica a 1 Hz: conservar el resultado mas reciente, sin hacer cola de datos viejos.
+    if (osMessageQueuePut(fusedQueueHandle, &out, 0, 0) == osErrorResource) {
+      Fused_Msg_t previous;
+      osMessageQueueGet(fusedQueueHandle, &previous, NULL, 0);
+      osMessageQueuePut(fusedQueueHandle, &out, 0, 0);
+    }
     osMutexAcquire(globalRobotStateMutexHandle, osWaitForever);
     robot_state.fused = out;
     osMutexRelease(globalRobotStateMutexHandle);
